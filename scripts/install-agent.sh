@@ -526,23 +526,20 @@ nexus-agent ALL=(root) NOPASSWD: /usr/bin/apt-mark unhold *
 
 # === Netplan (watchdog-revert) ===
 nexus-agent ALL=(root) NOPASSWD: /usr/sbin/netplan apply
-nexus-agent ALL=(root) NOPASSWD: /bin/cat /etc/netplan/*.yaml
-nexus-agent ALL=(root) NOPASSWD: /bin/rm -f /etc/netplan/*.yaml
-# NEXUS-AGENT-008: writing netplan goes through `privhelper install-netplan`
-# (src realpath under staging + dst *.yaml DIRECTLY under /etc/netplan, without
-# traversal) — the `install … /etc/netplan/*.yaml` line (wildcard dest) is removed.
+# NEXUS-AGENT-008: writing netplan goes through `privhelper install-netplan`.
+# NEXUS-AGENT-011: reading/removing a netplan file goes through `privhelper
+# netplan-cat` / `netplan-rm <file.yaml>` (validated filename) — the raw
+# `cat|rm /etc/netplan/*.yaml` globs are rejected by sudo-rs and removed.
 
 # === Linux users + SSH keys ===
 # NEXUS-AGENT-003: user creation goes through `privhelper useradd`
 # (validated login + `--` → no `-o -u 0`) — the `useradd *` lines are removed.
-# NEXUS-AGENT-008: .ssh + authorized_keys go through `privhelper install-authkeys`
-# (home resolved via getent, non-globbed derived dest) — the `install … /home/*`
-# / `/root/*` lines are removed.
+# NEXUS-AGENT-008: .ssh + authorized_keys WRITE goes through `privhelper install-authkeys`.
+# NEXUS-AGENT-011: reading authorized_keys goes through `privhelper read-authkeys
+# <login>` and sudo-group membership through `privhelper sudo-group <add|del>
+# <login>` — the `cat /home/*/…` glob and the non-final-`*` `gpasswd -a * sudo`
+# are both rejected by sudo-rs and removed. userdel keeps a trailing `*` (allowed).
 nexus-agent ALL=(root) NOPASSWD: /usr/sbin/userdel -r *
-nexus-agent ALL=(root) NOPASSWD: /usr/sbin/gpasswd -a * sudo
-nexus-agent ALL=(root) NOPASSWD: /usr/sbin/gpasswd -d * sudo
-nexus-agent ALL=(root) NOPASSWD: /bin/cat /home/*/.ssh/authorized_keys
-nexus-agent ALL=(root) NOPASSWD: /bin/cat /root/.ssh/authorized_keys
 SUDOERS
 
 # === Opt-in script.execute: root-RCE capability emitted ONLY if requested ===

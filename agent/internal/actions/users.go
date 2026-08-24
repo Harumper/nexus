@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -267,11 +266,13 @@ func (a *UserUpdateSudoAction) Execute(params map[string]interface{}) (interface
 }
 
 func setSudoMembership(username string, sudo bool) error {
-	verb := "-a"
+	// sudo-group membership via the privhelper (`gpasswd -a/-d <login> sudo`) —
+	// the old `gpasswd -a * sudo` had a non-final `*` that sudo-rs rejects.
+	verb := "add"
 	if !sudo {
-		verb = "-d"
+		verb = "del"
 	}
-	cmd := exec.Command("sudo", "-n", "/usr/sbin/gpasswd", verb, username, "sudo")
+	cmd := exec.Command("sudo", "-n", nexusAgentBin, "privhelper", "sudo-group", verb, username)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("gpasswd failed: %s", strings.TrimSpace(string(out)))
@@ -471,14 +472,12 @@ type SshKey struct {
 }
 
 func readAuthorizedKeys(username string) ([]SshKey, error) {
-	u, err := user.Lookup(username)
-	if err != nil {
+	if _, err := user.Lookup(username); err != nil {
 		return nil, fmt.Errorf("user %s not found", username)
 	}
-	authFile := filepath.Join(u.HomeDir, ".ssh", "authorized_keys")
-
-	// Read via sudo (the file is owned by the target user)
-	cmd := exec.Command("sudo", "-n", "/bin/cat", authFile)
+	// Read via the privhelper (validated login, home resolved by the wrapper) —
+	// replaces the `cat /home/*/.ssh/authorized_keys` glob sudoers line.
+	cmd := exec.Command("sudo", "-n", nexusAgentBin, "privhelper", "read-authkeys", username)
 	out, err := cmd.Output()
 	if err != nil {
 		// Nonexistent file = empty list

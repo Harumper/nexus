@@ -54,6 +54,11 @@ var (
 	// group / all processes) is impossible.
 	killSigRe = regexp.MustCompile(`^(SIGTERM|SIGKILL|SIGHUP|SIGINT|SIGUSR1|SIGUSR2)$`)
 	posIntRe  = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
+
+	// NEXUS-AGENT-011 — sudo-group membership via the wrapper (`gpasswd -a/-d
+	// <login> sudo`). Replaces `gpasswd -a * sudo`, where the `*` was NOT the final
+	// argument (sudo-rs only allows a trailing `*`).
+	sudoGroupVerbRe = regexp.MustCompile(`^(add|del)$`)
 )
 
 // NEXUS-AGENT-011 — FIXED allowlist of destinations for `privhelper install-file`.
@@ -134,6 +139,14 @@ func Run(args []string) int {
 		return doCertScan(rest)
 	case "read-cert":
 		return doReadCert(rest)
+	case "read-authkeys":
+		return doReadAuthkeys(rest)
+	case "sudo-group":
+		return doSudoGroup(rest)
+	case "netplan-cat":
+		return doNetplanCat(rest)
+	case "netplan-rm":
+		return doNetplanRm(rest)
 	default:
 		return fail("privhelper: unknown operation " + op)
 	}
@@ -404,6 +417,63 @@ func doReadCert(args []string) int {
 		return fail("read-cert: path not under an allowed cert directory")
 	}
 	return run("/bin/cat", p)
+}
+
+// doReadAuthkeys cats a user's ~/.ssh/authorized_keys (validated login, home
+// resolved by the wrapper). Replaces the `cat /home/*/.ssh/authorized_keys` glob.
+func doReadAuthkeys(args []string) int {
+	if len(args) != 1 {
+		return fail("usage: privhelper read-authkeys <login>")
+	}
+	if !loginRe.MatchString(args[0]) {
+		return fail("invalid login name")
+	}
+	home, err := homeOf(args[0])
+	if err != nil {
+		return fail(err.Error())
+	}
+	return run("/bin/cat", filepath.Join(home, ".ssh", "authorized_keys"))
+}
+
+// doSudoGroup adds/removes a validated login to/from the sudo group.
+func doSudoGroup(args []string) int {
+	if len(args) != 2 {
+		return fail("usage: privhelper sudo-group <add|del> <login>")
+	}
+	verb, login := args[0], args[1]
+	if !sudoGroupVerbRe.MatchString(verb) {
+		return fail("sudo-group: invalid verb")
+	}
+	if !loginRe.MatchString(login) {
+		return fail("invalid login name")
+	}
+	flag := "-a"
+	if verb == "del" {
+		flag = "-d"
+	}
+	return run("/usr/sbin/gpasswd", flag, login, "sudo")
+}
+
+// doNetplanCat/doNetplanRm read/remove a single /etc/netplan/<file>.yaml (validated
+// filename, no path/traversal). Replace the `cat|rm /etc/netplan/*.yaml` globs.
+func doNetplanCat(args []string) int {
+	if len(args) != 1 {
+		return fail("usage: privhelper netplan-cat <file.yaml>")
+	}
+	if !netplanNameRe.MatchString(args[0]) {
+		return fail("netplan-cat: invalid filename")
+	}
+	return run("/bin/cat", filepath.Join(netplanDir, args[0]))
+}
+
+func doNetplanRm(args []string) int {
+	if len(args) != 1 {
+		return fail("usage: privhelper netplan-rm <file.yaml>")
+	}
+	if !netplanNameRe.MatchString(args[0]) {
+		return fail("netplan-rm: invalid filename")
+	}
+	return run("/bin/rm", "-f", filepath.Join(netplanDir, args[0]))
 }
 
 // doKill delivers an enumerated signal to a strictly-positive PID (no 0/negative

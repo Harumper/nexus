@@ -112,7 +112,7 @@ func restoreNetplanFromSnapshot(snapDir string) error {
 	currentEntries, _ := os.ReadDir(netplanDir)
 	for _, e := range currentEntries {
 		if !e.IsDir() && strings.HasSuffix(e.Name(), ".yaml") {
-			if err := sudoRun("/bin/rm", "-f", filepath.Join(netplanDir, e.Name())); err != nil {
+			if err := sudoRun(nexusAgentBin, "privhelper", "netplan-rm", e.Name()); err != nil {
 				log.Printf("[Netplan] failed to remove %s: %v", e.Name(), err)
 			}
 		}
@@ -271,8 +271,8 @@ func (a *NetplanGetAction) Execute(_ map[string]interface{}) (interface{}, error
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".yaml") {
 			continue
 		}
-		// Use sudo cat because some netplan files are 600
-		out, err := exec.Command("sudo", "-n", "/bin/cat", filepath.Join(netplanDir, e.Name())).Output()
+		// Read via the privhelper (validated filename) — some netplan files are 600.
+		out, err := exec.Command("sudo", "-n", nexusAgentBin, "privhelper", "netplan-cat", e.Name()).Output()
 		if err != nil {
 			continue
 		}

@@ -234,6 +234,32 @@ func TestDoReadCert_RejectsBadPath(t *testing.T) {
 	}
 }
 
+// NEXUS-AGENT-011 — sudo-group / read-authkeys / netplan-cat / netplan-rm must
+// validate verbs, logins and filenames (no traversal, no non-.yaml) before acting.
+func TestLot4_RejectsBadArgs(t *testing.T) {
+	sudoGroupBad := [][]string{{}, {"add"}, {"grant", "bob"}, {"add", "Bad Name"}, {"del", "../x"}}
+	for _, a := range sudoGroupBad {
+		if rc := doSudoGroup(a); rc == 0 {
+			t.Errorf("doSudoGroup(%v) = 0, expected refusal", a)
+		}
+	}
+	authBad := [][]string{{}, {"a", "b"}, {"Root"}, {"a b"}, {"../etc"}, {""}}
+	for _, a := range authBad {
+		if rc := doReadAuthkeys(a); rc == 0 {
+			t.Errorf("doReadAuthkeys(%v) = 0, expected refusal", a)
+		}
+	}
+	npBad := [][]string{{}, {"a", "b"}, {"foo.txt"}, {"../../etc/passwd"}, {"a/b.yaml"}, {"*.yaml"}}
+	for _, a := range npBad {
+		if rc := doNetplanCat(a); rc == 0 {
+			t.Errorf("doNetplanCat(%v) = 0, expected refusal", a)
+		}
+		if rc := doNetplanRm(a); rc == 0 {
+			t.Errorf("doNetplanRm(%v) = 0, expected refusal", a)
+		}
+	}
+}
+
 func TestDoUfwDelete_RejectsNonPositiveInt(t *testing.T) {
 	refused := [][]string{
 		{},          // arity
