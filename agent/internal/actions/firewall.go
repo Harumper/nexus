@@ -322,7 +322,9 @@ func (a *FirewallRuleRemoveAction) Execute(params map[string]interface{}) (inter
 		return nil, err
 	}
 	// `ufw --force delete N` to avoid asking for interactive confirmation
-	cmd := exec.Command("/usr/bin/sudo", "/usr/sbin/ufw", "--force", "delete", strconv.Itoa(n))
+	// ufw rule deletion via the privhelper (validated positive integer) — the old
+	// `ufw --force delete [0-9]*` sudoers line used a character class sudo-rs rejects.
+	cmd := exec.Command("/usr/bin/sudo", "-n", nexusAgentBin, "privhelper", "ufw-delete", strconv.Itoa(n))
 	output, err := cmd.CombinedOutput()
 	if err != nil {
 		HandleConfirm(reqID)

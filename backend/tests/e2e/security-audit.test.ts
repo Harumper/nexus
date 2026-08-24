@@ -156,8 +156,10 @@ describe("Security Audit — Agent Hardening", () => {
     expect(content).not.toMatch(/apt-get (install|remove) -y -qq \*/);
     expect(content).not.toMatch(/(dnf|yum) (install|remove) -y -q \*/);
     expect(content).toContain("/usr/local/bin/nexus-agent privhelper *");
-    // kill should use explicit signals
-    expect(content).toContain("/bin/kill -SIGTERM");
+    // Signal delivery + ufw rule deletion go through the privhelper now; the
+    // `[0-9]` character-class lines are gone (sudo-rs rejects character classes —
+    // only a trailing `*` is allowed). No character class must remain in sudoers.
+    expect(content).not.toMatch(/\[0-9\]/);
     // Scripts in dedicated dir, not /tmp. Since NEXUS-AGENT-005 the sudoers rule
     // `bash …/nexus-script-*.sh` is OPT-IN (--allow-remote-script) and emitted via
     // $AGENT_SCRIPT_DIR outside the static heredoc: so we no longer check for a

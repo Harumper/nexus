@@ -157,3 +157,42 @@ func TestDoPkg_RejectsInjection(t *testing.T) {
 		}
 	}
 }
+
+// NEXUS-AGENT-011 — doKill/doUfwDelete replace `[0-9]` character-class sudoers
+// lines (rejected by sudo-rs). They must refuse non-enumerated signals and any
+// pid/rule that is not a strictly-positive integer (0 / negative would target a
+// process group or all processes) BEFORE running anything.
+func TestDoKill_RejectsBadSignalOrPid(t *testing.T) {
+	refused := [][]string{
+		{},                     // arity
+		{"SIGTERM"},            // missing pid
+		{"SIGTERM", "1", "2"},  // too many
+		{"SIGSTOP", "123"},     // signal not enumerated
+		{"SIGTERM", "-1"},      // negative → kill-all
+		{"SIGTERM", "0"},       // 0 → process group
+		{"SIGTERM", "12a"},     // non-numeric
+		{"SIGTERM", "1; rm"},   // injection
+		{"-SIGTERM", "123"},    // dash-prefixed signal
+	}
+	for _, args := range refused {
+		if rc := doKill(args); rc == 0 {
+			t.Errorf("doKill(%v) = 0, expected refusal (rc != 0)", args)
+		}
+	}
+}
+
+func TestDoUfwDelete_RejectsNonPositiveInt(t *testing.T) {
+	refused := [][]string{
+		{},          // arity
+		{"1", "2"},  // too many
+		{"0"},       // not positive
+		{"-3"},      // negative
+		{"2 allow"}, // extra token
+		{"abc"},     // non-numeric
+	}
+	for _, args := range refused {
+		if rc := doUfwDelete(args); rc == 0 {
+			t.Errorf("doUfwDelete(%v) = 0, expected refusal (rc != 0)", args)
+		}
+	}
+}

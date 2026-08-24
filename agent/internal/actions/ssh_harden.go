@@ -235,7 +235,7 @@ func reloadSshd() error {
 	if pid == "" {
 		return fmt.Errorf("sshd master PID not found")
 	}
-	return sudoRun("/bin/kill", "-SIGHUP", pid)
+	return sudoRun(nexusAgentBin, "privhelper", "kill", "SIGHUP", pid)
 }
 
 func sshdMasterPID() string {

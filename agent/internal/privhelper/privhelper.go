@@ -45,6 +45,15 @@ var (
 	// wildcard (whose NOEXEC backstop broke apt's own method/dpkg exec).
 	pkgVerbRe = regexp.MustCompile(`^(install|remove)$`)
 	pkgNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9+.\-]*$`)
+
+	// NEXUS-AGENT-011 — signal delivery + ufw rule deletion via the wrapper. These
+	// replace the sudoers lines that used a `[0-9]` character class (`kill -SIG
+	// [0-9]*`, `ufw --force delete [0-9]*`), which sudo-rs (Ubuntu 25.10+/26.04)
+	// rejects — only a trailing `*` is allowed there. The pid/rule number is a
+	// STRICTLY positive integer (no 0, no sign) so `kill -SIG -1` (whole process
+	// group / all processes) is impossible.
+	killSigRe = regexp.MustCompile(`^(SIGTERM|SIGKILL|SIGHUP|SIGINT|SIGUSR1|SIGUSR2)$`)
+	posIntRe  = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
 )
 
 // Units the agent must NEVER stop/disrupt, even if the Go layer is bypassed
@@ -76,6 +85,10 @@ func Run(args []string) int {
 		return doSvc(rest)
 	case "pkg":
 		return doPkg(rest)
+	case "kill":
+		return doKill(rest)
+	case "ufw-delete":
+		return doUfwDelete(rest)
 	default:
 		return fail("privhelper: unknown operation " + op)
 	}
@@ -292,6 +305,33 @@ func doPkg(args []string) int {
 		return 1
 	}
 	return 0
+}
+
+// doKill delivers an enumerated signal to a strictly-positive PID (no 0/negative
+// → no process-group / kill-all). Covers process.kill and the sshd SIGHUP reload.
+func doKill(args []string) int {
+	if len(args) != 2 {
+		return fail("usage: privhelper kill <SIGNAL> <pid>")
+	}
+	sig, pid := args[0], args[1]
+	if !killSigRe.MatchString(sig) {
+		return fail("kill: invalid signal")
+	}
+	if !posIntRe.MatchString(pid) {
+		return fail("kill: invalid pid")
+	}
+	return run("/bin/kill", "-"+sig, pid)
+}
+
+// doUfwDelete removes a ufw rule by its (positive integer) number, non-interactively.
+func doUfwDelete(args []string) int {
+	if len(args) != 1 {
+		return fail("usage: privhelper ufw-delete <rule-number>")
+	}
+	if !posIntRe.MatchString(args[0]) {
+		return fail("ufw-delete: invalid rule number")
+	}
+	return run("/usr/sbin/ufw", "--force", "delete", args[0])
 }
 
 func fileExecutable(p string) bool {

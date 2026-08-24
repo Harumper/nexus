@@ -14,7 +14,9 @@ describe("Phase 6.1 — Process Kill Action", () => {
     expect(content).toContain('"scripts"');
     expect(content).toContain("SIGTERM");
     expect(content).toContain("SIGKILL");
-    expect(content).toContain("/bin/kill");
+    // Signal delivery routes through the compiled privhelper (sudo-rs has no
+    // `[0-9]` character class), not a raw `/bin/kill` sudoers line.
+    expect(content).toContain("privhelper");
     expect(content).toContain("pid");
   });
 

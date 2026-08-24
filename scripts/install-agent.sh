@@ -417,12 +417,9 @@ nexus-agent ALL=(root) NOPASSWD: /usr/bin/yum update --security -y -q
 nexus-agent ALL=(root) NOPASSWD: /usr/bin/yum update -y -q
 
 # === Processes (explicit signals only) ===
-nexus-agent ALL=(root) NOPASSWD: /bin/kill -SIGTERM [0-9]*
-nexus-agent ALL=(root) NOPASSWD: /bin/kill -SIGKILL [0-9]*
-nexus-agent ALL=(root) NOPASSWD: /bin/kill -SIGHUP [0-9]*
-nexus-agent ALL=(root) NOPASSWD: /bin/kill -SIGINT [0-9]*
-nexus-agent ALL=(root) NOPASSWD: /bin/kill -SIGUSR1 [0-9]*
-nexus-agent ALL=(root) NOPASSWD: /bin/kill -SIGUSR2 [0-9]*
+# Signal delivery goes through the compiled privhelper (`privhelper kill <SIG>
+# <pid>`, covered by the wrapper line below): validated signal + strictly-positive
+# pid. Avoids the numeric character class that sudo-rs (Ubuntu 25.10+/26.04) rejects.
 
 # === Compiled privhelper (NEXUS-AGENT-003/008: root wrapper of the agent binary) ===
 # The agent binary, invoked as `privhelper <op>`, runs as root privileged
@@ -497,7 +494,8 @@ nexus-agent ALL=(root) NOPASSWD: /usr/sbin/ufw status *
 nexus-agent ALL=(root) NOPASSWD: /usr/sbin/ufw status
 nexus-agent ALL=(root) NOPASSWD: /usr/sbin/ufw allow *
 nexus-agent ALL=(root) NOPASSWD: /usr/sbin/ufw deny *
-nexus-agent ALL=(root) NOPASSWD: /usr/sbin/ufw --force delete [0-9]*
+# `ufw --force delete N` goes through `privhelper ufw-delete <N>` (validated
+# positive integer) — the numeric character class is rejected by sudo-rs.
 nexus-agent ALL=(root) NOPASSWD: /usr/sbin/ufw --force enable
 nexus-agent ALL=(root) NOPASSWD: /usr/sbin/ufw disable
 nexus-agent ALL=(root) NOPASSWD: /usr/sbin/iptables-save

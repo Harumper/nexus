@@ -116,7 +116,10 @@ func (a *ProcessKillAction) Execute(params map[string]interface{}) (interface{},
 	}
 
 	// Via sudo — the agent runs as nexus-agent (non-root)
-	cmd := exec.Command("/usr/bin/sudo", "/bin/kill", fmt.Sprintf("-%s", signal), strconv.Itoa(pid))
+	// Signal delivery goes through the compiled privhelper (validated signal +
+	// strictly-positive pid) — the old `kill -SIG [0-9]*` sudoers line used a
+	// character class that sudo-rs rejects.
+	cmd := exec.Command("/usr/bin/sudo", "-n", nexusAgentBin, "privhelper", "kill", signal, strconv.Itoa(pid))
 	output, err := cmd.CombinedOutput()
 
 	return map[string]interface{}{
