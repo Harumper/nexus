@@ -160,6 +160,16 @@ describe("Security Audit — Agent Hardening", () => {
     // `[0-9]` character-class lines are gone (sudo-rs rejects character classes —
     // only a trailing `*` is allowed). No character class must remain in sudoers.
     expect(content).not.toMatch(/\[0-9\]/);
+    // NEXUS-AGENT-011: sudo-rs compatibility — on the actual rule lines there must
+    // be NO character class and NO glob glued to another character (only a
+    // standalone TRAILING `*` is allowed by sudo-rs). Plus the installer detects
+    // the active implementation.
+    const ruleLines = content.split("\n").filter((l: string) => l.startsWith("nexus-agent ALL="));
+    const rules = ruleLines.join("\n");
+    expect(rules).not.toMatch(/\[[0-9a-zA-Z]/); // no character classes
+    expect(rules).not.toMatch(/\*\S/); // no `*` glued to a following char (*.pem, */)
+    expect(rules).not.toMatch(/\S\*/); // no `*` glued to a preceding char (sec-*)
+    expect(content).toContain("Active sudo implementation");
     // Scripts in dedicated dir, not /tmp. Since NEXUS-AGENT-005 the sudoers rule
     // `bash …/nexus-script-*.sh` is OPT-IN (--allow-remote-script) and emitted via
     // $AGENT_SCRIPT_DIR outside the static heredoc: so we no longer check for a

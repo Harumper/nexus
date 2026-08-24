@@ -553,12 +553,29 @@ if [ "$ALLOW_REMOTE_SCRIPT" = "true" ]; then
     warn "Remote script execution ENABLED (--allow-remote-script): root-RCE capability emitted in the sudoers."
 fi
 
-# Validate the syntax BEFORE applying
+# NEXUS-AGENT-011 — sudo implementation detection (informational). The generated
+# sudoers is written to be valid under BOTH sudo-rs (Ubuntu 25.10+/26.04 default,
+# Rust) and classic sudo: only fixed commands + a TRAILING `*`, no character
+# classes, no mid-argument globs. There is thus a single universal file and no
+# per-implementation branching — the choice is automatic. `visudo -cf` validates
+# with whichever implementation is active (its own parser), so an accidental
+# incompatibility is caught here rather than silently dropped at runtime.
+SUDO_IMPL="classic (sudo.ws)"
+if sudo --version 2>/dev/null | head -1 | grep -qi 'sudo-rs'; then
+    SUDO_IMPL="sudo-rs (Rust)"
+fi
+info "Active sudo implementation: $SUDO_IMPL"
+if [ "$ALLOW_REMOTE_SCRIPT" = "true" ] && [ "$SUDO_IMPL" = "sudo-rs (Rust)" ]; then
+    warn "--allow-remote-script emits a 'nexus-script-*.sh' glob rule, which sudo-rs does not support (glob in a non-final argument)."
+    warn "visudo will reject the file below. Either drop --allow-remote-script, or switch this host to classic sudo: update-alternatives --set sudo /usr/bin/sudo.ws"
+fi
+
+# Validate the syntax BEFORE applying (with the active implementation's visudo)
 if visudo -cf "$SUDOERS_TEMP"; then
     install -m 0440 -o root -g root "$SUDOERS_TEMP" "$SUDOERS_FILE"
-    ok "Sudoers configured: $SUDOERS_FILE"
+    ok "Sudoers configured: $SUDOERS_FILE (validated for $SUDO_IMPL)"
 else
-    error "Invalid sudoers syntax! No changes applied."
+    error "Invalid sudoers syntax under $SUDO_IMPL! No changes applied."
     error "The existing $SUDOERS_FILE file (if any) was left untouched."
     exit 1
 fi
