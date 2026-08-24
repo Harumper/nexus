@@ -56,6 +56,26 @@ var (
 	posIntRe  = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
 )
 
+// NEXUS-AGENT-011 — FIXED allowlist of destinations for `privhelper install-file`.
+// The agent stages the content in a temp file under stagingDir; the wrapper copies
+// it (mode 644, root:root, `install -D`) ONLY to one of these paths. Replaces the
+// `install … sec-*.tmp <dest>` sudoers lines whose glob-in-a-non-final-argument
+// sudo-rs rejects. To add a remediation target, add its exact path here.
+var installFileDests = map[string]bool{
+	"/etc/fail2ban/jail.local":                              true,
+	"/etc/apt/apt.conf.d/20auto-upgrades":                   true,
+	"/etc/issue":                                            true,
+	"/etc/issue.net":                                        true,
+	"/etc/security/limits.d/99-nexus-nocore.conf":           true,
+	"/etc/sysctl.d/99-nexus-coredump.conf":                  true,
+	"/etc/login.defs":                                       true,
+	"/etc/sysctl.d/99-nexus-network.conf":                   true,
+	"/etc/fluent-bit/nexus.yaml":                            true,
+	"/etc/systemd/system/fluent-bit.service.d/10-nexus.conf": true,
+	"/usr/share/keyrings/fluentbit-keyring.gpg":             true,
+	"/etc/apt/sources.list.d/fluent-bit.list":               true,
+}
+
 // Units the agent must NEVER stop/disrupt, even if the Go layer is bypassed
 // (attacker with a nexus-agent shell): ssh/sshd (admin lock-out) and
 // nexus-agent itself (self-DoS, consistent with the AGENT-004 self-guard).
@@ -89,6 +109,8 @@ func Run(args []string) int {
 		return doKill(rest)
 	case "ufw-delete":
 		return doUfwDelete(rest)
+	case "install-file":
+		return doInstallFile(rest)
 	default:
 		return fail("privhelper: unknown operation " + op)
 	}
@@ -305,6 +327,24 @@ func doPkg(args []string) int {
 		return 1
 	}
 	return 0
+}
+
+// doInstallFile copies a staged temp file to a FIXED allowlisted destination as
+// root (644). The src must resolve strictly under the staging dir; the dest must
+// be in installFileDests. `-D` creates parent dirs (needed for the systemd drop-in).
+func doInstallFile(args []string) int {
+	if len(args) != 2 {
+		return fail("usage: privhelper install-file <src> <dest>")
+	}
+	src, err := resolveUnderStaging(args[0])
+	if err != nil {
+		return fail(err.Error())
+	}
+	dest := args[1]
+	if !installFileDests[dest] {
+		return fail("install-file: destination not allowed: " + dest)
+	}
+	return run("/usr/bin/install", "-D", "-m", "644", "-o", "root", "-g", "root", src, dest)
 }
 
 // doKill delivers an enumerated signal to a strictly-positive PID (no 0/negative

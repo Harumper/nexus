@@ -181,6 +181,39 @@ func TestDoKill_RejectsBadSignalOrPid(t *testing.T) {
 	}
 }
 
+// NEXUS-AGENT-011 — install-file replaces the `install … sec-*.tmp <dest>` lines
+// (glob in a non-final argument, rejected by sudo-rs). It must refuse a src that
+// does not resolve under the staging dir AND any dest outside the fixed allowlist,
+// BEFORE running install.
+func TestDoInstallFile_RejectsBadDestOrSrc(t *testing.T) {
+	tmp := t.TempDir()
+	staging := filepath.Join(tmp, "nexus-agent")
+	if err := os.MkdirAll(staging, 0700); err != nil {
+		t.Fatal(err)
+	}
+	oldStaging := stagingDir
+	stagingDir = staging
+	t.Cleanup(func() { stagingDir = oldStaging })
+
+	staged := filepath.Join(staging, "sec-x.tmp")
+	os.WriteFile(staged, []byte("data"), 0600)
+	outside := filepath.Join(tmp, "outside.tmp")
+	os.WriteFile(outside, []byte("data"), 0600)
+
+	refused := [][]string{
+		{staged},                         // arity
+		{staged, "/etc/passwd"},          // dest not allowlisted
+		{staged, "/etc/cron.d/evil"},     // dest not allowlisted
+		{outside, "/etc/issue"},          // src outside staging (dest is allowlisted)
+		{staged, "/etc/issue/../shadow"}, // dest not an exact allowlist entry
+	}
+	for _, args := range refused {
+		if rc := doInstallFile(args); rc == 0 {
+			t.Errorf("doInstallFile(%v) = 0, expected refusal (rc != 0)", args)
+		}
+	}
+}
+
 func TestDoUfwDelete_RejectsNonPositiveInt(t *testing.T) {
 	refused := [][]string{
 		{},          // arity

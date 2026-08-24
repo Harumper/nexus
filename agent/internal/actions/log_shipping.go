@@ -219,7 +219,7 @@ func installRootFileD(content, tmpPattern, dest string) error {
 		return fmt.Errorf("write tempfile: %w", err)
 	}
 	tmp.Close()
-	if err := sudoRun("/usr/bin/install", "-D", "-m", "644", "-o", "root", "-g", "root", tmp.Name(), dest); err != nil {
+	if err := sudoRun(nexusAgentBin, "privhelper", "install-file", tmp.Name(), dest); err != nil {
 		return fmt.Errorf("install -D %s: %w", dest, err)
 	}
 	return nil
@@ -402,7 +402,9 @@ func gpgDearmor(armored []byte) ([]byte, error) {
 }
 
 // installRootBytes is installRootFile for binary content (the dearmored keyring).
-func installRootBytes(content []byte, tmpPattern, dest, mode string) error {
+// Installs go through `privhelper install-file` (fixed 644, allowlisted dest); the
+// mode arg is kept for call-site clarity but the wrapper pins the mode to 644.
+func installRootBytes(content []byte, tmpPattern, dest, _mode string) error {
 	tmp, err := os.CreateTemp("/var/lib/nexus-agent", tmpPattern)
 	if err != nil {
 		return fmt.Errorf("tempfile: %w", err)
@@ -413,7 +415,7 @@ func installRootBytes(content []byte, tmpPattern, dest, mode string) error {
 		return fmt.Errorf("write tempfile: %w", err)
 	}
 	tmp.Close()
-	if err := sudoRun("/usr/bin/install", "-m", mode, "-o", "root", "-g", "root", tmp.Name(), dest); err != nil {
+	if err := sudoRun(nexusAgentBin, "privhelper", "install-file", tmp.Name(), dest); err != nil {
 		return fmt.Errorf("install %s: %w", dest, err)
 	}
 	return nil

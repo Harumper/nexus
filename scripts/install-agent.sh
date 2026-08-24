@@ -447,31 +447,20 @@ nexus-agent ALL=(root) NOPASSWD: /usr/bin/systemctl reboot
 # protection therefore no longer depends on an option-sensitive sudoers pattern.
 
 # === Hardening remediations (Phase 2 — writing configs) ===
-# fail2ban (anti-bruteforce) and unattended-upgrades (auto updates). Fixed destinations.
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/install -m 644 -o root -g root /var/lib/nexus-agent/sec-fail2ban-*.tmp /etc/fail2ban/jail.local
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/install -m 644 -o root -g root /var/lib/nexus-agent/sec-autoupd-*.tmp /etc/apt/apt.conf.d/20auto-upgrades
-# Legal banner (security.set_login_banner): /etc/issue + /etc/issue.net
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/install -m 644 -o root -g root /var/lib/nexus-agent/sec-banner-*.tmp /etc/issue
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/install -m 644 -o root -g root /var/lib/nexus-agent/sec-banner-*.tmp /etc/issue.net
-# Core dumps off (security.disable_core_dumps)
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/install -m 644 -o root -g root /var/lib/nexus-agent/sec-nocore-*.tmp /etc/security/limits.d/99-nexus-nocore.conf
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/install -m 644 -o root -g root /var/lib/nexus-agent/sec-coredump-*.tmp /etc/sysctl.d/99-nexus-coredump.conf
+# All config-file writes go through `privhelper install-file <src> <dest>` (covered by
+# the `privhelper *` line above): the src is validated under the staging dir and the
+# dest is checked against a FIXED allowlist in compiled code. This removes the
+# `sec-*.tmp` wildcard install lines — a glob in a non-final argument, which sudo-rs
+# (Ubuntu 25.10+/26.04) rejects. Only the fixed-path, non-glob helpers stay here:
 nexus-agent ALL=(root) NOPASSWD: /usr/sbin/sysctl -p /etc/sysctl.d/99-nexus-coredump.conf
-# login.defs hardening (security.harden_login_defs)
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/install -m 644 -o root -g root /var/lib/nexus-agent/sec-logindefs-*.tmp /etc/login.defs
-# Network/kernel sysctl hardening (security.harden_sysctl_network); -e ignores unknown keys (IPv6 off)
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/install -m 644 -o root -g root /var/lib/nexus-agent/sec-netsysctl-*.tmp /etc/sysctl.d/99-nexus-network.conf
 nexus-agent ALL=(root) NOPASSWD: /usr/sbin/sysctl -e -p /etc/sysctl.d/99-nexus-network.conf
 
 # === Log shipping (logs.configure_shipping / logs.disable_shipping): Fluent Bit ===
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/install -m 644 -o root -g root /var/lib/nexus-agent/sec-flbconf-*.tmp /etc/fluent-bit/nexus.yaml
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/install -D -m 644 -o root -g root /var/lib/nexus-agent/sec-flbdropin-*.tmp /etc/systemd/system/fluent-bit.service.d/10-nexus.conf
+# Config / systemd drop-in / GPG keyring / apt source files also go through
+# `privhelper install-file`. The fixed-path service + cleanup helpers stay:
 nexus-agent ALL=(root) NOPASSWD: /usr/bin/systemctl daemon-reload
 nexus-agent ALL=(root) NOPASSWD: /bin/rm -f /etc/systemd/system/fluent-bit.service.d/10-nexus.conf
 nexus-agent ALL=(root) NOPASSWD: /bin/rm -f /etc/fluent-bit/nexus.yaml
-# logs.install_shipper: GPG-pinned Fluent Bit repo (key + source list; apt install/update already whitelisted)
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/install -m 644 -o root -g root /var/lib/nexus-agent/sec-flbkey-*.tmp /usr/share/keyrings/fluentbit-keyring.gpg
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/install -m 644 -o root -g root /var/lib/nexus-agent/sec-flbrepo-*.tmp /etc/apt/sources.list.d/fluent-bit.list
 
 # === Firewall assistant: listening sockets (read-only) ===
 # ss -p (process names) requires root. Paths depend on packaging (sbin/bin).

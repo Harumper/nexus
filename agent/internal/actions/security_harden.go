@@ -424,7 +424,7 @@ func installRootFile(content, tmpPattern, dest string) error {
 		return fmt.Errorf("write tempfile: %w", err)
 	}
 	tmp.Close()
-	if err := sudoRun("/usr/bin/install", "-m", "644", "-o", "root", "-g", "root", tmp.Name(), dest); err != nil {
+	if err := sudoRun(nexusAgentBin, "privhelper", "install-file", tmp.Name(), dest); err != nil {
 		return fmt.Errorf("install %s: %w", dest, err)
 	}
 	return nil

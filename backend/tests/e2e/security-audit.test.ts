@@ -379,10 +379,16 @@ describe("Security hardening remediations (Phase 2 — fail2ban / auto-updates)"
     expect(mgr).not.toContain("security.enable_auto_updates");
   });
 
-  it("should whitelist the remediation file writes + systemctl enable in sudoers", () => {
-    const content = readFileSync(resolve(rootDir, "scripts/install-agent.sh"), "utf8");
-    expect(content).toContain("/etc/fail2ban/jail.local");
-    expect(content).toContain("/etc/apt/apt.conf.d/20auto-upgrades");
+  it("should route remediation file writes through the privhelper allowlist + svc enable", () => {
+    // NEXUS-AGENT-011: config writes go through `privhelper install-file` with a
+    // FIXED dest allowlist in compiled code — the `install … sec-*.tmp` wildcard
+    // sudoers lines (glob in a non-final arg) are rejected by sudo-rs and removed.
+    const ph = readFileSync(resolve(rootDir, "agent/internal/privhelper/privhelper.go"), "utf8");
+    expect(ph).toContain("installFileDests");
+    expect(ph).toContain("/etc/fail2ban/jail.local");
+    expect(ph).toContain("/etc/apt/apt.conf.d/20auto-upgrades");
+    const sudoers = readFileSync(resolve(rootDir, "scripts/install-agent.sh"), "utf8");
+    expect(sudoers).not.toMatch(/sec-\w+-\*\.tmp/);
     // AGENT-006: fail2ban/unattended-upgrades enable now goes through the
     // compiled privhelper svc op (no raw `systemctl enable *` in sudoers).
     const harden = readFileSync(resolve(rootDir, "agent/internal/actions/security_harden.go"), "utf8");
@@ -608,10 +614,12 @@ describe("Security — legal login banner remediation (1-click)", () => {
     expect(audit).toContain('parsed["login_banner_set"]');
   });
 
-  it("sudoers: install whitelisted for /etc/issue and /etc/issue.net", () => {
-    const s = readFileSync(resolve(rootDir, "scripts/install-agent.sh"), "utf8");
-    expect(s).toMatch(/sec-banner-\*\.tmp \/etc\/issue\b/);
-    expect(s).toContain("sec-banner-*.tmp /etc/issue.net");
+  it("privhelper: install-file allowlists /etc/issue and /etc/issue.net", () => {
+    // The banner writes go through `privhelper install-file` (fixed dest allowlist),
+    // not a `sec-banner-*.tmp` wildcard sudoers line (rejected by sudo-rs).
+    const ph = readFileSync(resolve(rootDir, "agent/internal/privhelper/privhelper.go"), "utf8");
+    expect(ph).toContain('"/etc/issue":');
+    expect(ph).toContain('"/etc/issue.net":');
   });
 
   it("frontend: api + remediation card", () => {
@@ -638,11 +646,15 @@ describe("Security — hardening remediations + inline doc", () => {
     expect(audit).toContain('parsed["login_defs_hardened"]');
   });
 
-  it("sudoers: install + sysctl whitelisted", () => {
+  it("sudoers: fixed-path sysctl kept; file installs via privhelper allowlist", () => {
     const s = readFileSync(resolve(rootDir, "scripts/install-agent.sh"), "utf8");
-    expect(s).toContain("99-nexus-nocore.conf");
+    // Fixed-path sysctl lines stay (no glob → sudo-rs compatible).
     expect(s).toContain("/usr/sbin/sysctl -p /etc/sysctl.d/99-nexus-coredump.conf");
-    expect(s).toContain("sec-logindefs-*.tmp /etc/login.defs");
+    expect(s).toContain("/usr/sbin/sysctl -e -p /etc/sysctl.d/99-nexus-network.conf");
+    // The file destinations moved to the privhelper install-file allowlist.
+    const ph = readFileSync(resolve(rootDir, "agent/internal/privhelper/privhelper.go"), "utf8");
+    expect(ph).toContain("99-nexus-nocore.conf");
+    expect(ph).toContain("/etc/login.defs");
   });
 
   it("frontend: cards + Lynis doc link on each finding", () => {
