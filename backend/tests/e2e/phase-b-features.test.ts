@@ -70,10 +70,17 @@ describe("B2 — SSL cert tracking", () => {
     expect(content).toContain("snakeoil");
   });
 
-  it("should have sudoers for SSL cert scanning", () => {
-    const content = readFileSync(resolve(rootDir, "scripts/install-agent.sh"), "utf8");
-    expect(content).toMatch(/find\s+\/etc\/letsencrypt\/live/);
-    expect(content).toMatch(/\/bin\/cat\s+\/etc\/letsencrypt\/live/);
+  it("should scan SSL certs via the privhelper (sudo-rs compatible)", () => {
+    // NEXUS-AGENT-011: discovery/reading go through `privhelper cert-scan` /
+    // `read-cert` (fixed find + validated path), not raw `find … -name *.pem` /
+    // `cat …/*/…pem` sudoers lines (glob in a non-final arg, rejected by sudo-rs).
+    const ph = readFileSync(resolve(rootDir, "agent/internal/privhelper/privhelper.go"), "utf8");
+    expect(ph).toContain("cert-scan");
+    expect(ph).toContain("read-cert");
+    expect(ph).toContain("/etc/letsencrypt/live");
+    const scan = readFileSync(resolve(agentDir, "internal/actions/ssl_scan.go"), "utf8");
+    expect(scan).toMatch(/privhelper", "cert-scan"/);
+    expect(scan).toMatch(/privhelper", "read-cert"/);
   });
 
   it("should allow ssl.scan in PROBE_ALLOWED_ACTIONS", () => {

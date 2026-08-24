@@ -503,23 +503,13 @@ nexus-agent ALL=(root) NOPASSWD: /usr/sbin/pvs --reportformat json --units b --n
 nexus-agent ALL=(root) NOPASSWD: /usr/sbin/vgs --reportformat json --units b --nosuffix -o *
 nexus-agent ALL=(root) NOPASSWD: /usr/sbin/lvs --reportformat json --units b --nosuffix -o *
 
-# === SSL cert scanning (NEXUS-AGENT-001: PINNED predicate, no open tail) ===
-# FROZEN roots + -maxdepth/-type/-name, WITHOUT a trailing ` *` → -exec/-fprintf/-execdir
-# not appendable (no more GTFOBins find -exec root-shell). Must stay byte-identical
-# to the args built by ssl_scan.go listCandidateCertFiles. /etc/ssl/private REMOVED
-# (private keys). No parens (sudoers does not parse them): find precedence
-# (-type f -name *.pem) OR (-type f -name *.crt), -maxdepth global.
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/find /etc/letsencrypt/live /etc/ssl/certs/ssl-cert-snakeoil.pem /etc/nginx/ssl /etc/apache2/ssl /etc/haproxy/certs -maxdepth 4 -type f -name *.pem -o -type f -name *.crt
-# CERTIFICATES only — NEVER the private keys. We exclude privkey.pem
-# (Let's Encrypt), all of /etc/ssl/private (a key directory by definition) and
-# the too-broad globs (/etc/nginx/ssl/* would read the .key files). ssl.scan only
-# parses certificates; a refused cat is ignored cleanly.
-nexus-agent ALL=(root) NOPASSWD: /bin/cat /etc/letsencrypt/live/*/fullchain.pem
-nexus-agent ALL=(root) NOPASSWD: /bin/cat /etc/letsencrypt/live/*/cert.pem
-nexus-agent ALL=(root) NOPASSWD: /bin/cat /etc/letsencrypt/live/*/chain.pem
-nexus-agent ALL=(root) NOPASSWD: /bin/cat /etc/nginx/ssl/*.crt
-nexus-agent ALL=(root) NOPASSWD: /bin/cat /etc/apache2/ssl/*.crt
-nexus-agent ALL=(root) NOPASSWD: /bin/cat /etc/haproxy/certs/*.crt
+# === SSL cert scanning (NEXUS-AGENT-011) ===
+# Discovery and reading go through the compiled privhelper (covered by the
+# `privhelper *` line above): `cert-scan` runs a FROZEN `find` (fixed roots +
+# fixed predicate, no user input), `read-cert <path>` cats a path validated to be
+# under a cert dir and end in .pem/.crt — private keys (.key, /etc/ssl/private)
+# are never readable. The old raw `find … -name *.pem` and `cat …/*/…pem` lines
+# put a glob in a non-final argument, which sudo-rs rejects.
 
 # === Security audit (Lynis — read-only) ===
 # audit system --quick --no-colors: non-interactive audit, streamed output (no

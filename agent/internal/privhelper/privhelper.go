@@ -76,6 +76,25 @@ var installFileDests = map[string]bool{
 	"/etc/apt/sources.list.d/fluent-bit.list":               true,
 }
 
+// NEXUS-AGENT-011 — SSL cert discovery/reading via the wrapper. `cert-scan` runs a
+// FIXED `find` (these roots + a fixed predicate, no user input); `read-cert` cats a
+// path that must sit under one of certReadRoots and end in .pem/.crt. Replaces the
+// `find … -name *.pem` and `cat …/*/…pem` sudoers lines (glob in a non-final arg).
+var certScanRoots = []string{
+	"/etc/letsencrypt/live",
+	"/etc/ssl/certs/ssl-cert-snakeoil.pem",
+	"/etc/nginx/ssl",
+	"/etc/apache2/ssl",
+	"/etc/haproxy/certs",
+}
+var certReadRoots = []string{
+	"/etc/letsencrypt/live/",
+	"/etc/nginx/ssl/",
+	"/etc/apache2/ssl/",
+	"/etc/haproxy/certs/",
+	"/etc/ssl/certs/",
+}
+
 // Units the agent must NEVER stop/disrupt, even if the Go layer is bypassed
 // (attacker with a nexus-agent shell): ssh/sshd (admin lock-out) and
 // nexus-agent itself (self-DoS, consistent with the AGENT-004 self-guard).
@@ -111,6 +130,10 @@ func Run(args []string) int {
 		return doUfwDelete(rest)
 	case "install-file":
 		return doInstallFile(rest)
+	case "cert-scan":
+		return doCertScan(rest)
+	case "read-cert":
+		return doReadCert(rest)
 	default:
 		return fail("privhelper: unknown operation " + op)
 	}
@@ -345,6 +368,42 @@ func doInstallFile(args []string) int {
 		return fail("install-file: destination not allowed: " + dest)
 	}
 	return run("/usr/bin/install", "-D", "-m", "644", "-o", "root", "-g", "root", src, dest)
+}
+
+// doCertScan runs a FIXED `find` over the well-known cert roots (no user input) →
+// nothing can be injected. Missing roots make find exit non-zero; the caller reads
+// stdout regardless.
+func doCertScan(_ []string) int {
+	argv := append([]string{}, certScanRoots...)
+	argv = append(argv, "-maxdepth", "4", "-type", "f", "-name", "*.pem", "-o", "-type", "f", "-name", "*.crt")
+	return run("/usr/bin/find", argv...)
+}
+
+// doReadCert cats a single cert file. The path must be clean, absolute, end in
+// .pem/.crt, and sit under one of certReadRoots — so private keys (.key) and paths
+// outside the cert dirs can never be read.
+func doReadCert(args []string) int {
+	if len(args) != 1 {
+		return fail("usage: privhelper read-cert <path>")
+	}
+	p := args[0]
+	if p != filepath.Clean(p) || !filepath.IsAbs(p) {
+		return fail("read-cert: invalid path")
+	}
+	if !strings.HasSuffix(p, ".pem") && !strings.HasSuffix(p, ".crt") {
+		return fail("read-cert: not a .pem/.crt file")
+	}
+	ok := false
+	for _, r := range certReadRoots {
+		if strings.HasPrefix(p, r) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return fail("read-cert: path not under an allowed cert directory")
+	}
+	return run("/bin/cat", p)
 }
 
 // doKill delivers an enumerated signal to a strictly-positive PID (no 0/negative

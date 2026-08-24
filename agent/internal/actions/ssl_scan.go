@@ -110,15 +110,10 @@ func (a *SslScanAction) Execute(_ map[string]interface{}) (interface{}, error) {
 // locations. Returns a deduplicated list.
 func listCandidateCertFiles() []string {
 	seen := map[string]bool{}
-	// NEXUS-AGENT-001 — PINNED predicate, byte-identical to the sudoers line:
-	// FIXED roots (no filtering), -maxdepth/-type/-name, NO open tail
-	// (no trailing ` *`), NO parens (to stay parseable by sudoers). The `*`
-	// precedence: `(-type f -name *.pem) OR (-type f -name *.crt)`, -maxdepth is
-	// a global option. → impossible to append -exec/-fprintf/-execdir.
-	args := []string{"-n", "/usr/bin/find"}
-	args = append(args, sslScanPaths...)
-	args = append(args, "-maxdepth", "4", "-type", "f", "-name", "*.pem", "-o", "-type", "f", "-name", "*.crt")
-	cmd := exec.Command("sudo", args...)
+	// NEXUS-AGENT-011 — the find runs inside the compiled privhelper (`cert-scan`,
+	// FIXED roots + fixed predicate, no user input). The old raw `find … -name
+	// *.pem` sudoers line put a glob in a non-final argument, which sudo-rs rejects.
+	cmd := exec.Command("sudo", "-n", nexusAgentBin, "privhelper", "cert-scan")
 	cmd.Stderr = io.Discard // an absent root makes find exit ≠ 0 + a message; we ignore it
 	// find lists the existing roots on stdout even if another is missing (exit ≠ 0).
 	out, _ := cmd.Output()
@@ -141,8 +136,9 @@ func listCandidateCertFiles() []string {
 func parseCertFile(path string) (*CertInfo, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		// Try via sudo cat (for /etc/letsencrypt/live which is root:root 700)
-		if cmd := exec.Command("sudo", "-n", "/bin/cat", path); cmd != nil {
+		// Try via the privhelper (validated cert path) for root:root-700 dirs like
+		// /etc/letsencrypt/live — replaces the `cat …/*/…pem` glob sudoers lines.
+		if cmd := exec.Command("sudo", "-n", nexusAgentBin, "privhelper", "read-cert", path); cmd != nil {
 			if out, err2 := cmd.Output(); err2 == nil {
 				data = out
 			} else {

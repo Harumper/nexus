@@ -214,6 +214,26 @@ func TestDoInstallFile_RejectsBadDestOrSrc(t *testing.T) {
 	}
 }
 
+// NEXUS-AGENT-011 — read-cert must refuse non-cert extensions (keys!), paths
+// outside the cert dirs, traversal, and non-absolute paths, BEFORE cat.
+func TestDoReadCert_RejectsBadPath(t *testing.T) {
+	refused := [][]string{
+		{},                                         // arity
+		{"/etc/letsencrypt/live/x/a.pem", "extra"}, // arity
+		{"/etc/ssl/private/server.key"},            // .key (private key)
+		{"/etc/letsencrypt/live/x/privkey.key"},    // .key under a cert dir
+		{"/etc/passwd"},                            // not a cert, wrong dir
+		{"/etc/nginx/ssl/../../shadow"},            // traversal (not Clean)
+		{"etc/nginx/ssl/a.crt"},                    // not absolute
+		{"/tmp/evil.pem"},                          // cert ext but wrong dir
+	}
+	for _, args := range refused {
+		if rc := doReadCert(args); rc == 0 {
+			t.Errorf("doReadCert(%v) = 0, expected refusal (rc != 0)", args)
+		}
+	}
+}
+
 func TestDoUfwDelete_RejectsNonPositiveInt(t *testing.T) {
 	refused := [][]string{
 		{},          // arity
