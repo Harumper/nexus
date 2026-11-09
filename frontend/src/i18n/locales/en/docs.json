@@ -248,7 +248,7 @@
     "installText": "On the machine page → <b>Node exporter</b> tab → <b>Install</b>. Nexus installs the distro package <c>prometheus-node-exporter</c> (listens on <c>:9100</c>) and enables it as a systemd service. Status and uninstall are on the same tab.",
     "scrapeTitle": "Discovery by Prometheus (http_sd)",
     "scrapeText": "The backend exposes a <b>service discovery</b> endpoint: it returns machines that are <b>online</b> and flagged as having the exporter installed, with their labels (<c>machine_id</c>, <c>hostname</c>, <c>project</c>). Point a Prometheus job at it:",
-    "scrapeCode": "  - job_name: 'nexus-node-exporter'\n    http_sd_configs:\n      - url: 'https://<nexus>/api/prometheus/targets'\n        refresh_interval: 30s\n        authorization:\n          type: Bearer\n          credentials_file: /etc/prometheus/nexus_metrics_token\n    # machine_id / hostname / project labels are provided by the endpoint",
+    "scrapeCode": "  - job_name: 'nexus-node-exporter'\n    http_sd_configs:\n      - url: 'https://<nexus>/api/prometheus/targets'\n        refresh_interval: 30s\n        authorization:\n          type: Bearer\n          credentials_file: /etc/prometheus/secrets/nexus_metrics_token  # path INSIDE the Prometheus container — adjust to your volumes\n    # machine_id / hostname / project labels are provided by the endpoint",
     "notesTitle": "Good to know",
     "note1": "The endpoint requires the same bearer as <c>/metrics</c> (the <c>METRICS_TOKEN</c> variable) — fail-closed when the token is set.",
     "note2": "Only machines that are <b>ONLINE</b> and have the exporter installed show up as targets. Uninstalling the exporter removes them from discovery.",

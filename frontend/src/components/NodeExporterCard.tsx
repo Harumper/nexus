@@ -19,6 +19,10 @@ interface NodeExporterStatus {
 
 type Track = { action: "install" | "uninstall"; phase: "running" | "done" | "error"; message?: string };
 
+// Default in-container path of the file holding METRICS_TOKEN (Prometheus side).
+// Matches the common `./prometheus/secrets:/etc/prometheus/secrets:ro` mount.
+const PROM_TOKEN_FILE = "/etc/prometheus/secrets/nexus_metrics_token";
+
 // Metrics side of the Observability tab: install/status/uninstall of
 // prometheus-node-exporter. Detailed system metrics are then scraped by
 // Prometheus (via the http_sd targets endpoint) — not stored by Nexus.
@@ -72,6 +76,8 @@ export default function NodeExporterCard({ machineId, ip, hostname }: Props) {
 
   // Prometheus scrape snippets. http_sd auto-discovers the whole fleet (add once);
   // the static block targets just this machine. The bearer file mirrors METRICS_TOKEN.
+  // credentials_file is a path INSIDE the Prometheus container — it depends on the
+  // operator's volume mounts, so it is a sensible default flagged as "edit me".
   const origin = window.location.origin;
   const httpSdSnippet = `  - job_name: 'nexus-node-exporter'
     http_sd_configs:
@@ -79,7 +85,8 @@ export default function NodeExporterCard({ machineId, ip, hostname }: Props) {
         refresh_interval: 30s
         authorization:
           type: Bearer
-          credentials_file: /etc/prometheus/nexus_metrics_token`;
+          # ${t("nodeExporter.promTokenFileComment")}
+          credentials_file: ${PROM_TOKEN_FILE}`;
   const staticSnippet = `  - job_name: 'node-${hostname || machineId}'
     static_configs:
       - targets: ['${ip}:9100']
@@ -146,6 +153,9 @@ export default function NodeExporterCard({ machineId, ip, hostname }: Props) {
               <h4 className="text-xs font-semibold text-foreground mb-1">{t("nodeExporter.promTitle")}</h4>
               <p className="text-[11px] text-muted-foreground mb-3">{t("nodeExporter.promHint")}</p>
               <Snippet label={t("nodeExporter.promHttpSd")} code={httpSdSnippet} />
+              <p className="text-[11px] text-muted-foreground -mt-1 mb-3">
+                {t("nodeExporter.promTokenFileHint", { path: PROM_TOKEN_FILE })}
+              </p>
               {ip && <Snippet label={t("nodeExporter.promStatic")} code={staticSnippet} />}
             </div>
           )}

@@ -67,6 +67,8 @@
     "promTitle": "À ajouter à votre Prometheus",
     "promHint": "Nexus déploie l'exporter ; c'est votre Prometheus qui collecte. Ajoutez l'un de ces blocs sous scrape_configs.",
     "promHttpSd": "Auto-découverte (http_sd) — une seule fois pour toute la flotte",
+    "promTokenFileComment": "fichier contenant METRICS_TOKEN, chemin DANS le conteneur Prometheus — à adapter à vos volumes",
+    "promTokenFileHint": "credentials_file doit pointer vers le fichier contenant METRICS_TOKEN, tel qu'il est vu à l'intérieur du conteneur Prometheus ({{path}} par défaut). Adaptez ce chemin à vos montages de volumes : s'il est introuvable, la découverte échoue et le pool reste vide (« No targets »).",
     "promStatic": "Cible statique — cette machine uniquement",
     "copy": "Copier",
     "copied": "Copié"
