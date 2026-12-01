@@ -256,10 +256,13 @@ deploy-prod:
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker network create nexus || true"
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/nexus && docker compose down || true"
     - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/nexus && docker compose up -d"
-    - sleep 10
-    # Uses 'migrate deploy' (respects the SQL migrations) instead of 'db push'
-    # which tries to normalize the GENERATED columns and breaks the tsvector
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker exec nexus-backend npx prisma migrate deploy || true"
+    # Migrations: applied by the backend ENTRYPOINT (strict `prisma migrate deploy`
+    # before the app starts — INSTALL-1). The former `docker exec … npx prisma
+    # migrate deploy || true` is gone: redundant, and it could never fail the job.
+    # Gate: fail the job unless the backend turns healthy (/health checks the DB)
+    # within ~3 min; dump its logs otherwise (e.g. a failed migration).
+    - |
+      ssh $PROD_SERVER_USER@$PROD_SERVER_HOST 'for i in $(seq 1 36); do s=$(docker inspect -f "{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}" nexus-backend 2>/dev/null || echo missing); echo "nexus-backend: $s"; [ "$s" = healthy ] && exit 0; sleep 5; done; echo "nexus-backend did not become healthy" >&2; docker logs --tail 100 nexus-backend; exit 1'
     - echo "Nexus production deployment complete!"
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'

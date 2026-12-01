@@ -61,14 +61,27 @@ export function requireStrongSecret(key: string): void {
   }
 }
 
-// Optional secret (METRICS_TOKEN): absence is valid (falls back to network-scoping),
-// but if it IS set it must not be a weak/placeholder value.
+// Optional variables: an EMPTY or whitespace-only value counts as ABSENT. Compose
+// renders `${VAR:-}` as "" when the operator did not set it, so "" must mean
+// "not configured", not "configured with a weak value" (INSTALL-1: a fresh install
+// without METRICS_TOKEN crashed at boot). Returns the raw value otherwise
+// (no trimming of a real secret: prod keeps byte-identical behaviour).
+export function optionalEnv(key: string): string | undefined {
+  const v = process.env[key];
+  if (v === undefined || v.trim().length === 0) return undefined;
+  return v;
+}
+
+// Optional secret (METRICS_TOKEN): absence (unset OR empty) is valid — the feature
+// it protects is then disabled (fail-closed, see prometheus.ts) — but a NON-EMPTY
+// value must not be weak/placeholder.
 export function requireStrongSecretIfSet(key: string): void {
-  if (process.env[key] === undefined) return;
-  const weakness = secretWeakness(process.env[key]);
+  const val = optionalEnv(key);
+  if (val === undefined) return;
+  const weakness = secretWeakness(val);
   if (weakness) {
     throw new Error(
-      `${key} is set but weak: ${weakness}. Unset it (to rely on network-scoping) or use \`openssl rand -hex 32\`.`,
+      `${key} is set but weak: ${weakness}. Unset it (disables the feature) or use \`openssl rand -hex 32\`.`,
     );
   }
 }

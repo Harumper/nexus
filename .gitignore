@@ -11,6 +11,8 @@ build/
 .env
 .env.local
 .env.production
+# Local compose override (auto-loaded by docker compose) — see docker-compose.override.example.yml
+docker-compose.override.yml
 
 # Certificates & Keys
 certs/*.pem

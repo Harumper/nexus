@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { secretWeakness } from "../../src/services/boot-secrets.js";
+import { describe, it, expect, afterEach } from "vitest";
+import { secretWeakness, requireStrongSecretIfSet, requireStrongSecret, optionalEnv } from "../../src/services/boot-secrets.js";
 
 // NEXUS-CONTROL-PLANE-005 (extension) — the boot guard must not settle for
 // the 32-character threshold: a placeholder copied from the docs
@@ -56,5 +56,42 @@ describe("CONTROL-PLANE-005 — secretWeakness", () => {
   it("does not clobber a strong secret that happens to contain a substring (non-empty residue)", () => {
     // contains "secret" but keeps entropy around it → non-empty residue → accepted.
     expect(secretWeakness("secret_9f1c4e7a2b8d0f63a5e1c9d47b6028fa")).toBeNull();
+  });
+});
+
+// INSTALL-1 — compose renders `${METRICS_TOKEN:-}` as "" when unset: an EMPTY optional
+// secret must count as ABSENT (no boot crash), while a non-empty weak one still throws.
+describe("INSTALL-1 — optional secrets: empty means absent", () => {
+  const KEY = "NEXUS_TEST_OPTIONAL_SECRET";
+  afterEach(() => {
+    delete process.env[KEY];
+  });
+
+  it("does not throw when the optional secret is unset, empty or whitespace-only", () => {
+    for (const v of [undefined, "", "   ", "\t\n"]) {
+      if (v === undefined) delete process.env[KEY];
+      else process.env[KEY] = v;
+      expect(() => requireStrongSecretIfSet(KEY)).not.toThrow();
+      expect(optionalEnv(KEY)).toBeUndefined();
+    }
+  });
+
+  it("still throws on a NON-EMPTY weak optional secret", () => {
+    for (const v of ["short", "changeme_changeme_changeme_changeme", "a".repeat(40)]) {
+      process.env[KEY] = v;
+      expect(() => requireStrongSecretIfSet(KEY)).toThrow(/weak/);
+    }
+  });
+
+  it("accepts a strong optional secret and returns it byte-identical (no trim)", () => {
+    const strong = "9f1c4e7a2b8d0f63a5e1c9d47b6028fa3c2e1d0b9a8f7e6d5c4b3a2918007f6e5";
+    process.env[KEY] = strong;
+    expect(() => requireStrongSecretIfSet(KEY)).not.toThrow();
+    expect(optionalEnv(KEY)).toBe(strong);
+  });
+
+  it("REQUIRED secrets are unchanged: empty still throws", () => {
+    process.env[KEY] = "";
+    expect(() => requireStrongSecret(KEY)).toThrow(/weak/);
   });
 });

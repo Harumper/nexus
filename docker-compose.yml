@@ -13,8 +13,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-nexus}
-    ports:
-      - "${POSTGRES_PORT:-26030}:5432"
+    # INSTALL-1: PostgreSQL is NOT published on the host — the backend reaches it
+    # over the internal `nexus` network. For local admin access (psql, pg_dump,
+    # prisma studio) see docker-compose.override.example.yml (127.0.0.1 only).
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -51,7 +52,7 @@ services:
       # Security / deployment (see .env.example) — MUST be declared here,
       # otherwise the .env only does interpolation and the variable never reaches
       # the container (footgun: feature coded + documented but silently dead).
-      METRICS_TOKEN: ${METRICS_TOKEN:-}                              # WEB-AUTHZ-005: bearer /metrics (empty = network-scoping only)
+      METRICS_TOKEN: ${METRICS_TOKEN:-}                              # WEB-AUTHZ-005: bearer /metrics (empty/unset = /metrics + SD endpoint DISABLED, 404)
       TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}                   # CP-006: number of proxies in front of the backend
       ALLOW_REMOTE_SCRIPT: ${ALLOW_REMOTE_SCRIPT:-false}            # AGENT-005: opt-in script.execute (default OFF)
       ALLOW_USER_PRIVILEGE_MGMT: ${ALLOW_USER_PRIVILEGE_MGMT:-false} # privileged-actions: sshkey/sudo (default OFF)
@@ -84,6 +85,9 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+      # Overrides the Dockerfile HEALTHCHECK: leave time for the entrypoint's
+      # `prisma migrate deploy` before failed probes count (INSTALL-1).
+      start_period: 60s
 
   # Frontend
   frontend:

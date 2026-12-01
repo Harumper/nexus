@@ -4,6 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { prisma } from "./database.js";
 import { getConnectedMachineIds } from "../websocket/sessions.js";
 import { getDashboardClientCount } from "../websocket/dashboard.js";
+import { optionalEnv } from "./boot-secrets.js";
 
 // Prometheus registry
 export const register = new client.Registry();
@@ -193,21 +194,27 @@ export async function refreshFleetMetrics(): Promise<void> {
 // ===================== Endpoint /metrics (NEXUS-WEB-AUTHZ-005) =====================
 // /metrics exposes per-machine telemetry (machine_id, hostname, live CPU/mem/disk)
 // for the whole fleet — a credential-less recon feed if it is reachable.
-// Two controls, ADDITIVE (the token adds to network-scoping, does not replace it):
-//  (A) METRICS_TOKEN set → this handler requires a bearer compared in CONSTANT
-//      TIME (timingSafeEqual); fail-closed (absent/wrong → 401). Prometheus
-//      scrapes with `authorization`/`bearer_token_file`.
-//  (B) METRICS_TOKEN absent → no regression: the default control stays the
-//      network-scoping (do not route /metrics through the public entrypoint).
+// FAIL-CLOSED (INSTALL-1):
+//  (A) METRICS_TOKEN set → /metrics and the SD endpoint require a bearer compared
+//      in CONSTANT TIME (timingSafeEqual); absent/wrong → 401. Prometheus scrapes
+//      with `authorization.credentials_file`. Network-scoping stays an ADDITIONAL
+//      control (do not route /metrics through the public entrypoint).
+//  (B) METRICS_TOKEN unset OR empty → both routes are NOT registered (404) and a
+//      boot log says so. An unconfigured install never exposes the fleet feed.
 // Reads METRICS_TOKEN at registration (like the rest of the boot config).
 export function registerPrometheusEndpoint(app: FastifyInstance): void {
-  const METRICS_TOKEN = process.env.METRICS_TOKEN || "";
+  const METRICS_TOKEN = optionalEnv("METRICS_TOKEN");
+  if (METRICS_TOKEN === undefined) {
+    console.warn(
+      "[Metrics] /metrics disabled: METRICS_TOKEN not set " +
+        "(also disables the Prometheus SD endpoint /api/prometheus/targets).",
+    );
+    return;
+  }
 
   // Constant-time bearer check, shared by /metrics and the SD endpoint. Returns
-  // true if authorized; otherwise sends 401 and returns false. (A) token set →
-  // fail-closed; (B) token absent → no check (network-scoping is the control).
+  // true if authorized; otherwise sends 401 and returns false.
   const authOk = (request: any, reply: any): boolean => {
-    if (!METRICS_TOKEN) return true;
     const header = request.headers.authorization || "";
     const presented = header.startsWith("Bearer ") ? header.slice(7) : "";
     const expected = Buffer.from(METRICS_TOKEN);

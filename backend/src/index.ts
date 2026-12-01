@@ -5,7 +5,7 @@ import jwt from "@fastify/jwt";
 import rateLimit from "@fastify/rate-limit";
 import compress from "@fastify/compress";
 import cookie from "@fastify/cookie";
-import { connectDatabase, disconnectDatabase } from "./services/database.js";
+import { connectDatabase, disconnectDatabase, pingDatabase } from "./services/database.js";
 import { setupWebSocketServer } from "./websocket/server.js";
 import { checkOfflineMachines } from "./services/machine-manager.js";
 import { authRoutes } from "./routes/auth.js";
@@ -51,11 +51,27 @@ function requireEnv(key: string): void {
 // Start a setInterval with an initial random offset (jitter) to avoid the
 // thundering herd: without jitter, all fixed intervals start on the same tick
 // and create synchronized CPU/DB spikes.
-function jitteredInterval(fn: () => void, baseMs: number, jitterPct = 0.3): () => void {
+//
+// INSTALL-1: every tick is GUARDED. A sync throw or a rejected promise (e.g. a
+// transient DB error in checkOfflineMachines) is logged with the task name and
+// never escapes — on Node ≥15 an unhandled rejection would kill the process.
+function jitteredInterval(
+  name: string,
+  fn: () => unknown,
+  baseMs: number,
+  jitterPct = 0.3,
+): () => void {
+  const tick = () => {
+    try {
+      Promise.resolve(fn()).catch((err) => console.error(`[Interval:${name}] error (non-fatal):`, err));
+    } catch (err) {
+      console.error(`[Interval:${name}] error (non-fatal):`, err);
+    }
+  };
   const offset = Math.floor(Math.random() * baseMs * jitterPct);
   let intervalId: NodeJS.Timeout | null = null;
   const timeoutId = setTimeout(() => {
-    intervalId = setInterval(fn, baseMs);
+    intervalId = setInterval(tick, baseMs);
   }, offset);
   return () => {
     clearTimeout(timeoutId);
@@ -182,11 +198,18 @@ async function main() {
 
   // ===================== Health Check =====================
 
-  app.get("/health", async () => ({
-    status: "ok",
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
-  }));
+  // INSTALL-1: /health also checks the DB (SELECT 1, 2 s timeout) → 503 when it is
+  // unreachable. Consumers: Docker healthchecks (compose + Dockerfile) only — the
+  // monitoring stack alerts on the /metrics scrape, not on /health.
+  app.get("/health", async (_request, reply) => {
+    const dbOk = await pingDatabase(2000);
+    return reply.code(dbOk ? 200 : 503).send({
+      status: dbOk ? "ok" : "error",
+      db: dbOk ? "ok" : "unreachable",
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+    });
+  });
 
   // ===================== Prometheus /metrics =====================
   // NEXUS-WEB-AUTHZ-005 — optional bearer (METRICS_TOKEN, constant-time, fail-closed)
@@ -234,11 +257,17 @@ async function main() {
 
   await connectDatabase();
 
-  // Seed the builtin capabilities/settings (idempotent)
+  // Seed the builtin admin/settings (idempotent). The entrypoint has applied the
+  // migrations before we get here (INSTALL-1), so a failure is NOT expected
+  // anymore: log it at ERROR level, loudly — but keep it non-fatal (the default
+  // admin goes away in lot 2; a seed failure must not take the fleet down).
   try {
     await ensureBuiltinSeed();
   } catch (err) {
-    console.error("[Seed] Failed to seed builtin data:", err);
+    app.log.error(
+      { err },
+      "[Seed] FAILED to seed builtin data (default admin / settings may be missing) — schema migrated but seed failed, investigate",
+    );
   }
 
   // Compute the reference sudoers hash for drift detection
@@ -262,16 +291,18 @@ async function main() {
   // findFirst in evaluateMetrics/resolveAlert on the hot path).
   await initAlertState().catch((err) => console.error("[AlertEngine] initAlertState failed:", err));
 
-  const stopOfflineCheck = jitteredInterval(checkOfflineMachines, 30_000);
+  const stopOfflineCheck = jitteredInterval("offline-check", checkOfflineMachines, 30_000);
 
-  const stopOfflineAlert = jitteredInterval(evaluateOfflineAlerts, 60_000);
+  const stopOfflineAlert = jitteredInterval("offline-alerts", evaluateOfflineAlerts, 60_000);
 
   const stopHealthAlert = jitteredInterval(
+    "health-alerts",
     () => evaluateHealthAlerts().catch((err) => console.error("[AlertEngine] Health check error:", err)),
     5 * 60_000
   );
 
   const stopCertAlert = jitteredInterval(
+    "cert-alerts",
     () => evaluateCertAlerts().catch((err) => console.error("[AlertEngine] Cert scan error:", err)),
     6 * 60 * 60_000
   );
@@ -281,19 +312,21 @@ async function main() {
   // Hardening posture: DB read of the latest SecurityScan (cheap), every
   // 15 min. Also triggered after each audit (route /security/audit).
   const stopHardeningAlert = jitteredInterval(
+    "hardening-alerts",
     () => evaluateHardeningAlerts().catch((err) => console.error("[AlertEngine] Hardening eval error:", err)),
     15 * 60_000
   );
 
-  const stopLifecycle = jitteredInterval(checkMachineLifecycle, 60 * 60 * 1000);
+  const stopLifecycle = jitteredInterval("machine-lifecycle", checkMachineLifecycle, 60 * 60 * 1000);
 
   // Refresh the fleet metrics for Prometheus every 30s
-  const stopFleetMetrics = jitteredInterval(refreshFleetMetrics, 30_000);
-  refreshFleetMetrics();
+  const stopFleetMetrics = jitteredInterval("fleet-metrics", refreshFleetMetrics, 30_000);
+  refreshFleetMetrics().catch((err) => console.error("[Metrics] initial fleet refresh failed:", err));
 
-  const stopMetricsCleanup = jitteredInterval(runMetricsCleanup, 6 * 60 * 60 * 1000);
+  const stopMetricsCleanup = jitteredInterval("metrics-cleanup", runMetricsCleanup, 6 * 60 * 60 * 1000);
 
   const stopBootstrapCleanup = jitteredInterval(
+    "bootstrap-cleanup",
     () => cleanupExpiredTokens().catch((err) => console.error("[Bootstrap] Cleanup error:", err)),
     24 * 60 * 60 * 1000
   );
@@ -301,6 +334,7 @@ async function main() {
   // Apt catalog: initial ingestion if empty, then daily refresh
   initAptCatalogIfEmpty().catch((err) => console.error("[AptCatalog] Init error:", err));
   const stopAptRefresh = jitteredInterval(
+    "apt-refresh",
     () => refreshAptCatalog().catch((err) => console.error("[AptCatalog] Refresh error:", err)),
     24 * 60 * 60 * 1000
   );
@@ -330,8 +364,15 @@ async function main() {
     stopMetricsCleanup();
     stopBootstrapCleanup();
     stopAptRefresh();
-    await app.close();
-    await disconnectDatabase();
+    // INSTALL-1: shutdown is async and runs from a signal handler — a rejection
+    // here (app.close / DB disconnect) would be unhandled. Log it, exit non-zero.
+    try {
+      await app.close();
+      await disconnectDatabase();
+    } catch (err) {
+      console.error("[Nexus] Error during shutdown:", err);
+      process.exit(1);
+    }
     process.exit(0);
   };
 
@@ -339,4 +380,9 @@ async function main() {
   process.on("SIGTERM", shutdown);
 }
 
-main();
+// INSTALL-1: a boot failure (secret check, DB connect, Keycloak init, listen…) must
+// be LOGGED and exit non-zero — never an unhandled rejection that dies in silence.
+main().catch((err) => {
+  console.error("[Nexus] Fatal error during startup:", err);
+  process.exit(1);
+});

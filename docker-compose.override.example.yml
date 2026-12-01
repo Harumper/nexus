@@ -1,0 +1,20 @@
+# Optional local override — INACTIVE as shipped.
+#
+# The base docker-compose.yml does NOT publish PostgreSQL on the host (INSTALL-1).
+# To get host access for admin tools (psql, pg_dump, prisma studio/migrate status):
+#
+#   cp docker-compose.override.example.yml docker-compose.override.yml
+#   docker compose up -d postgres
+#   psql -h 127.0.0.1 -p ${POSTGRES_PORT:-26030} -U "$POSTGRES_USER" nexus
+#
+# docker compose auto-loads docker-compose.override.yml (git-ignored).
+#
+# SECURITY: bind the HOST LOOPBACK only — never 0.0.0.0 / a LAN address. The
+# database holds enrollment/bootstrap tokens, encrypted keys and fleet data;
+# from another machine, use an SSH tunnel:
+#   ssh -L 26030:127.0.0.1:26030 <user>@<nexus-host>
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-26030}:5432"

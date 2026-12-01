@@ -10,6 +10,30 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Changed — reliable boot (INSTALL-1)
+- **`/metrics` and `/api/prometheus/targets` are now fail-closed**: without
+  `METRICS_TOKEN` (unset or empty) both routes are **disabled and return 404**
+  (logged at boot). Previously they were served without authentication. Set
+  `METRICS_TOKEN` to keep scraping; behaviour with a token is unchanged (bearer,
+  401 when missing/wrong).
+- An empty optional secret (e.g. `METRICS_TOKEN=""`, as rendered by compose when
+  unset) is treated as absent instead of crashing the backend at boot. A
+  non-empty weak value is still rejected.
+- The backend image now applies database migrations at startup
+  (`prisma migrate deploy` in the entrypoint, strict): a failed migration stops
+  the container instead of starting on a half-migrated schema. The deploy job no
+  longer runs migrations itself and fails if the backend does not become healthy.
+- `/health` now checks the database (`SELECT 1`, 2 s timeout) and returns
+  **503** when it is unreachable.
+- PostgreSQL is **no longer published on the host** by the base compose file.
+  For local access, copy `docker-compose.override.example.yml` (binds
+  `127.0.0.1` only).
+
+### Fixed
+- Boot errors are logged and exit non-zero instead of an unhandled rejection;
+  background tasks (offline check, alert evaluation, cleanups…) log transient
+  errors instead of crashing the process.
+
 Baseline for the first public release. Highlights of the current feature set:
 
 ### Monitoring
