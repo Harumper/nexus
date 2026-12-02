@@ -7,6 +7,7 @@ import { Button, Card, CardHeader, CardTitle, Input, PageHeader, PageLoader } fr
 import AlertChannelEditor, { type NotificationChannel } from "../components/AlertChannelEditor";
 import { useMachines } from "../hooks/useMachines";
 import { getErrorMessage } from "../services/errors";
+import { api } from "../services/api";
 
 const SEVERITY_OPTS = [
   { value: "INFO", className: "bg-info-subtle text-info border-info" },
@@ -71,7 +72,7 @@ export default function AlertCreate() {
   useEffect(() => {
     if (!isEdit || !id) return;
     fetch(`/api/alerts/rules/${id}`, {
-      headers: { Authorization: `Bearer ${sessionStorage.getItem("nexus_token")}` },
+      headers: api.authHeaders(),
     })
       .then((r) => r.json())
       .then((rule) => {
@@ -121,7 +122,7 @@ export default function AlertCreate() {
         method,
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${sessionStorage.getItem("nexus_token")}`,
+          ...api.authHeaders(),
         },
         body: JSON.stringify(payload),
       });

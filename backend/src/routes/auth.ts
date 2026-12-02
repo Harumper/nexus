@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import bcrypt from "bcrypt";
 import { prisma } from "../services/database.js";
-import { requireAuth } from "../middleware/auth.js";
+import { requireAuth, authenticate } from "../middleware/auth.js";
+import { AUTH_COOKIE_NAME, authCookieOptions } from "../services/auth-token.js";
 import { logAudit } from "../middleware/audit.js";
 import {
   isKeycloakEnabled,
@@ -106,12 +107,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
       // JWT in an httpOnly cookie: protected from JS (XSS), sent automatically
       // by the browser on every same-origin request. SameSite=Strict blocks
-      // cross-site CSRF attacks. Secure enabled in prod (HTTPS only).
-      reply.setCookie("nexus_token", token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-        path: "/",
+      // cross-site CSRF attacks. Secure: see secureCookies() (SECURE_COOKIES,
+      // default = NODE_ENV=production).
+      reply.setCookie(AUTH_COOKIE_NAME, token, {
+        ...authCookieOptions(),
         maxAge: 4 * 60 * 60, // 4h in seconds (aligned with the JWT expiresIn)
       });
 
@@ -131,13 +130,16 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   );
 
   // Logout: clear the httpOnly cookie. No DB side-effect (the JWT stays
-  // valid until expiration but the browser forgets it).
+  // valid until expiration but the browser forgets it — server-side revocation
+  // comes with tokenVersion, INSTALL-2e).
+  // INSTALL-2a: NOT behind requireAuth — an expired/invalid session must still be
+  // able to clear its cookie (it used to 401 and leave the cookie in place). The
+  // caller is identified best-effort, only for the audit trail.
   app.post(
     "/api/auth/logout",
-    { preHandler: [requireAuth] },
     async (request, reply) => {
-      reply.clearCookie("nexus_token", { path: "/" });
-      const user = (request as { user?: { sub: string } }).user;
+      reply.clearCookie(AUTH_COOKIE_NAME, authCookieOptions());
+      const user = await authenticate(request).catch(() => null);
       if (user?.sub) {
         await logAudit({
           action: "LOGOUT",

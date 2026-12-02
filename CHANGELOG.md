@@ -30,6 +30,23 @@ the "Supply chain & agent integrity" section of the README.
   `127.0.0.1` only).
 
 ### Fixed
+- **Local authentication (`AUTH_MODE=local` / `both`) works again** (INSTALL-2a).
+  Since the switch to the httpOnly cookie, the backend only read an
+  `Authorization: Bearer` header, so after a successful local login every
+  protected route (and `/api/auth/me`) answered 401. The HTTP middleware and the
+  dashboard WebSocket now share one token extraction: an explicit credential
+  (Bearer / WebSocket subprotocol) first, then the `nexus_token` cookie.
+- `POST /api/auth/logout` no longer requires a valid session: it always clears
+  the cookie (with the same attributes as login), so an expired session can log
+  out instead of getting a 401 and keeping the cookie.
+- A malformed `nexus_token` cookie on the WebSocket upgrade is rejected with 401
+  instead of throwing an uncaught `URIError` that could stop the backend.
+- Alerts, alert editor, audit log and batch update pages no longer send
+  `Authorization: Bearer null` in local mode.
+- New optional `SECURE_COOKIES` (`true`/`false`) for the session cookie's
+  `Secure` attribute; unset keeps the previous behaviour (Secure when
+  `NODE_ENV=production`). Use `false` only for a plain-HTTP install. Any
+  other value makes the backend refuse to start with an explicit message.
 - Boot errors are logged and exit non-zero instead of an unhandled rejection;
   background tasks (offline check, alert evaluation, cleanups…) log transient
   errors instead of crashing the process.

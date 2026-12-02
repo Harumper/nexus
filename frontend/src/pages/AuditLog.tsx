@@ -15,6 +15,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { timeAgo, formatDateTime } from "../lib/format";
 import { Spinner } from "../components/ui";
+import { api } from "../services/api";
 
 interface AuditEntry {
   id: string;
@@ -67,7 +68,7 @@ export default function AuditLog() {
       if (search) params.set("search", search);
 
       const res = await fetch(`/api/audit?${params}`, {
-        headers: { Authorization: `Bearer ${sessionStorage.getItem("nexus_token")}` },
+        headers: api.authHeaders(),
       });
       const data = await res.json();
       setLogs(data.logs);

@@ -48,11 +48,12 @@ const ALLOWED_ORIGIN = "http://localhost:26032";
 
 function connectWS(
   protocols?: string[],
-  origin: string = ALLOWED_ORIGIN
+  origin: string = ALLOWED_ORIGIN,
+  headers: Record<string, string> = {}
 ): Promise<{ ws: WebSocket; error?: Error }> {
   return new Promise((resolve) => {
     const url = `ws://127.0.0.1:${port}/ws/dashboard`;
-    const ws = new WebSocket(url, protocols, { origin });
+    const ws = new WebSocket(url, protocols, { origin, headers });
 
     const timeout = setTimeout(() => {
       ws.close();
@@ -134,5 +135,38 @@ describe("WebSocket Dashboard Authentication", () => {
     const { error } = await connectWS(["nexus-auth", token]);
     expect(error).toBeDefined();
     expect(error!.message).toContain("401");
+  });
+});
+
+// INSTALL-2a — the dashboard WS shares the token extraction of the HTTP middleware
+// (services/auth-token.ts): an explicit credential (Sec-WebSocket-Protocol) wins over
+// the ambient httpOnly cookie, and a malformed cookie is a plain 401.
+describe("INSTALL-2a — WebSocket dashboard: cookie / subprotocol precedence", () => {
+  const validToken = () =>
+    app.jwt.sign({ sub: "test-user-id", username: "testuser", role: "ADMIN", provider: "local" });
+
+  it("accepts the httpOnly cookie alone (local auth in the browser)", async () => {
+    const { ws, error } = await connectWS(undefined, ALLOWED_ORIGIN, { Cookie: `nexus_token=${validToken()}` });
+    expect(error).toBeUndefined();
+    expect(ws.readyState).toBe(WebSocket.OPEN);
+    ws.close();
+  });
+
+  it("an explicit subprotocol token wins over a stale/garbage cookie (was rejected: cookie read first)", async () => {
+    const { ws, error } = await connectWS(["nexus-auth", validToken()], ALLOWED_ORIGIN, {
+      Cookie: "nexus_token=stale-garbage",
+    });
+    expect(error).toBeUndefined();
+    expect(ws.readyState).toBe(WebSocket.OPEN);
+    ws.close();
+  });
+
+  it("a malformed cookie (bad percent-encoding) → 401, and the server keeps serving", async () => {
+    const { error } = await connectWS(undefined, ALLOWED_ORIGIN, { Cookie: "nexus_token=%E0%A4%A" });
+    expect(error).toBeDefined();
+    expect(error!.message).toContain("401");
+    const { ws, error: err2 } = await connectWS(["nexus-auth", validToken()]);
+    expect(err2).toBeUndefined();
+    ws.close();
   });
 });

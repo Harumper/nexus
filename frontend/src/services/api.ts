@@ -8,6 +8,17 @@ class ApiClient {
     this.token = token;
   }
 
+  /**
+   * Auth headers for the few raw fetch() calls that bypass request() (streams,
+   * pages that predate the client). Keycloak: the SDK token as Bearer. Local
+   * auth: EMPTY — the httpOnly cookie is sent automatically on same-origin
+   * requests. Never `Bearer null`: an explicit (invalid) Bearer wins over the
+   * cookie on the backend, so it would 401 a valid local session (INSTALL-2a).
+   */
+  authHeaders(): Record<string, string> {
+    return this.token ? { Authorization: `Bearer ${this.token}` } : {};
+  }
+
   /** Register a callback triggered on 401 responses (token expired/invalid) */
   setOnUnauthorized(callback: () => void) {
     this.onUnauthorized = callback;

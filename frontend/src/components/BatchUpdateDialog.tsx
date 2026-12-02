@@ -3,6 +3,7 @@ import { X, Download, Shield, Loader2, CheckCircle2, XCircle } from "lucide-reac
 import { useTranslation } from "react-i18next";
 import { useWebSocket } from "../hooks/useWebSocket";
 import type { Machine, WSDashboardMessage } from "../types";
+import { api } from "../services/api";
 
 interface Props {
   machines: Machine[];
@@ -59,7 +60,7 @@ export default function BatchUpdateDialog({ machines, onClose }: Props) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${sessionStorage.getItem("nexus_token")}`,
+          ...api.authHeaders(),
         },
         body: JSON.stringify({
           action_id: securityOnly ? "system.update_security" : "system.update",

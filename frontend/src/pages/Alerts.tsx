@@ -89,10 +89,10 @@ export default function Alerts() {
     try {
       const [alertsRes, rulesRes] = await Promise.all([
         fetch("/api/alerts/active", {
-          headers: { Authorization: `Bearer ${sessionStorage.getItem("nexus_token")}` },
+          headers: api.authHeaders(),
         }),
         fetch("/api/alerts/rules", {
-          headers: { Authorization: `Bearer ${sessionStorage.getItem("nexus_token")}` },
+          headers: api.authHeaders(),
         }),
       ]);
       setActiveAlerts(await alertsRes.json());
@@ -106,7 +106,7 @@ export default function Alerts() {
   const fetchHistory = useCallback(async () => {
     try {
       const res = await fetch("/api/alerts/history?limit=100", {
-        headers: { Authorization: `Bearer ${sessionStorage.getItem("nexus_token")}` },
+        headers: api.authHeaders(),
       });
       const data = await res.json();
       setHistory(data.alerts);
@@ -147,7 +147,7 @@ export default function Alerts() {
   const acknowledgeAlert = async (id: string) => {
     await fetch(`/api/alerts/${id}/acknowledge`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${sessionStorage.getItem("nexus_token")}` },
+      headers: api.authHeaders(),
     });
     fetchData();
   };
@@ -155,7 +155,7 @@ export default function Alerts() {
   const resolveAlert = async (id: string) => {
     await fetch(`/api/alerts/${id}/resolve`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${sessionStorage.getItem("nexus_token")}` },
+      headers: api.authHeaders(),
     });
     fetchData();
   };
@@ -166,7 +166,7 @@ export default function Alerts() {
     try {
       const res = await fetch(`/api/alerts/rules/${id}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${sessionStorage.getItem("nexus_token")}` },
+        headers: api.authHeaders(),
       });
       if (!res.ok) throw new Error(t("toast.deleteError"));
       toast.success(t("toast.deleted"));
@@ -181,7 +181,7 @@ export default function Alerts() {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${sessionStorage.getItem("nexus_token")}`,
+        ...api.authHeaders(),
       },
       body: JSON.stringify({ enabled }),
     });

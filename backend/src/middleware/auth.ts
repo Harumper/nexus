@@ -7,6 +7,7 @@ import {
   mapKeycloakRole,
 } from "../services/keycloak.js";
 import { prisma } from "../services/database.js";
+import { extractAuthToken } from "../services/auth-token.js";
 import crypto from "node:crypto";
 
 // In-memory cache: Keycloak userIds already upserted into the DB (avoids an upsert on every request)
@@ -47,18 +48,14 @@ async function upsertKeycloakUser(
   }
 }
 
-// Extract the Bearer token from the request
-function extractBearerToken(request: FastifyRequest): string | null {
-  const authHeader = request.headers.authorization;
-  if (!authHeader?.startsWith("Bearer ")) return null;
-  return authHeader.slice(7);
-}
-
-// Attempt authentication (Keycloak and/or local depending on AUTH_MODE)
-async function authenticate(
+// Attempt authentication (Keycloak and/or local depending on AUTH_MODE).
+// INSTALL-2a: the credential is the Bearer header OR the httpOnly cookie (see
+// services/auth-token.ts) — the frontend sends only the cookie for local auth
+// since 5c78fc7; reading the Bearer alone made every protected route 401.
+export async function authenticate(
   request: FastifyRequest
 ): Promise<JwtPayload | null> {
-  const token = extractBearerToken(request);
+  const token = extractAuthToken(request.headers);
   if (!token) return null;
 
   // 1. Try Keycloak if enabled
@@ -89,7 +86,9 @@ async function authenticate(
   // 2. Try the local JWT if enabled
   if (isLocalAuthEnabled()) {
     try {
-      const payload = (await request.jwtVerify()) as JwtPayload;
+      // Verify the token we extracted (not request.jwtVerify(), which has its
+      // own header/cookie lookup order): same HS256 pin as the plugin config.
+      const payload = request.server.jwt.verify<JwtPayload>(token);
       payload.provider = "local";
 
       // Revalidate the account state in the DB: a disabled account, or one whose

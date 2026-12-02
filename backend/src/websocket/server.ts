@@ -5,6 +5,7 @@ import type { Duplex } from "node:stream";
 import { handleAgentConnection } from "./handler.js";
 import { addDashboardClient } from "./dashboard.js";
 import { prisma } from "../services/database.js";
+import { extractAuthToken } from "../services/auth-token.js";
 import {
   isKeycloakEnabled,
   isLocalAuthEnabled,
@@ -25,21 +26,9 @@ function extractTokenFromProtocol(request: IncomingMessage): string | null {
 
   const parts = protocols.split(",").map((p) => p.trim());
   if (parts.length >= 2 && parts[0] === "nexus-auth") {
-    return parts[1];
+    return parts[1] || null;
   }
   return null;
-}
-
-/**
- * Extract the JWT token from the httpOnly nexus_token cookie.
- * The browser automatically sends same-site cookies on the WebSocket upgrade —
- * no need for the frontend to pass them along.
- */
-function extractTokenFromCookie(request: IncomingMessage): string | null {
-  const cookieHeader = request.headers.cookie;
-  if (!cookieHeader) return null;
-  const match = cookieHeader.match(/(?:^|;\s*)nexus_token=([^;]+)/);
-  return match ? decodeURIComponent(match[1]) : null;
 }
 
 /**
@@ -212,10 +201,11 @@ export function setupWebSocketServer(app: FastifyInstance): void {
         handleAgentConnection(ws, ip);
       });
     } else if (pathname === "/ws/dashboard") {
-      // httpOnly cookie first (local auth post-migration), then Sec-WebSocket-Protocol
-      // (Keycloak SDK or old clients).
-      const token =
-        extractTokenFromCookie(request) || extractTokenFromProtocol(request);
+      // INSTALL-2a — same extraction as the HTTP middleware (services/auth-token.ts):
+      // the explicit Sec-WebSocket-Protocol token (Keycloak SDK) wins, then the
+      // httpOnly cookie the browser sends on the upgrade (local auth). Reading the
+      // cookie first rejected a Keycloak session carrying a stale local cookie.
+      const token = extractAuthToken(request.headers, extractTokenFromProtocol(request));
 
       if (!token) {
         console.warn("[WS] Dashboard connection rejected: no token provided");

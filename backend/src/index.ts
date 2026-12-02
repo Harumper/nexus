@@ -36,6 +36,7 @@ import { packagesRoutes } from "./routes/packages.js";
 import { refreshAptCatalog, initAptCatalogIfEmpty } from "./services/apt-catalog.js";
 import { initSudoersVersion } from "./services/sudoers-version.js";
 import { requireStrongSecret, requireStrongSecretIfSet } from "./services/boot-secrets.js";
+import { requireValidSecureCookies } from "./services/auth-token.js";
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -116,6 +117,7 @@ async function main() {
   requireStrongSecret("JWT_SECRET");
   requireStrongSecret("ECDSA_MASTER_SECRET");
   requireStrongSecretIfSet("METRICS_TOKEN");
+  requireValidSecureCookies();
   requireEnv("DATABASE_URL");
   // Non-fatal (localhost is valid in local dev), but visible at boot.
   warnIfFrontendUrlLooksLocal();
