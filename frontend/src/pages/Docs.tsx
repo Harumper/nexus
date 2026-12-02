@@ -641,7 +641,10 @@ POST   /api/bulk/dispatch              { action_id, machineIds[], params?, mode?
 
     <H2>{t("api.actionsTitle")}</H2>
     <Code>{`POST /api/machines/:id/actions/sync  { action_id, params?, timeout? } → { success, data }
-POST /api/machines/:id/actions       { action_id, params? } → { request_id }
+  502 { code: "ACTION_FAILED", error }        the agent refused or failed (error = agent's message)
+  408 { code: "ACTION_TIMEOUT", error }       no answer from the agent within timeout
+  503 { code: "AGENT_NOT_CONNECTED", error }  agent not connected, nothing sent
+POST /api/machines/:id/actions       { action_id, params? } → { request_id }   (503 if not connected)
 POST /api/machines/actions/batch     { action_id, machine_ids?, params? } (ADMIN)`}</Code>
 
     <H2>{t("api.metricsTitle")}</H2>

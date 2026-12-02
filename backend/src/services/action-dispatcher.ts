@@ -42,7 +42,7 @@ export async function dispatchAction(
   action: DispatchActionBody,
   userId?: string,
   userRole?: string
-): Promise<{ success: boolean; error?: string; requestId?: string }> {
+): Promise<{ success: boolean; error?: string; code?: "AGENT_NOT_CONNECTED"; requestId?: string }> {
   // 1a. Per-action RBAC: READONLY = read-only, OPERATOR = mutations except
   // ADMIN-only (script.execute), ADMIN = everything. userRole undefined = internal
   // system call (trusted). See privileged-actions.ts.
@@ -74,7 +74,9 @@ export async function dispatchAction(
   // (session key K present). Without an established handshake, no key to encrypt with.
   const session = getAgentSession(machineId);
   if (!session || !session.authenticated || !session.established || !session.sessionKey) {
-    return { success: false, error: "Agent is not connected (session not established)" };
+    // code → 503 on the HTTP routes (ACTION-STATUS). Keep the message: the UI
+    // matches it (FirewallTab, AgentUpgradeDialog).
+    return { success: false, code: "AGENT_NOT_CONNECTED", error: "Agent is not connected (session not established)" };
   }
 
   // 3. Fetch the backend private key (signing) + critical flag

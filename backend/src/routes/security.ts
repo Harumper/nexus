@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { prisma } from "../services/database.js";
 import { requireAuth, getUserFromRequest } from "../middleware/auth.js";
 import { dispatchAction } from "../services/action-dispatcher.js";
+import { sendDispatchError } from "../services/action-http-status.js";
 
 export async function securityRoutes(app: FastifyInstance): Promise<void> {
   // Runs a Lynis audit ASYNCHRONOUSLY: we dispatch and immediately return the
@@ -24,7 +25,7 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
         user?.role
       );
       if (!result.success || !result.requestId) {
-        return reply.code(400).send({ error: result.error });
+        return sendDispatchError(reply, result);
       }
 
       return reply.send({ success: true, request_id: result.requestId });

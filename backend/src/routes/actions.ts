@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { requireAuth, requireAdmin, getUserFromRequest } from "../middleware/auth.js";
 import { dispatchAction } from "../services/action-dispatcher.js";
 import { waitForResponse } from "../services/action-response.js";
+import { sendDispatchError, sendActionWaitError } from "../services/action-http-status.js";
 import { prisma } from "../services/database.js";
 import { getConnectedMachineIds } from "../websocket/sessions.js";
 
@@ -35,7 +36,7 @@ export async function actionRoutes(app: FastifyInstance): Promise<void> {
       const result = await dispatchAction(id, body, user?.sub, user?.role);
 
       if (!result.success || !result.requestId) {
-        return reply.code(400).send({ error: result.error });
+        return sendDispatchError(reply, result);
       }
 
       try {
@@ -44,11 +45,10 @@ export async function actionRoutes(app: FastifyInstance): Promise<void> {
           body.timeout || 30_000
         );
         return reply.send({ success: true, data });
-      } catch (err: any) {
-        return reply.code(408).send({
-          success: false,
-          error: err.message || "Action timeout",
-        });
+      } catch (err: unknown) {
+        // ACTION-STATUS: 408 only for a real timeout; the agent answered
+        // success:false → 502 ACTION_FAILED with its error (action-http-status.ts).
+        return sendActionWaitError(reply, err);
       }
     }
   );
@@ -80,7 +80,7 @@ export async function actionRoutes(app: FastifyInstance): Promise<void> {
       const result = await dispatchAction(id, body, user?.sub, user?.role);
 
       if (!result.success) {
-        return reply.code(400).send({ error: result.error });
+        return sendDispatchError(reply, result);
       }
 
       return reply.send({

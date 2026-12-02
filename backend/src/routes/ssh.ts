@@ -3,6 +3,7 @@ import { prisma } from "../services/database.js";
 import { requireAdmin, getUserFromRequest } from "../middleware/auth.js";
 import { logAudit } from "../middleware/audit.js";
 import { getAgentSession } from "../websocket/sessions.js";
+import { sendAgentNotConnected } from "../services/action-http-status.js";
 import { PROTOCOL_VERSION } from "../websocket/protocol.js";
 import {
   signPayload,
@@ -35,7 +36,7 @@ export async function sshRoutes(app: FastifyInstance): Promise<void> {
 
       const session = getAgentSession(id);
       if (!session?.authenticated) {
-        return reply.code(400).send({ error: "Agent is not connected" });
+        return sendAgentNotConnected(reply);
       }
 
       const machine = await prisma.machine.findUnique({

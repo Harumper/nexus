@@ -10,6 +10,19 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Fixed — HTTP status of a failed action (ACTION-STATUS)
+- `POST /api/machines/:id/actions/sync` answered **408** whenever the action did
+  not succeed, including when the agent refused it at once (e.g. no script
+  signing key): an explicit refusal looked like a timeout. Now:
+  - **502** `{ code: "ACTION_FAILED", error }` — the agent answered
+    `success: false`; `error` is the agent's message, verbatim;
+  - **408** `{ code: "ACTION_TIMEOUT", error }` — no answer within `timeout`;
+  - **503** `{ code: "AGENT_NOT_CONNECTED", error }` — agent not connected,
+    nothing sent (was 400). Same on the async route, the Lynis audit route and
+    the firewall / ssh / netplan confirm routes.
+- Other refusals before sending (RBAC, privileged actions, critical
+  protection…) stay 400. Messages are unchanged; the UI shows `error` as before.
+
 ### Security — secrets masked in the audit log (AUDIT-REDACT)
 - The one-time download token (and the release signature) of `agent.upgrade`
   was stored in clear in the audit log. Every audit write now masks, recursively,
