@@ -8,6 +8,7 @@ import { prisma } from "../services/database.js";
 import { extractAuthToken } from "../services/auth-token.js";
 import { getProxyTrust, resolveClientIp } from "../services/client-ip.js";
 import { allowedOrigins, isAllowedOrigin } from "../services/origin-check.js";
+import { tokenVersionOf } from "../services/token-version.js";
 import {
   isKeycloakEnabled,
   isLocalAuthEnabled,
@@ -40,7 +41,7 @@ function extractTokenFromProtocol(request: IncomingMessage): string | null {
 async function verifyDashboardToken(
   token: string,
   app: FastifyInstance
-): Promise<{ valid: boolean; exp?: number }> {
+): Promise<{ valid: boolean; exp?: number; local?: { userId: string; tv: number } }> {
   // 1. Try Keycloak if enabled
   if (isKeycloakEnabled()) {
     const result = await verifyKeycloakToken(token);
@@ -50,16 +51,19 @@ async function verifyDashboardToken(
   // 2. Try the local JWT if enabled
   if (isLocalAuthEnabled()) {
     try {
-      const payload = app.jwt.verify(token) as { sub?: string; exp?: number };
+      const payload = app.jwt.verify(token) as { sub?: string; exp?: number; tv?: number };
       // CONTROL-PLANE-002 — revalidate the account state in the DB like the HTTP
       // middleware authenticate(): a disabled/deleted account must not keep an
       // authenticated dashboard WebSocket until the token expires (up to 4h).
       const dbUser = await prisma.user.findUnique({
         where: { id: payload.sub },
-        select: { isActive: true },
+        select: { isActive: true, tokenVersion: true },
       });
-      if (dbUser && dbUser.isActive) {
-        return { valid: true, exp: payload.exp };
+      // INSTALL-2e — same session-generation check as the HTTP middleware; the
+      // socket remembers (userId, tv) so a later bump closes it.
+      const tv = tokenVersionOf(payload);
+      if (dbUser && dbUser.isActive && payload.sub && tv === dbUser.tokenVersion) {
+        return { valid: true, exp: payload.exp, local: { userId: payload.sub, tv } };
       }
     } catch {
       // Invalid local JWT
@@ -239,7 +243,7 @@ export function setupWebSocketServer(app: FastifyInstance): void {
             acquireConnSlot(ip);
             onSocketClosed(ws, ip);
             console.log("[WS] Dashboard client authenticated and connected");
-            addDashboardClient(ws, res.exp);
+            addDashboardClient(ws, res.exp, res.local);
           });
         })
         .catch((err) => {

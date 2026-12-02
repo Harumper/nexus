@@ -66,6 +66,30 @@ the "Supply chain & agent integrity" section of the README.
   `FRONTEND_URL` (the one the dashboard WebSocket already requires); another
   URL (e.g. `https://<ip>:26033`) gets 403 on every change — add it to the list.
 
+### Changed — real logout and self-service password change (INSTALL-2e)
+- **Logout now revokes the session server-side**, and it revokes **every
+  local session of the account** (all browsers, devices and tabs, open
+  dashboard WebSockets included) — by design, there is no per-session list. A
+  copied cookie stops working after logout.
+- **Change your own password** from the new *My account* page (click your name
+  in the sidebar), local accounts only: the current password is required (a
+  wrong one counts toward the login lockout), the new one follows the password
+  policy; all your other sessions are signed out, the current one stays open.
+  New `POST /api/auth/change-password` (rate-limited), audited as
+  `USER_PASSWORD_CHANGE`.
+- `reset-admin` also signs out every existing session of the account.
+- **Password policy** (first-admin setup, password change, `reset-admin`):
+  at least 12 characters, a blocklist of common passwords, and a strength
+  estimate with zxcvbn-ts (common + English + French dictionaries) requiring a
+  score of 3/4, the username and email counting against the password. No
+  uppercase/digit/symbol rule — a phrase of several uncommon words is the
+  intended kind of password. A refusal explains why (warning + suggestions,
+  in French or English in the UI). The estimate runs on the server only; the
+  web bundle is unaffected.
+- Mechanism: new `User.tokenVersion` (migration), carried as `tv` in local
+  JWTs. Tokens issued before this release have no `tv` and count as version 0:
+  **nobody is logged out by the upgrade**.
+
 ### Changed — no default admin; first admin by install token (INSTALL-2c/2d)
 - **`admin`/`admin` is gone.** No account is seeded anymore. With local auth
   (`AUTH_MODE=local` or `both`) and no active local administrator, the backend

@@ -59,7 +59,11 @@ export async function setupRoutes(app: FastifyInstance): Promise<void> {
       if (!result.ok) {
         return reply
           .code(STATUS[result.code])
-          .send({ error: result.message ?? MESSAGE[result.code], code: result.code });
+          .send({
+            error: result.message ?? MESSAGE[result.code],
+            code: result.code,
+            ...(result.reasons ? { reasons: result.reasons } : {}),
+          });
       }
       openLocalSession(app, reply, result.user);
       return reply.code(201).send({

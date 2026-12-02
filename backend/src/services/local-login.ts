@@ -30,6 +30,7 @@
 // services/admin-reset.ts), so a locked-out admin can always be recovered.
 
 import bcrypt from "bcrypt";
+import { Prisma } from "@prisma/client";
 import { prisma } from "./database.js";
 import { logAudit } from "../middleware/audit.js";
 
@@ -45,8 +46,14 @@ const DUMMY_HASH = "$2b$12$XCFZZzGNhzPYJWKkrJouMuMKjgWMfaagF84l9wQ7N81r8e4vdLGBC
 export type LoginFailureReason = "UNKNOWN_ACCOUNT" | "INACTIVE_ACCOUNT" | "ACCOUNT_LOCKED" | "WRONG_PASSWORD";
 
 export type LocalLoginResult =
-  | { ok: true; user: { id: string; username: string; email: string; role: string } }
+  | { ok: true; user: { id: string; username: string; email: string; role: string; tokenVersion: number } }
   | { ok: false };
+
+// Which account the password is checked for: by username (login) or by id
+// (change-password, the caller is already authenticated).
+export type AccountKey = { username: string } | { id: string };
+// Where the check comes from (audit only).
+export type CheckContext = "login" | "change-password";
 
 interface Reservation {
   id: string;
@@ -54,6 +61,7 @@ interface Reservation {
   email: string;
   role: string;
   password: string;
+  tokenVersion: number;
   failedLoginCount: number;
   lockedUntil: Date | null;
   lockoutLevel: number;
@@ -66,14 +74,15 @@ interface Reservation {
 // One atomic statement: lock the row, compute the new counters from its CURRENT
 // values, write them, return them. Returns null when the account is unknown,
 // inactive, or currently locked (no row updated).
-async function reserveAttempt(username: string): Promise<Reservation | null> {
+async function reserveAttempt(key: AccountKey): Promise<Reservation | null> {
+  const match = "id" in key ? Prisma.sql`"id" = ${key.id}` : Prisma.sql`"username" = ${key.username}`;
   const rows = await prisma.$queryRaw<Reservation[]>`
     WITH prev AS (
       SELECT "id", "failedLoginCount" AS c, "lockoutLevel" AS l, "lastFailedLoginAt" AS f, "lockedUntil" AS lu,
              ("lastFailedLoginAt" IS NULL
               OR "lastFailedLoginAt" < now() - make_interval(secs => ${FAILURE_MEMORY_S}::double precision)) AS decayed
       FROM "User"
-      WHERE "username" = ${username} AND "isActive" = true
+      WHERE ${match} AND "isActive" = true
       FOR UPDATE
     ), calc AS (
       SELECT "id", f, lu,
@@ -92,16 +101,16 @@ async function reserveAttempt(username: string): Promise<Reservation | null> {
       "lastFailedLoginAt" = now()
     FROM calc
     WHERE u."id" = calc."id" AND (calc.lu IS NULL OR calc.lu <= now())
-    RETURNING u."id", u."username", u."email", u."role"::text AS "role", u."password",
+    RETURNING u."id", u."username", u."email", u."role"::text AS "role", u."password", u."tokenVersion",
               u."failedLoginCount", u."lockedUntil", u."lockoutLevel",
               calc.f AS "prevLastFailedLoginAt", calc.bl::int AS "baseLockoutLevel"`;
   return rows[0] ?? null;
 }
 
 // Audit only (the decision is already taken): why did a non-reserved attempt fail?
-async function classifyRejected(username: string): Promise<{ reason: LoginFailureReason; userId?: string; lockedUntil?: Date | null }> {
+async function classifyRejected(key: AccountKey): Promise<{ reason: LoginFailureReason; userId?: string; lockedUntil?: Date | null }> {
   const u = await prisma.user.findUnique({
-    where: { username },
+    where: "id" in key ? { id: key.id } : { username: key.username },
     select: { id: true, isActive: true, lockedUntil: true },
   });
   if (!u) return { reason: "UNKNOWN_ACCOUNT" };
@@ -112,6 +121,7 @@ async function classifyRejected(username: string): Promise<{ reason: LoginFailur
 function auditFailure(
   username: string,
   ip: string | undefined,
+  context: CheckContext,
   info: { reason: LoginFailureReason; userId?: string; failedLoginCount?: number; lockedUntil?: Date | null; lockoutLevel?: number }
 ): void {
   // Fire-and-forget: the response must not wait for (or be timed by) the audit.
@@ -123,6 +133,7 @@ function auditFailure(
     ipAddress: ip,
     details: {
       provider: "local",
+      context,
       username: username.slice(0, 64),
       reason: info.reason,
       ...(info.failedLoginCount !== undefined ? { failedLoginCount: info.failedLoginCount } : {}),
@@ -132,18 +143,23 @@ function auditFailure(
   }).catch((err) => console.error("[Auth] login audit failed:", err));
 }
 
-export async function attemptLocalLogin(
-  username: string,
+// Password check through the lockout counter — shared by the login and by
+// POST /api/auth/change-password (INSTALL-2e: a wrong CURRENT password counts like
+// a failed login, otherwise a stolen session could guess the password unbounded).
+export async function checkPasswordWithLockout(
+  key: AccountKey,
   password: string,
-  ip?: string
+  ip: string | undefined,
+  context: CheckContext
 ): Promise<LocalLoginResult> {
-  const r = await reserveAttempt(username);
+  const label = "id" in key ? `id:${key.id}` : key.username;
+  const r = await reserveAttempt(key);
 
   if (!r) {
     // Unknown / inactive / locked: same work as a real check, then the same refusal.
     await bcrypt.compare(password, DUMMY_HASH);
-    void classifyRejected(username)
-      .then((c) => auditFailure(username, ip, c))
+    void classifyRejected(key)
+      .then((c) => auditFailure(label, ip, context, c))
       .catch((err) => console.error("[Auth] login audit failed:", err));
     return { ok: false };
   }
@@ -151,7 +167,7 @@ export async function attemptLocalLogin(
   const valid = await bcrypt.compare(password, r.password);
   if (!valid) {
     // Already counted by the reservation (and locked if it was the threshold).
-    auditFailure(username, ip, {
+    auditFailure(r.username, ip, context, {
       reason: "WRONG_PASSWORD",
       userId: r.id,
       failedLoginCount: r.failedLoginCount,
@@ -171,8 +187,19 @@ export async function attemptLocalLogin(
       lockedUntil: null,
       lockoutLevel: r.baseLockoutLevel,
       lastFailedLoginAt: r.prevLastFailedLoginAt,
-      lastLogin: new Date(),
+      ...(context === "login" ? { lastLogin: new Date() } : {}),
     },
   });
-  return { ok: true, user: { id: r.id, username: r.username, email: r.email, role: r.role } };
+  return {
+    ok: true,
+    user: { id: r.id, username: r.username, email: r.email, role: r.role, tokenVersion: r.tokenVersion },
+  };
+}
+
+export async function attemptLocalLogin(
+  username: string,
+  password: string,
+  ip?: string
+): Promise<LocalLoginResult> {
+  return checkPasswordWithLockout({ username }, password, ip, "login");
 }

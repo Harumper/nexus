@@ -3,7 +3,13 @@ import { prisma } from "../services/database.js";
 import { requireAuth, authenticate } from "../middleware/auth.js";
 import { AUTH_COOKIE_NAME, authCookieOptions, openLocalSession } from "../services/auth-token.js";
 import { logAudit } from "../middleware/audit.js";
-import { attemptLocalLogin } from "../services/local-login.js";
+import { attemptLocalLogin, checkPasswordWithLockout } from "../services/local-login.js";
+import { bumpTokenVersion } from "../services/token-version.js";
+import { closeLocalDashboardSessions } from "../websocket/dashboard.js";
+import { checkPassword, rejectionReasons, MAX_PASSWORD_LENGTH } from "../services/password-policy.js";
+import { BCRYPT_COST } from "../services/setup.js";
+import type { JwtPayload } from "../types/index.js";
+import bcrypt from "bcrypt";
 import {
   isKeycloakEnabled,
   isLocalAuthEnabled,
@@ -117,14 +123,96 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       reply.clearCookie(AUTH_COOKIE_NAME, authCookieOptions());
       const user = await authenticate(request).catch(() => null);
       if (user?.sub) {
+        // INSTALL-2e — a local logout revokes EVERY local session of the account
+        // (all devices and tabs, open dashboard sockets included): there is no
+        // per-session list, by design. Keycloak sessions end at the IdP.
+        let revoked = false;
+        if (user.provider === "local") {
+          try {
+            await bumpTokenVersion(user.sub);
+            revoked = true;
+          } catch (err) {
+            request.log.error({ err }, "[Auth] logout: tokenVersion bump failed (cookie cleared anyway)");
+          }
+        }
         await logAudit({
           action: "LOGOUT",
           resource: "user",
           resourceId: user.sub,
           userId: user.sub,
           ipAddress: request.ip,
+          details: { provider: user.provider, revokedAllLocalSessions: revoked },
         });
       }
+      return reply.send({ success: true });
+    }
+  );
+
+  // INSTALL-2e — change one's own password (LOCAL accounts only). The current
+  // password goes through the login lockout counter (a stolen session cannot
+  // guess it unbounded); the new one through the 2c policy. Success bumps
+  // tokenVersion — every OTHER local session of the account ends — and re-issues
+  // the caller's cookie so this session stays signed in.
+  app.post(
+    "/api/auth/change-password",
+    {
+      preHandler: [requireAuth],
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+      schema: {
+        body: {
+          type: "object",
+          required: ["currentPassword", "newPassword"],
+          additionalProperties: false,
+          properties: {
+            currentPassword: { type: "string", minLength: 1, maxLength: MAX_PASSWORD_LENGTH },
+            newPassword: { type: "string", minLength: 1, maxLength: MAX_PASSWORD_LENGTH },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const me = request.user as JwtPayload;
+      if (me.provider !== "local" || me.username.startsWith("kc:")) {
+        return reply.code(403).send({
+          error: "This account's password is managed by the identity provider (Keycloak)",
+          code: "NOT_LOCAL_ACCOUNT",
+        });
+      }
+      const { currentPassword, newPassword } = request.body as { currentPassword: string; newPassword: string };
+
+      // Cheap checks first: they do not consume a lockout attempt.
+      const account = await prisma.user.findUnique({ where: { id: me.sub }, select: { email: true } });
+      const rejection = checkPassword(newPassword, { username: me.username, email: account?.email });
+      if (rejection) {
+        return reply.code(400).send({ error: rejection.message, code: "WEAK_PASSWORD", reasons: rejectionReasons(rejection) });
+      }
+      if (newPassword === currentPassword) {
+        return reply.code(400).send({ error: "The new password must differ from the current one", code: "SAME_PASSWORD" });
+      }
+
+      const check = await checkPasswordWithLockout({ id: me.sub }, currentPassword, request.ip, "change-password");
+      if (!check.ok) {
+        // Not 401: the session itself is valid (the UI must not log the user out).
+        return reply.code(403).send({ error: "Current password is incorrect", code: "INVALID_CURRENT_PASSWORD" });
+      }
+
+      const hash = await bcrypt.hash(newPassword, BCRYPT_COST);
+      const updated = await prisma.user.update({
+        where: { id: me.sub },
+        data: { password: hash, tokenVersion: { increment: 1 } },
+        select: { id: true, username: true, role: true, tokenVersion: true },
+      });
+      closeLocalDashboardSessions(updated.id, updated.tokenVersion);
+      openLocalSession(app, reply, { ...updated, role: updated.role as string });
+
+      await logAudit({
+        action: "USER_PASSWORD_CHANGE",
+        resource: "user",
+        resourceId: updated.id,
+        userId: updated.id,
+        ipAddress: request.ip,
+        details: { via: "self-service", revokedOtherLocalSessions: true },
+      });
       return reply.send({ success: true });
     }
   );

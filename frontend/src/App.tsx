@@ -22,6 +22,7 @@ const Containers = lazy(() => import("./pages/Containers"));
 const Compare = lazy(() => import("./pages/Compare"));
 const Alerts = lazy(() => import("./pages/Alerts"));
 const Settings = lazy(() => import("./pages/Settings"));
+const Account = lazy(() => import("./pages/Account"));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
@@ -86,6 +87,7 @@ export default function App() {
           <Route path="/containers" element={<Containers />} />
           <Route path="/compare" element={<Compare />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/account" element={<Account />} />
           <Route path="/docs" element={<Docs />} />
         </Route>
       </Route>

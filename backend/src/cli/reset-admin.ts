@@ -8,8 +8,9 @@
 // with --generate and printed ONCE. Clears the lockout, re-enables the account,
 // sets role ADMIN, audits. In keycloak-only mode local login is disabled: the
 // command warns and does nothing unless --force.
-// TODO(INSTALL-2e): reset-admin will also increment tokenVersion (via
-// resetLocalAdmin) to revoke the sessions opened with the old password.
+// It also increments tokenVersion (INSTALL-2e): every local session of the
+// account opened before the reset is revoked (HTTP at once, open dashboard
+// WebSockets at the server's next revalidation, ≤ 60 s).
 
 import crypto from "node:crypto";
 import readline from "node:readline";

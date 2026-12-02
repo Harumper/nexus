@@ -94,10 +94,11 @@ export const LOCAL_SESSION_SECONDS = 4 * 60 * 60;
 export function openLocalSession(
   app: { jwt: { sign: (payload: object, options: { expiresIn: string | number }) => string } },
   reply: { setCookie: (name: string, value: string, options: object) => unknown },
-  user: { id: string; username: string; role: string },
+  user: { id: string; username: string; role: string; tokenVersion: number },
 ): string {
   const token = app.jwt.sign(
-    { sub: user.id, username: user.username, role: user.role, provider: "local" },
+    // tv = User.tokenVersion (INSTALL-2e): bumping it revokes this session.
+    { sub: user.id, username: user.username, role: user.role, provider: "local", tv: user.tokenVersion },
     // Same value as before the refactor (= LOCAL_SESSION_SECONDS).
     { expiresIn: "4h" },
   );

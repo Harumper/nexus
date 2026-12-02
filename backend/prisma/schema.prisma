@@ -36,6 +36,7 @@ enum AuditAction {
   LOGOUT
   USER_CREATE
   USER_PASSWORD_RESET
+  USER_PASSWORD_CHANGE
   MACHINE_CREATE
   MACHINE_UPDATE
   MACHINE_DELETE
@@ -107,6 +108,12 @@ model User {
   lockedUntil       DateTime?
   lockoutLevel      Int       @default(0)
   lastFailedLoginAt DateTime?
+
+  // INSTALL-2e — session generation of LOCAL logins, carried in the JWT ("tv").
+  // Incremented by logout, password change and reset-admin: every local session
+  // (JWT and dashboard WebSocket) of the account whose tv differs is refused.
+  // A JWT without tv (issued before this column) counts as version 0.
+  tokenVersion      Int       @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

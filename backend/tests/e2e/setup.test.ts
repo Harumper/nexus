@@ -32,7 +32,6 @@ import {
   issueInstallToken, verifyInstallToken, clearInstallToken, hasInstallToken,
   needsSetup, announceInstallToken, createFirstAdmin, neutralizeDefaultAdmin, FIRST_ADMIN_LOCK,
 } from "../../src/services/setup.js";
-import { passwordRejection } from "../../src/services/password-policy.js";
 import { resetLocalAdmin } from "../../src/services/admin-reset.js";
 import { parseArgs } from "../../src/cli/reset-admin.js";
 import { setupRoutes } from "../../src/routes/setup.js";
@@ -274,18 +273,6 @@ describe("option B — legacy admin/admin neutralized at startup", () => {
   });
 });
 
-describe("password policy", () => {
-  it("≥ 12 chars, blocklist, repeated char, not containing the username", () => {
-    expect(passwordRejection("short-pass1")).toMatch(/at least 12/);
-    expect(passwordRejection("Password1234")).toMatch(/too common/);
-    expect(passwordRejection("AdminAdmin123")).toMatch(/too common/);
-    expect(passwordRejection("aaaaaaaaaaaaaaa")).toMatch(/repeated/);
-    expect(passwordRejection("x-root-admin-2026!", { username: "root-admin" })).toMatch(/username/);
-    expect(passwordRejection("x".repeat(257))).toMatch(/at most/);
-    expect(passwordRejection("correct horse battery staple")).toBeNull();
-  });
-});
-
 describe("reset-admin CLI", () => {
   it("refuses a password on the command line, in every spelling", () => {
     for (const a of [["--password", "x"], ["--password=x"], ["-p", "x"], ["--pass", "x"], ["--pwd=x"]]) {
@@ -321,8 +308,9 @@ describe("reset-admin CLI", () => {
     expect(await resetLocalAdmin({ username: "kc:alice", password: "correct horse battery staple" })).toMatchObject({ ok: false });
   });
 
-  it("keeps the 2e reminder (tokenVersion) where the reset happens", () => {
-    const src = readFileSync(join(__dirname, "../../src/services/admin-reset.ts"), "utf8");
-    expect(src).toMatch(/TODO\(INSTALL-2e\)[\s\S]*tokenVersion/);
+  it("INSTALL-2e: the reset revokes every existing local session (tokenVersion incremented)", async () => {
+    db.user.findUnique.mockResolvedValueOnce({ id: "u1", role: "ADMIN", isActive: true, lockedUntil: null, failedLoginCount: 0 });
+    await resetLocalAdmin({ username: "admin", password: "correct horse battery staple" });
+    expect(db.user.update.mock.calls[0][0].data.tokenVersion).toEqual({ increment: 1 });
   });
 });

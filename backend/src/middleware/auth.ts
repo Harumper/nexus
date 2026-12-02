@@ -8,6 +8,7 @@ import {
 } from "../services/keycloak.js";
 import { prisma } from "../services/database.js";
 import { extractAuthToken } from "../services/auth-token.js";
+import { tokenVersionOf } from "../services/token-version.js";
 import crypto from "node:crypto";
 
 // In-memory cache: Keycloak userIds already upserted into the DB (avoids an upsert on every request)
@@ -96,9 +97,14 @@ export async function authenticate(
       // role is authoritative (not the one frozen into the token).
       const dbUser = await prisma.user.findUnique({
         where: { id: payload.sub },
-        select: { isActive: true, role: true },
+        select: { isActive: true, role: true, tokenVersion: true },
       });
       if (!dbUser || !dbUser.isActive) {
+        return null;
+      }
+      // INSTALL-2e — revoked session generation (logout / password change /
+      // reset-admin). A JWT without "tv" (pre-2e) counts as 0.
+      if (tokenVersionOf(payload) !== dbUser.tokenVersion) {
         return null;
       }
       payload.role = dbUser.role as JwtPayload["role"];

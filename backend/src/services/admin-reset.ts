@@ -6,7 +6,7 @@
 import bcrypt from "bcrypt";
 import { prisma } from "./database.js";
 import { logAudit } from "../middleware/audit.js";
-import { passwordRejection } from "./password-policy.js";
+import { checkPassword } from "./password-policy.js";
 import { BCRYPT_COST } from "./setup.js";
 
 export interface ResetAdminInput {
@@ -26,14 +26,16 @@ export async function resetLocalAdmin(input: ResetAdminInput): Promise<ResetAdmi
   if (!USERNAME_PATTERN.test(username)) {
     return { ok: false, error: `Invalid username "${username}" (letters, digits, . _ -; 2-32 chars)` };
   }
-  const rejection = passwordRejection(input.password, { username });
-  if (rejection) return { ok: false, error: `Password rejected: ${rejection}` };
-
-  const hash = await bcrypt.hash(input.password, BCRYPT_COST);
   const existing = await prisma.user.findUnique({
     where: { username },
-    select: { id: true, role: true, isActive: true, lockedUntil: true, failedLoginCount: true },
+    select: { id: true, role: true, isActive: true, lockedUntil: true, failedLoginCount: true, email: true },
   });
+  // Same policy as the setup and the self-service change (username + email penalized).
+  const policyEmail = existing?.email ?? (input.email ?? `${username}@nexus.local`);
+  const rejection = checkPassword(input.password, { username, email: policyEmail });
+  if (rejection) return { ok: false, error: `Password rejected: ${rejection.message}` };
+
+  const hash = await bcrypt.hash(input.password, BCRYPT_COST);
 
   if (existing) {
     await prisma.user.update({
@@ -42,13 +44,15 @@ export async function resetLocalAdmin(input: ResetAdminInput): Promise<ResetAdmi
         password: hash,
         role: "ADMIN",
         isActive: true,
-        // INSTALL-2b-2 lockout fields: lift any lock (TODO(INSTALL-2d) of local-login.ts).
+        // INSTALL-2b-2 lockout fields: lift any lock.
         failedLoginCount: 0,
         lockedUntil: null,
         lockoutLevel: 0,
         lastFailedLoginAt: null,
-        // TODO(INSTALL-2e): also increment tokenVersion here, so that every session
-        // opened with the old password is revoked by the reset.
+        // INSTALL-2e: revoke every local session opened before the reset. HTTP is
+        // refused at once; this CLI runs in another process, so the server's open
+        // dashboard sockets are closed by its periodic revalidation (≤ 60 s).
+        tokenVersion: { increment: 1 },
       },
     });
     const wasLocked = !!existing.lockedUntil && existing.lockedUntil > new Date();

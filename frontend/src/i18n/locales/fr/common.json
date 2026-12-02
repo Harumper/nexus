@@ -22,7 +22,8 @@
     "label": "Langue"
   },
   "user": {
-    "logout": "Déconnexion"
+    "logout": "Déconnexion",
+    "account": "Mon compte"
   },
   "actions": {
     "add": "Ajouter",

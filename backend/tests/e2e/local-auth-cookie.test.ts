@@ -20,7 +20,7 @@ import { join } from "node:path";
 
 const ADMIN_ID = "user-admin";
 const DISABLED_ID = "user-disabled";
-const users: Record<string, { id: string; username: string; email: string; password: string; role: string; isActive: boolean }> = {};
+const users: Record<string, { id: string; username: string; email: string; password: string; role: string; isActive: boolean; tokenVersion: number }> = {};
 
 vi.mock("../../src/services/database.js", () => ({
   prisma: {
@@ -36,7 +36,9 @@ vi.mock("../../src/services/database.js", () => ({
     // RETURNING (services/local-login.ts). Here: an active account by username
     // is "reserved" (never locked) — lockout itself is tested in local-login.test.ts.
     $queryRaw: vi.fn(async (_sql: unknown, ...values: unknown[]) => {
-      const u = Object.values(users).find((x) => x.isActive && values.includes(x.username));
+      // The account key is a nested Prisma.sql fragment ("username" = … or "id" = …).
+      const flat = values.flatMap((v) => ((v as { values?: unknown[] })?.values ?? [v]));
+      const u = Object.values(users).find((x) => x.isActive && (flat.includes(x.username) || flat.includes(x.id)));
       return u
         ? [{ ...u, failedLoginCount: 1, lockedUntil: null, lockoutLevel: 0, prevLastFailedLoginAt: null, baseLockoutLevel: 0 }]
         : [];
@@ -94,8 +96,8 @@ let token: string;
 
 beforeAll(async () => {
   const hash = await bcrypt.hash("admin-password-for-tests", 4);
-  users[ADMIN_ID] = { id: ADMIN_ID, username: "admin", email: "a@x", password: hash, role: "ADMIN", isActive: true };
-  users[DISABLED_ID] = { id: DISABLED_ID, username: "gone", email: "g@x", password: hash, role: "ADMIN", isActive: false };
+  users[ADMIN_ID] = { id: ADMIN_ID, username: "admin", email: "a@x", password: hash, role: "ADMIN", isActive: true, tokenVersion: 0 };
+  users[DISABLED_ID] = { id: DISABLED_ID, username: "gone", email: "g@x", password: hash, role: "ADMIN", isActive: false, tokenVersion: 0 };
   process.env.AUTH_MODE = "local";
   app = await makeApp();
   const res = await app.inject({

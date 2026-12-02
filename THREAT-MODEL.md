@@ -351,6 +351,18 @@ The agent's power is root (claim A), but its *surface* is narrow and verified.
   routes absent (404). A legacy `admin`/`admin` account is neutralized at every start (disabled
   AND random hash, so a reactivation cannot bring it back). Rescue: `reset-admin` CLI inside the
   container (password via stdin or `--generate`, never argv; lifts the lockout; audited).
+  Local passwords (setup, self-service change, `reset-admin`) must be ≥ 12 characters, not
+  blocklisted, and reach a zxcvbn-ts score ≥ 3 with the username/email penalized
+  (`services/password-policy.ts`, server-side; no composition rules).
+- **Local session revocation (`tokenVersion`).** Every local JWT carries the account's session
+  generation (`tv`); the HTTP middleware and the dashboard WebSocket refuse a token whose `tv`
+  differs from `User.tokenVersion`. Logout, self-service password change and `reset-admin`
+  increment it, which revokes **every** local session of the account at once (all devices and
+  tabs — deliberately no per-session list); a password change re-issues the caller's cookie.
+  Open dashboard sockets are closed immediately in-process, and by a periodic DB revalidation
+  (60 s) for out-of-process changes (`reset-admin`, account disabled in the DB). The current
+  password of a self-service change goes through the login lockout counter. JWTs issued before
+  this mechanism (no `tv`) count as version 0.
 - **Local login brute force.** Per-IP rate limit (10/min, client IP resolved by proxy address
   — `X-Forwarded-For` cannot be forged on a direct connection) plus a per-account lockout:
   every 5th consecutive failure locks LOCAL login for 15 min, doubling per lockout up to 24 h,

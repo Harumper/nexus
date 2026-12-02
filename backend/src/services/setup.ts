@@ -16,7 +16,7 @@ import bcrypt from "bcrypt";
 import { prisma } from "./database.js";
 import { logAudit } from "../middleware/audit.js";
 import { isLocalAuthEnabled } from "./keycloak.js";
-import { passwordRejection } from "./password-policy.js";
+import { checkPassword, rejectionReasons } from "./password-policy.js";
 
 // Postgres advisory lock key serializing first-admin creation (any constant).
 export const FIRST_ADMIN_LOCK = 72_002_001;
@@ -87,8 +87,8 @@ export async function announceInstallToken(log: (line: string) => void = console
 
 export type SetupFailure = "INVALID_TOKEN" | "WEAK_PASSWORD" | "ADMIN_EXISTS" | "USERNAME_TAKEN" | "EMAIL_TAKEN";
 export type SetupResult =
-  | { ok: true; user: { id: string; username: string; email: string; role: string } }
-  | { ok: false; code: SetupFailure; message?: string };
+  | { ok: true; user: { id: string; username: string; email: string; role: string; tokenVersion: number } }
+  | { ok: false; code: SetupFailure; message?: string; reasons?: ReturnType<typeof rejectionReasons> };
 
 export interface FirstAdminInput {
   username: string;
@@ -117,8 +117,10 @@ export async function createFirstAdmin(input: FirstAdminInput, ip?: string): Pro
 
   const username = input.username.trim();
   const email = input.email.trim().toLowerCase();
-  const rejection = passwordRejection(input.password, { username });
-  if (rejection) return { ok: false, code: "WEAK_PASSWORD", message: rejection };
+  const rejection = checkPassword(input.password, { username, email });
+  if (rejection) {
+    return { ok: false, code: "WEAK_PASSWORD", message: rejection.message, reasons: rejectionReasons(rejection) };
+  }
 
   // Hash outside the transaction (≈250 ms): the advisory lock is held only for
   // the recount + insert.
@@ -133,7 +135,10 @@ export async function createFirstAdmin(input: FirstAdminInput, ip?: string): Pro
     const user = await tx.user.create({
       data: { username, email, password: passwordHash, role: "ADMIN", isActive: true, lastLogin: new Date() },
     });
-    return { ok: true as const, user: { id: user.id, username: user.username, email: user.email, role: user.role as string } };
+    return {
+      ok: true as const,
+      user: { id: user.id, username: user.username, email: user.email, role: user.role as string, tokenVersion: user.tokenVersion },
+    };
   });
   if (!outcome.ok) return outcome;
 

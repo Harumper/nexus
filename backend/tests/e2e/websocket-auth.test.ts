@@ -10,7 +10,7 @@ vi.mock("../../src/services/database.js", () => ({
   prisma: {
     user: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) =>
-        where.id === "test-user-id" ? { isActive: true } : null
+        where.id === "test-user-id" ? { isActive: true, tokenVersion: 0 } : null
       ),
     },
   },
@@ -167,6 +167,19 @@ describe("INSTALL-2a — WebSocket dashboard: cookie / subprotocol precedence", 
     expect(error!.message).toContain("401");
     const { ws, error: err2 } = await connectWS(["nexus-auth", validToken()]);
     expect(err2).toBeUndefined();
+    ws.close();
+  });
+});
+
+// INSTALL-2e — same session-generation check as HTTP at the upgrade.
+describe("INSTALL-2e — WebSocket dashboard: tokenVersion", () => {
+  it("a token whose tv differs from the DB (revoked session) → 401; without tv while DB is 0 → accepted", async () => {
+    const stale = app.jwt.sign({ sub: "test-user-id", username: "testuser", role: "ADMIN", provider: "local", tv: 1 });
+    const { error } = await connectWS(["nexus-auth", stale]);
+    expect(error?.message).toContain("401");
+    const legacy = app.jwt.sign({ sub: "test-user-id", username: "testuser", role: "ADMIN", provider: "local" });
+    const { ws, error: e2 } = await connectWS(["nexus-auth", legacy]);
+    expect(e2).toBeUndefined();
     ws.close();
   });
 });

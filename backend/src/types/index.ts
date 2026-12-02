@@ -113,6 +113,9 @@ export interface JwtPayload {
   role: string;
   provider?: "local" | "keycloak";
   email?: string;
+  // INSTALL-2e — local session generation (User.tokenVersion). Absent on JWTs
+  // issued before INSTALL-2e: treated as 0.
+  tv?: number;
 }
 
 // ===================== Agent Session =====================

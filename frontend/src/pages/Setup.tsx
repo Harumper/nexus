@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { passwordFeedbackLines, type PasswordReasons } from "../lib/passwordFeedback";
 import { ShieldCheck } from "lucide-react";
 
 // INSTALL-2c — first local administrator, guarded by the install token printed
@@ -18,11 +19,14 @@ export default function Setup() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
+  // Server-side password policy refusal, explained line by line (zxcvbn feedback).
+  const [details, setDetails] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
+    setDetails([]);
     if (password.length < MIN_LENGTH) return setError(t("setup.errors.tooShort"));
     if (password !== confirm) return setError(t("setup.errors.mismatch"));
     setSubmitting(true);
@@ -38,13 +42,16 @@ export default function Setup() {
         return;
       }
       if (res.status === 429) return setError(t("setup.errors.tooManyAttempts"));
-      const body = (await res.json().catch(() => ({}))) as { code?: string; error?: string };
+      const body = (await res.json().catch(() => ({}))) as { code?: string; error?: string; reasons?: PasswordReasons };
       if (body.code === "ADMIN_EXISTS") {
         setError(t("setup.errors.ADMIN_EXISTS"));
         setTimeout(() => window.location.assign("/"), 1500);
         return;
       }
-      if (body.code === "WEAK_PASSWORD") return setError(t("setup.errors.WEAK_PASSWORD", { reason: body.error ?? "" }));
+      if (body.code === "WEAK_PASSWORD") {
+        setDetails(passwordFeedbackLines(t, body.reasons));
+        return setError(t("passwordPolicy.title"));
+      }
       if (body.code && ["INVALID_TOKEN", "USERNAME_TAKEN", "EMAIL_TAKEN"].includes(body.code)) {
         return setError(t(`setup.errors.${body.code}`));
       }
@@ -74,6 +81,11 @@ export default function Setup() {
           {error && (
             <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
               {error}
+              {details.length > 0 && (
+                <ul className="list-disc ps-5 mt-2 space-y-1">
+                  {details.map((d) => <li key={d}>{d}</li>)}
+                </ul>
+              )}
             </div>
           )}
           <div>

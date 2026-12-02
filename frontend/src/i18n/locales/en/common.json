@@ -22,7 +22,8 @@
     "label": "Language"
   },
   "user": {
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "account": "My account"
   },
   "actions": {
     "add": "Add",

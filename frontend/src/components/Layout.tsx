@@ -84,22 +84,22 @@ export default function Layout() {
     <div className="h-screen flex bg-background overflow-hidden">
       {/* Sidebar */}
       <aside
-        className="w-[220px] flex flex-col shrink-0"
-        style={{ background: "var(--nx-bg-sidebar)", borderRight: "1px solid var(--nx-border)" }}
+        className="w-[13.75rem] flex flex-col shrink-0"
+        style={{ background: "var(--nx-bg-sidebar)", borderRight: "0.0625rem solid var(--nx-border)" }}
       >
         {/* Logo */}
         <div
           className="h-14 flex items-center gap-2.5 px-4"
-          style={{ borderBottom: "1px solid var(--nx-border)" }}
+          style={{ borderBottom: "0.0625rem solid var(--nx-border)" }}
         >
           <img
             src="/nexus-icon.svg"
             alt="Nexus"
             className="w-8 h-8 object-contain shrink-0"
           />
-          <span className="text-[15px] font-bold text-foreground tracking-tight">Nexus</span>
+          <span className="text-[0.9375rem] font-bold text-foreground tracking-tight">Nexus</span>
           <span
-            className="text-[9px] font-bold px-1.5 py-0.5 rounded ml-auto uppercase tracking-wider"
+            className="text-[0.5625rem] font-bold px-1.5 py-0.5 rounded ml-auto uppercase tracking-wider"
             style={{ background: "var(--nx-primary-subtle)", color: "var(--nx-primary)" }}
           >
             v2
@@ -113,7 +113,7 @@ export default function Layout() {
               {section.label && (
                 <div className="px-4 mb-1">
                   <span
-                    className="text-[10px] font-semibold uppercase tracking-widest"
+                    className="text-[0.625rem] font-semibold uppercase tracking-widest"
                     style={{ color: "var(--nx-text-weak)" }}
                   >
                     {section.label}
@@ -125,14 +125,14 @@ export default function Layout() {
                   key={item.to}
                   to={item.to}
                   end={item.to === "/"}
-                  className="flex items-center gap-2.5 mx-2 px-3 py-[7px] rounded-lg text-[13px] transition-all"
+                  className="flex items-center gap-2.5 mx-2 px-3 py-[0.4375rem] rounded-lg text-[0.8125rem] transition-all"
                   style={({ isActive }) => ({
                     color: isActive ? "var(--nx-primary)" : "var(--nx-text-weak)",
                     background: isActive ? "var(--nx-primary-subtle)" : "transparent",
                     fontWeight: isActive ? 600 : 400,
                   })}
                 >
-                  <item.icon className="w-[16px] h-[16px]" />
+                  <item.icon className="w-4 h-4" />
                   {item.label}
                 </NavLink>
               ))}
@@ -141,10 +141,10 @@ export default function Layout() {
         </nav>
 
         {/* Theme */}
-        <div className="px-4 py-3" style={{ borderTop: "1px solid var(--nx-border)" }}>
+        <div className="px-4 py-3" style={{ borderTop: "0.0625rem solid var(--nx-border)" }}>
           <div className="flex items-center gap-1.5 mb-2">
             <Palette className="w-3 h-3" style={{ color: "var(--nx-text-weak)" }} />
-            <span className="text-[10px] font-medium uppercase tracking-wider" style={{ color: "var(--nx-text-weak)" }}>
+            <span className="text-[0.625rem] font-medium uppercase tracking-wider" style={{ color: "var(--nx-text-weak)" }}>
               {t("theme.label")}
             </span>
           </div>
@@ -161,7 +161,7 @@ export default function Layout() {
                 className="w-6 h-6 rounded-full transition-transform"
                 style={{
                   background: opt.bg,
-                  border: theme === opt.id ? `2px solid var(--nx-primary)` : "2px solid var(--nx-border)",
+                  border: theme === opt.id ? `0.125rem solid var(--nx-primary)` : "0.125rem solid var(--nx-border)",
                   transform: theme === opt.id ? "scale(1.15)" : "scale(1)",
                 }}
               />
@@ -170,10 +170,10 @@ export default function Layout() {
         </div>
 
         {/* Language */}
-        <div className="px-4 py-3" style={{ borderTop: "1px solid var(--nx-border)" }}>
+        <div className="px-4 py-3" style={{ borderTop: "0.0625rem solid var(--nx-border)" }}>
           <div className="flex items-center gap-1.5 mb-2">
             <Languages className="w-3 h-3" style={{ color: "var(--nx-text-weak)" }} />
-            <span className="text-[10px] font-medium uppercase tracking-wider" style={{ color: "var(--nx-text-weak)" }}>
+            <span className="text-[0.625rem] font-medium uppercase tracking-wider" style={{ color: "var(--nx-text-weak)" }}>
               {t("language.label")}
             </span>
           </div>
@@ -182,11 +182,11 @@ export default function Layout() {
               <button
                 key={lng}
                 onClick={() => setLanguage(lng)}
-                className="px-2.5 py-1 rounded-md text-[11px] font-semibold uppercase tracking-wide transition-colors"
+                className="px-2.5 py-1 rounded-md text-[0.6875rem] font-semibold uppercase tracking-wide transition-colors"
                 style={{
                   background: language === lng ? "var(--nx-primary-subtle)" : "transparent",
                   color: language === lng ? "var(--nx-primary)" : "var(--nx-text-weak)",
-                  border: language === lng ? "1px solid var(--nx-primary)" : "1px solid var(--nx-border)",
+                  border: language === lng ? "0.0625rem solid var(--nx-primary)" : "0.0625rem solid var(--nx-border)",
                 }}
               >
                 {lng}
@@ -196,7 +196,7 @@ export default function Layout() {
         </div>
 
         {/* User */}
-        <div className="px-3 py-2.5" style={{ borderTop: "1px solid var(--nx-border)" }}>
+        <div className="px-3 py-2.5" style={{ borderTop: "0.0625rem solid var(--nx-border)" }}>
           <div className="flex items-center gap-2.5">
             <div
               className="w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground"
@@ -204,12 +204,13 @@ export default function Layout() {
             >
               <User className="w-3.5 h-3.5" />
             </div>
-            <div className="flex-1 min-w-0">
+            {/* INSTALL-2e: own profile + password change */}
+            <NavLink to="/account" className="flex-1 min-w-0 hover:opacity-80" title={t("user.account")}>
               <div className="text-xs font-medium text-foreground truncate">{user?.username}</div>
-              <div className="text-[10px] text-muted-foreground">
+              <div className="text-[0.625rem] text-muted-foreground">
                 {user?.role}{provider === "keycloak" ? " · SSO" : ""}
               </div>
-            </div>
+            </NavLink>
             <button
               onClick={handleLogout}
               className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
