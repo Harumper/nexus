@@ -199,7 +199,10 @@ export function setupWebSocketServer(app: FastifyInstance): void {
         ws.on("pong", () => {
           sock.isAlive = true;
         });
-        handleAgentConnection(ws, ip);
+        handleAgentConnection(ws, ip, {
+          peer: request.socket.remoteAddress,
+          forwardedFor: request.headers["x-forwarded-for"],
+        });
       });
     } else if (pathname === "/ws/dashboard") {
       // INSTALL-2a — same extraction as the HTTP middleware (services/auth-token.ts):

@@ -105,8 +105,8 @@ services:
       # CSP: allowed external SSO/OIDC origin (connect-src + frame-src), substituted
       # by envsubst in the nginx config at startup. Empty = self only. See .env.example.
       CSP_AUTH_ORIGIN: ${CSP_AUTH_ORIGIN:-}
-      # INSTALL-2b-1: IPs/CIDRs of the reverse proxy in front of nginx (Traefik)
-      # allowed to set X-Forwarded-For. Empty = none (direct access only).
+      # INSTALL-2b-1: IPs/CIDRs of EVERY reverse proxy in front of nginx (comma or
+      # space separated), e.g. "10.0.60.10 172.28.0.0/16". Empty = none (direct access).
       TRAEFIK_IPS: ${TRAEFIK_IPS:-}
     volumes:
       - ${TLS_CERT_DIR:-./certs}:/etc/nginx/certs

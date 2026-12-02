@@ -385,6 +385,39 @@ export async function evaluateHardeningAlerts(machineId?: string): Promise<void>
   }
 }
 
+// ===================== Agent IP binding (event-driven) =====================
+// AGENT_IP_BINDING_VIOLATION: no polling — fired by the WS handler when an
+// AUTHENTIC agent (signature already verified) is refused because its resolved
+// IP differs from Machine.boundIp (services/agent-ip-binding.ts, rate-limited per
+// machine), resolved when that agent establishes a session again.
+
+async function ipBindingRules(machineId: string): Promise<AlertRule[]> {
+  const enabled = await getEnabledRules();
+  return enabled.filter(
+    (r) =>
+      r.conditionType === "AGENT_IP_BINDING_VIOLATION" &&
+      (r.machineIds.length === 0 || r.machineIds.includes(machineId))
+  );
+}
+
+export async function fireIpBindingAlerts(
+  machineId: string,
+  details: Record<string, unknown>
+): Promise<void> {
+  for (const rule of await ipBindingRules(machineId)) {
+    await fireAlert(rule.id, machineId, rule.severity, {
+      conditionType: "AGENT_IP_BINDING_VIOLATION",
+      ...details,
+    });
+  }
+}
+
+export async function resolveIpBindingAlerts(machineId: string): Promise<void> {
+  for (const rule of await ipBindingRules(machineId)) {
+    await resolveAlert(rule.id, machineId);
+  }
+}
+
 // ===================== Fire / Resolve =====================
 
 async function fireAlert(

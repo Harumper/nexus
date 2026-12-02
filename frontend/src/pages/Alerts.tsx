@@ -66,6 +66,7 @@ function thresholdUnitKey(conditionType: string): string {
     case "SERVICE_FAILED":
     case "TIMER_FAILED":
     case "CRON_FAILED":
+    case "AGENT_IP_BINDING_VIOLATION":
       return "none"; // No threshold, just an optional filter
     default:
       return "percent";

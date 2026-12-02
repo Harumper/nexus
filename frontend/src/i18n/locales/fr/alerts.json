@@ -50,7 +50,8 @@
     "CRON_FAILED": "Cron job en échec",
     "UPDATES_AVAILABLE": "Mises à jour disponibles",
     "CERT_EXPIRING": "Certificat SSL expirant dans",
-    "HARDENING_INDEX_BELOW": "Indice de durcissement sous"
+    "HARDENING_INDEX_BELOW": "Indice de durcissement sous",
+    "AGENT_IP_BINDING_VIOLATION": "Agent refusé : IP différente de l'IP liée"
   },
   "conditionsForm": {
     "UPDATES_AVAILABLE": "Mises à jour disponibles (>X)"

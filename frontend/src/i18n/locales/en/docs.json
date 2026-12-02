@@ -171,6 +171,7 @@
     "securityHeading": "Security (evaluated every 6h)",
     "condCert": "<b>CERT_EXPIRING</b> — At least one SSL cert expires within ≤ N days (threshold = N).",
     "condHardening": "<b>HARDENING_INDEX_BELOW</b> — The hardening index (Lynis) from the latest audit drops below N/100 (threshold = N). Evaluated against the last persisted scan + on every new audit (Security tab).",
+    "condIpBinding": "<b>AGENT_IP_BINDING_VIOLATION</b> — An authenticated agent is refused because the IP seen by the backend differs from the IP bound at enrollment (reverse-proxy chain not fully listed in TRAEFIK_IPS, or the machine changed address). Event-driven, at most once per 15 min per machine; resolved when the agent reconnects. A builtin rule is created once at first startup.",
     "notifTitle": "Notifications",
     "notifText": "Two notification channels are available:",
     "notifWebhook": "<b>Webhook</b> — HMAC-SHA256-signed HTTP POST to a URL of your choice",

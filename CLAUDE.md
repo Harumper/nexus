@@ -73,6 +73,7 @@ Anti-lock-out = golden rule: never disable password/root SSH by default, always 
 - `evaluateOfflineAlerts()` — every 60s
 - `evaluateHealthAlerts()` — every 5 min (polls `system.health_summary` on each AGENT)
 - `evaluateCertAlerts()` — every 6h (polls `ssl.scan`)
+- `AGENT_IP_BINDING_VIOLATION` — event-driven (no evaluator): fired by the WS handler via `services/agent-ip-binding.ts` (rate-limited per machine), resolved on the agent's next established session
 
 When adding a new alert condition type, update:
 1. `prisma/schema.prisma` enum + migration (`ALTER TYPE ... ADD VALUE`)

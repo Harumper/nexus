@@ -6,7 +6,8 @@ CERT_FILE="$CERT_DIR/nexus.crt"
 KEY_FILE="$CERT_DIR/nexus.key"
 
 # INSTALL-2b-1 — real client IP behind an upstream reverse proxy (Traefik…).
-# TRAEFIK_IPS = comma/space separated IPs or CIDRs of the proxies allowed to set
+# TRAEFIK_IPS = comma/space separated IPs or CIDRs of EVERY proxy in the chain in
+# front of nginx (e.g. "10.0.60.10 172.28.0.0/16"), allowed to set
 # X-Forwarded-For. nginx then resolves $remote_addr to the client (rightmost
 # untrusted hop) and forwards ONLY that to the backend. Empty = trust nobody:
 # $remote_addr is the TCP peer (direct access, or every client would look like

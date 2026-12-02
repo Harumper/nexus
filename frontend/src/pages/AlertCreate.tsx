@@ -22,7 +22,7 @@ const CONDITION_GROUPS = [
   { key: "metrics", options: ["CPU_ABOVE", "MEMORY_ABOVE", "DISK_ABOVE", "LOAD_ABOVE"] },
   { key: "connection", options: ["MACHINE_OFFLINE"] },
   { key: "systemHealth", options: ["SERVICE_FAILED", "TIMER_FAILED", "UPDATES_AVAILABLE", "CERT_EXPIRING"] },
-  { key: "security", options: ["HARDENING_INDEX_BELOW"] },
+  { key: "security", options: ["HARDENING_INDEX_BELOW", "AGENT_IP_BINDING_VIOLATION"] },
 ];
 
 function thresholdUnitKey(t: string): string {
@@ -34,13 +34,14 @@ function thresholdUnitKey(t: string): string {
     case "SERVICE_FAILED":
     case "TIMER_FAILED":
     case "CRON_FAILED":
+    case "AGENT_IP_BINDING_VIOLATION":
       return "none";
     default: return "percent";
   }
 }
 
 function needsThreshold(t: string): boolean {
-  return !["SERVICE_FAILED", "TIMER_FAILED", "CRON_FAILED"].includes(t);
+  return !["SERVICE_FAILED", "TIMER_FAILED", "CRON_FAILED", "AGENT_IP_BINDING_VIOLATION"].includes(t);
 }
 
 function needsTargetPattern(t: string): boolean {

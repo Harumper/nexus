@@ -38,12 +38,21 @@ the "Supply chain & agent integrity" section of the README.
   frontend nginx); override with `TRUSTED_PROXIES` (`none` or an ip/cidr list).
   HTTP (`request.ip`, rate limits, audit) and WebSocket (agent IP binding,
   per-IP connection cap) share the same resolution.
-- **New `TRAEFIK_IPS` on the frontend**: the reverse proxy in front of nginx
-  allowed to set `X-Forwarded-For`. nginx resolves the client IP (realip) and
-  forwards only that value, on `/api/` **and** `/ws/`. **Set it before upgrading
-  if Nexus runs behind a reverse proxy**, otherwise every client and agent
-  resolves to the proxy's IP and agents bound to their real IP are refused
-  (`IP binding violation`).
+- **New `TRAEFIK_IPS` on the frontend**: **every** reverse proxy in the chain
+  in front of nginx allowed to set `X-Forwarded-For` (IPs/CIDRs, comma or space
+  separated — e.g. two hops: `TRAEFIK_IPS="10.0.60.10 172.28.0.0/16"`). nginx
+  resolves the client IP (realip, rightmost address not listed) and forwards
+  only that value, on `/api/` **and** `/ws/`. **Set it before upgrading if
+  Nexus runs behind a reverse proxy**, listing all hops: a missing one makes
+  every client and agent resolve to that proxy's IP, and agents bound to their
+  real IP are refused (`IP binding violation`).
+- **Agent IP binding violations are now visible**: the first refusal after
+  startup (then at most once per 15 min) logs one `[WS] IP binding diagnostic`
+  line with the resolved IP, the socket peer and the raw `X-Forwarded-For`;
+  each refused machine gets a `SECURITY_ALERT` audit entry and fires the new
+  alert condition `AGENT_IP_BINDING_VIOLATION` (at most once per 15 min per
+  machine, resolved when the agent reconnects). A builtin rule (CRITICAL, no
+  notification channel) is created once at startup; edit or delete it freely.
 
 ### Fixed
 - **Local authentication (`AUTH_MODE=local` / `both`) works again** (INSTALL-2a).

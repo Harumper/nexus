@@ -50,7 +50,8 @@
     "CRON_FAILED": "Cron job failed",
     "UPDATES_AVAILABLE": "Updates available",
     "CERT_EXPIRING": "SSL certificate expiring in",
-    "HARDENING_INDEX_BELOW": "Hardening index below"
+    "HARDENING_INDEX_BELOW": "Hardening index below",
+    "AGENT_IP_BINDING_VIOLATION": "Agent refused: IP binding violation"
   },
   "conditionsForm": {
     "UPDATES_AVAILABLE": "Updates available (>X)"

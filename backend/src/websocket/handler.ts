@@ -13,6 +13,7 @@ import { evaluateMetrics } from "../services/alert-engine.js";
 import { resolveResponse } from "../services/action-response.js";
 import { consumeInternalRequest } from "../services/action-dispatcher.js";
 import { verifyAgentMessage, verifyAgentIp } from "../services/security.js";
+import { reportIpBindingViolation, clearIpBindingViolation, type AgentConnInfo } from "../services/agent-ip-binding.js";
 import {
   processHeartbeat,
   processMetrics,
@@ -39,7 +40,7 @@ const WS_MAX_UNAUTH_MSG = parseInt(
   10
 );
 
-export function handleAgentConnection(ws: WebSocket, ip: string): void {
+export function handleAgentConnection(ws: WebSocket, ip: string, conn: AgentConnInfo = {}): void {
   let machineId: string | null = null;
   let unauthMsgCount = 0;
 
@@ -115,6 +116,11 @@ export function handleAgentConnection(ws: WebSocket, ip: string): void {
           console.warn(`[WS] IP mismatch for ${msg.machine_id}: ${ip}`);
           ws.send(JSON.stringify({ type: "error", error: "IP binding violation" }));
           ws.close(1008, "IP binding violation");
+          // Diagnostic line + audit + alert, rate-limited (agent-ip-binding.ts).
+          // Never let reporting break the refusal path.
+          await reportIpBindingViolation(msg.machine_id, ip, conn).catch((err) =>
+            console.error("[WS] IP binding report failed:", err)
+          );
           return;
         }
         let helloPayload: any;
@@ -139,6 +145,10 @@ export function handleAgentConnection(ws: WebSocket, ip: string): void {
         }
         ws.send(JSON.stringify(hs.response));
         console.log(`[WS] Session established (ECDHE) for ${msg.machine_id}`);
+        // Resolve a pending AGENT_IP_BINDING_VIOLATION alert (no-op when none).
+        clearIpBindingViolation(msg.machine_id).catch((err) =>
+          console.error("[WS] IP binding alert resolve failed:", err)
+        );
         return;
       }
 
