@@ -8,7 +8,8 @@ import { join } from "node:path";
 const db = vi.hoisted(() => ({ auditLog: { create: vi.fn(async () => ({})) } }));
 vi.mock("../../src/services/database.js", () => ({ prisma: db }));
 
-import { isSensitiveKey, redactSensitive, REDACTED, auditActionParams, sshKeyFingerprint, FS_UPLOAD_INBOX } from "../../src/services/audit-redact.js";
+import { isSensitiveKey, redactSensitive, REDACTED, auditActionParams, sshKeyFingerprint, FS_UPLOAD_INBOX, convertAuditDetails } from "../../src/services/audit-redact.js";
+import { parseArgs as parseRedactAuditArgs } from "../../src/cli/redact-audit.js";
 import { logAudit } from "../../src/middleware/audit.js";
 import { createHash } from "node:crypto";
 
@@ -148,6 +149,52 @@ describe("per-action summaries instead of [redacted]", () => {
   it("summaries only apply to their own action", () => {
     expect(auditActionParams("fs.read", { path: "/etc/hosts" })).toEqual({ path: "/etc/hosts" });
     expect(auditActionParams("sshkey.remove", { username: "a", fingerprint: ED25519_FP })).toEqual({ username: "a", fingerprint: ED25519_FP });
+  });
+});
+
+describe("legacy entries → current format (redact-audit migration)", () => {
+  const script = "#!/bin/sh\nexport DB_PASSWORD=hunter2\n";
+  const file = Buffer.from("api_key=sk_live_123\n");
+  const legacy: [string, Record<string, unknown>][] = [
+    ["ACTION_REQUEST", { request_id: "r1", action_id: "agent.upgrade", params: { download_url: "https://x/api/agents/download", token: "CLEAR", sha256: "abc", signature: "SIG", target_version: "1.2.3" } }],
+    ["ACTION_REQUEST", { request_id: "r2", action_id: "script.execute", params: { script, script_sig: "SIG", timeout: 30 } }],
+    ["ACTION_REQUEST", { request_id: "r3", action_id: "fs.upload", params: { filename: "app.env", content_base64: file.toString("base64") } }],
+    ["ACTION_REQUEST", { request_id: "r4", action_id: "sshkey.add", params: { username: "alice", key: ED25519 } }],
+    ["MACHINE_UPDATE", { name: "web-1", webhook: { url: "https://h", secret: "S3" } }],
+  ];
+
+  it("converts every legacy shape exactly like a live write would", () => {
+    const out = legacy.map(([a, d]) => convertAuditDetails(a, d));
+    expect(out).toEqual([
+      { request_id: "r1", action_id: "agent.upgrade", params: { download_url: "https://x/api/agents/download", token: REDACTED, sha256: "abc", signature: REDACTED, target_version: "1.2.3" } },
+      { request_id: "r2", action_id: "script.execute", params: { script: { sha256: sha(script), bytes: Buffer.byteLength(script) }, script_sig: REDACTED, timeout: 30 } },
+      { request_id: "r3", action_id: "fs.upload", params: { filename: "app.env", content_base64: { sha256: sha(file), bytes: file.length, path: `${FS_UPLOAD_INBOX}/app.env` } } },
+      { request_id: "r4", action_id: "sshkey.add", params: { username: "alice", fingerprint: ED25519_FP } },
+      { name: "web-1", webhook: { url: "https://h", secret: REDACTED } },
+    ]);
+    expect(JSON.stringify(out)).not.toMatch(/CLEAR|SIG"|hunter2|AAAAC3Nz|S3"/);
+  });
+
+  it("is idempotent: converting a converted row changes nothing", () => {
+    for (const [a, d] of legacy) {
+      const once = convertAuditDetails(a, d);
+      expect(convertAuditDetails(a, once), String(d.action_id ?? a)).toEqual(once);
+    }
+  });
+
+  it("leaves current-format and secret-free rows untouched; null/array details pass", () => {
+    const current = { request_id: "r", action_id: "fs.read", params: { path: "/etc/hosts" } };
+    expect(convertAuditDetails("ACTION_REQUEST", current)).toEqual(current);
+    expect(convertAuditDetails("LOGIN", { method: "local" })).toEqual({ method: "local" });
+    expect(convertAuditDetails("LOGIN", null)).toBeNull();
+    expect(convertAuditDetails("LOGIN", [{ token: "t" }])).toEqual([{ token: REDACTED }]);
+  });
+
+  it("CLI: dry run by default, --apply opt-in, bounded --batch", () => {
+    expect(parseRedactAuditArgs([])).toEqual({ apply: false, batchSize: 500 });
+    expect(parseRedactAuditArgs(["--apply", "--batch", "100"])).toEqual({ apply: true, batchSize: 100 });
+    expect(parseRedactAuditArgs(["--batch", "0"])).toHaveProperty("error");
+    expect(parseRedactAuditArgs(["--force"])).toHaveProperty("error");
   });
 });
 

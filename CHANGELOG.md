@@ -22,8 +22,12 @@ the "Supply chain & agent integrity" section of the README.
   `{ sha256, bytes, path }` (of the decoded file), `sshkey.add` public key →
   its fingerprint (`SHA256:…`, as `ssh-keygen -lf`; the same value
   `sshkey.list` returns and `sshkey.remove` takes).
-- Existing entries are not rewritten. A read-only query to count the ones that
-  still hold a value in clear is in the AUDIT-REDACT commit message.
+- Existing entries can be converted to this format with
+  `docker exec nexus-backend node dist/cli/redact-audit.js` (dry run: counts the
+  entries to rewrite, per action), then `--apply` after a DB backup. Idempotent
+  (a second run rewrites 0 rows); leaves one `SECURITY_ALERT` entry
+  (`audit_legacy_redacted`) with the number of rows rewritten. Irreversible by
+  design: the old values are gone once rewritten.
 
 ### Security — agent built with Go 1.26.11 (GO-1)
 - The agent was built with Go 1.23.12 (end of life): `govulncheck` found 35

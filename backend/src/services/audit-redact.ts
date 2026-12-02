@@ -134,3 +134,21 @@ export function auditActionParams(actionId: string, params?: Record<string, unkn
   if ("fingerprint" in summary) delete out.key;
   return { ...out, ...summary };
 }
+
+// ─── Legacy entries (written before AUDIT-REDACT) ────────────────────────────
+// The format a row would have if it were written today: ACTION_REQUEST params go
+// through auditActionParams, everything else through redactSensitive. Idempotent:
+// converting an already-converted row returns an equal object (secrets are
+// already "[redacted]", summaries are objects, an SSH key is already a
+// fingerprint), so the migration CLI only rewrites rows that actually change.
+export function convertAuditDetails(action: string, details: unknown): unknown {
+  if (details === null || typeof details !== "object" || Array.isArray(details)) return redactSensitive(details);
+  const d = details as Record<string, unknown>;
+  if (action === "ACTION_REQUEST" && typeof d.action_id === "string" && d.params && typeof d.params === "object" && !Array.isArray(d.params)) {
+    const { params, ...rest } = d;
+    const out = redactSensitive(rest);
+    out.params = auditActionParams(d.action_id, params as Record<string, unknown>);
+    return out;
+  }
+  return redactSensitive(d);
+}
