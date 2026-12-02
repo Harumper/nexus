@@ -1,0 +1,11 @@
+-- Restore the full-text search GIN index on AptPackage.searchVector.
+--
+-- 20260424120000_add_apt_package creates it, but on at least one existing
+-- database that migration was recorded as applied without the index (found by
+-- `prisma migrate diff`, INSTALL-1). IF NOT EXISTS keeps this a no-op wherever
+-- the index already exists (every fresh install).
+--
+-- Not CONCURRENTLY: `prisma migrate deploy` runs each migration in a
+-- transaction. AptPackage is the apt catalog (rebuilt daily), so the short
+-- write lock during the build is acceptable.
+CREATE INDEX IF NOT EXISTS "AptPackage_searchVector_idx" ON "AptPackage" USING GIN ("searchVector");
