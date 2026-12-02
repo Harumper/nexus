@@ -32,6 +32,15 @@ vi.mock("../../src/services/database.js", () => ({
       update: vi.fn(async () => ({})),
       upsert: vi.fn(async () => ({})),
     },
+    // INSTALL-2b-2: the login reserves the attempt with one atomic UPDATE …
+    // RETURNING (services/local-login.ts). Here: an active account by username
+    // is "reserved" (never locked) — lockout itself is tested in local-login.test.ts.
+    $queryRaw: vi.fn(async (_sql: unknown, ...values: unknown[]) => {
+      const u = Object.values(users).find((x) => x.isActive && values.includes(x.username));
+      return u
+        ? [{ ...u, failedLoginCount: 1, lockedUntil: null, lockoutLevel: 0, prevLastFailedLoginAt: null, baseLockoutLevel: 0 }]
+        : [];
+    }),
   },
 }));
 vi.mock("../../src/middleware/audit.js", () => ({ logAudit: vi.fn(async () => {}) }));

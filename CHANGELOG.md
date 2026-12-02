@@ -66,6 +66,21 @@ the "Supply chain & agent integrity" section of the README.
   `FRONTEND_URL` (the one the dashboard WebSocket already requires); another
   URL (e.g. `https://<ip>:26033`) gets 403 on every change — add it to the list.
 
+### Changed — local login lockout (INSTALL-2b-2)
+- Every 5th consecutive failed **local** login locks the account's local login
+  for 15 min, doubling on each new lockout up to 24 h; attempts during a lock
+  do not extend it. A successful login resets the counter; 24 h without a
+  failure also forgets the doubling (back to 15 min). Keycloak sign-in and
+  existing sessions are never affected.
+- The attempt is counted by one atomic SQL statement before the password is
+  checked: concurrent attempts cannot exceed the limit (20 simultaneous wrong
+  attempts → one lockout, the password compared against the real hash 5 times).
+- Unknown account, inactive account, locked account and wrong password return
+  the same `401 {"error":"Invalid credentials"}` with the same work (one bcrypt
+  comparison); the real reason is recorded as a new `LOGIN_FAILED` audit entry.
+- New `User` columns (migration): `failedLoginCount`, `lockedUntil`,
+  `lockoutLevel`, `lastFailedLoginAt`.
+
 ### Fixed
 - **Local authentication (`AUTH_MODE=local` / `both`) works again** (INSTALL-2a).
   Since the switch to the httpOnly cookie, the backend only read an

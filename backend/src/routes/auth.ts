@@ -1,9 +1,9 @@
 import type { FastifyInstance } from "fastify";
-import bcrypt from "bcrypt";
 import { prisma } from "../services/database.js";
 import { requireAuth, authenticate } from "../middleware/auth.js";
 import { AUTH_COOKIE_NAME, authCookieOptions } from "../services/auth-token.js";
 import { logAudit } from "../middleware/audit.js";
+import { attemptLocalLogin } from "../services/local-login.js";
 import {
   isKeycloakEnabled,
   isLocalAuthEnabled,
@@ -70,21 +70,14 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         password: string;
       };
 
-      const user = await prisma.user.findUnique({ where: { username } });
-
-      if (!user || !user.isActive) {
+      // INSTALL-2b-2: lockout + uniform refusal (services/local-login.ts). Unknown,
+      // inactive, locked and wrong-password attempts are indistinguishable here
+      // (same status, same body, same work); the real reason is audited.
+      const result = await attemptLocalLogin(username, password, request.ip);
+      if (!result.ok) {
         return reply.code(401).send({ error: "Invalid credentials" });
       }
-
-      const passwordValid = await bcrypt.compare(password, user.password);
-      if (!passwordValid) {
-        return reply.code(401).send({ error: "Invalid credentials" });
-      }
-
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { lastLogin: new Date() },
-      });
+      const user = result.user;
 
       const token = app.jwt.sign(
         {

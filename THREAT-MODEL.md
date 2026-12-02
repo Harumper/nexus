@@ -341,6 +341,17 @@ The agent's power is root (claim A), but its *surface* is narrow and verified.
   (`backend/src/services/origin-check.ts`). On top of `SameSite=Strict`, CORS restricted to
   `FRONTEND_URL` and JSON-only bodies. *Accepted residual:* a request **without** `Origin` is
   allowed (non-browser clients); browsers always send it on these methods.
+- **Local login brute force.** Per-IP rate limit (10/min, client IP resolved by proxy address
+  — `X-Forwarded-For` cannot be forged on a direct connection) plus a per-account lockout:
+  every 5th consecutive failure locks LOCAL login for 15 min, doubling per lockout up to 24 h,
+  forgotten after 24 h without a failure (`services/local-login.ts`). The attempt is reserved
+  by one atomic SQL statement before the password check, so concurrent attempts cannot exceed
+  the limit. Unknown / inactive / locked / wrong password are indistinguishable (same 401,
+  same body, one cost-12 bcrypt each); the reason is in the audit (`LOGIN_FAILED`).
+  *Accepted residual:* anyone can lock a known username for 15 min by failing 5 times (same
+  model as CentralDispatch); it never affects Keycloak sign-in nor existing sessions, and the
+  `reset-admin` CLI lifts it. Audit volume is bounded per IP by the rate limit, not globally
+  (a distributed source can still write `LOGIN_FAILED` rows).
 
 > **For the auditor.** `backend/src/websocket/server.ts:230-235`. *Honest nuance: the
 > **agent** WebSocket (`/ws/agent`) has, for its part, **no** Origin check — this is

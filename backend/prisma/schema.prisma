@@ -32,6 +32,7 @@ enum GroupType {
 
 enum AuditAction {
   LOGIN
+  LOGIN_FAILED
   LOGOUT
   MACHINE_CREATE
   MACHINE_UPDATE
@@ -91,6 +92,19 @@ model User {
   role      Role     @default(OPERATOR)
   isActive  Boolean  @default(true)
   lastLogin DateTime?
+
+  // INSTALL-2b-2 — local-login lockout (never consulted for Keycloak sessions).
+  // failedLoginCount: consecutive failed LOCAL logins (reset by a successful login,
+  //   or forgotten after 24 h without a failure).
+  // lockedUntil: local login refused until then (set atomically on every 5th failure).
+  // lockoutLevel: how many lockouts in the current streak — the duration doubles
+  //   per level (15 min, 30 min, 1 h … capped at 24 h).
+  // lastFailedLoginAt: carries the "24 h without a failure" state: older than 24 h
+  //   ⇒ failedLoginCount and lockoutLevel restart from zero (back to 15 min).
+  failedLoginCount  Int       @default(0)
+  lockedUntil       DateTime?
+  lockoutLevel      Int       @default(0)
+  lastFailedLoginAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
