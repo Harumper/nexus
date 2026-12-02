@@ -1,26 +1,14 @@
-import bcrypt from "bcrypt";
 import { prisma } from "./database.js";
 
 // Setting key marking that the builtin IP-binding alert rule was seeded once.
 export const BUILTIN_IP_BINDING_RULE_MARKER = "builtin_rule_agent_ip_binding_seeded";
 
-// Ensure the default admin and the builtin settings exist in the DB.
+// Ensure the builtin settings (and the builtin alert rule) exist in the DB.
 // Idempotent (upsert) — can be called safely on every startup.
 export async function ensureBuiltinSeed(): Promise<void> {
-  // Default admin (only if it doesn't exist at all — never overwrite a password)
-  const adminExists = await prisma.user.findUnique({ where: { username: "admin" } });
-  if (!adminExists) {
-    const password = await bcrypt.hash("admin", 12);
-    await prisma.user.create({
-      data: {
-        email: "admin@nexus.local",
-        username: "admin",
-        password,
-        role: "ADMIN",
-      },
-    });
-    console.log("[Seed] Created default admin user (username=admin, password=admin — CHANGE IT!)");
-  }
+  // INSTALL-2c: NO default account anymore (the former admin/admin). The first
+  // local administrator is created through the install-token setup
+  // (services/setup.ts), or with the reset-admin CLI.
 
   // Default settings (health thresholds, lifecycle)
   const defaultSettings = [

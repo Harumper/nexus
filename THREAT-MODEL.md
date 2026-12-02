@@ -341,6 +341,16 @@ The agent's power is root (claim A), but its *surface* is narrow and verified.
   (`backend/src/services/origin-check.ts`). On top of `SameSite=Strict`, CORS restricted to
   `FRONTEND_URL` and JSON-only bodies. *Accepted residual:* a request **without** `Origin` is
   allowed (non-browser clients); browsers always send it on these methods.
+- **No default credentials; first admin by install token.** No account is seeded. With local
+  auth and no active local ADMIN, the backend prints a single-use install token in its logs
+  (24 random bytes, kept in memory as a SHA-256 hash, constant-time comparison, regenerated at
+  each start, cleared once an admin exists); `POST /api/setup/admin` checks it FIRST, then
+  creates the admin in a transaction serialized by `pg_advisory_xact_lock` that recounts active
+  admins (no double admin on concurrent requests). Rate-limited 5/15 min. Reading the token
+  requires access to the server logs, i.e. being the operator. Keycloak-only: no setup at all,
+  routes absent (404). A legacy `admin`/`admin` account is neutralized at every start (disabled
+  AND random hash, so a reactivation cannot bring it back). Rescue: `reset-admin` CLI inside the
+  container (password via stdin or `--generate`, never argv; lifts the lockout; audited).
 - **Local login brute force.** Per-IP rate limit (10/min, client IP resolved by proxy address
   — `X-Forwarded-For` cannot be forged on a direct connection) plus a per-account lockout:
   every 5th consecutive failure locks LOCAL login for 15 min, doubling per lockout up to 24 h,

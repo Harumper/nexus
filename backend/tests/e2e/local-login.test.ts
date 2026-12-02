@@ -191,7 +191,8 @@ describe("INSTALL-2b-2 — invariants (structural)", () => {
     }
   });
 
-  it("the reset-admin CLI (INSTALL-2d) is reminded to lift the lockout", () => {
-    expect(svc).toMatch(/TODO\(INSTALL-2d\)[\s\S]*reset-admin[\s\S]*lockedUntil=NULL/);
+  it("the reset-admin CLI (INSTALL-2d) lifts the lockout (the four fields)", () => {
+    const reset = readFileSync(join(__dirname, "../../src/services/admin-reset.ts"), "utf8");
+    expect(reset).toMatch(/failedLoginCount: 0,\s*lockedUntil: null,\s*lockoutLevel: 0,\s*lastFailedLoginAt: null,/);
   });
 });

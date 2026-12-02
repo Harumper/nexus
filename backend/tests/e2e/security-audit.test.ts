@@ -41,9 +41,14 @@ describe("Security Audit — Critical Fixes", () => {
   });
 
   it("should have JWT expiry of 4h or less", () => {
-    const content = readFileSync(resolve(backendSrc, "routes/auth.ts"), "utf8");
+    // INSTALL-2c: the local session is issued in ONE place (openLocalSession),
+    // shared by /api/auth/login and /api/setup/admin.
+    const content = readFileSync(resolve(backendSrc, "services/auth-token.ts"), "utf8");
     expect(content).not.toContain('"24h"');
-    expect(content).toContain('"4h"');
+    expect(content).toContain('expiresIn: "4h"');
+    const auth = readFileSync(resolve(backendSrc, "routes/auth.ts"), "utf8");
+    expect(auth).toContain("openLocalSession(app, reply, user)");
+    expect(auth).not.toContain("jwt.sign(");
   });
 
   it("should have rate limit on login endpoint", () => {

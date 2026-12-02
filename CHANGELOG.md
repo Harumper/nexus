@@ -66,6 +66,25 @@ the "Supply chain & agent integrity" section of the README.
   `FRONTEND_URL` (the one the dashboard WebSocket already requires); another
   URL (e.g. `https://<ip>:26033`) gets 403 on every change — add it to the list.
 
+### Changed — no default admin; first admin by install token (INSTALL-2c/2d)
+- **`admin`/`admin` is gone.** No account is seeded anymore. With local auth
+  (`AUTH_MODE=local` or `both`) and no active local administrator, the backend
+  prints a single-use **install token** in its logs
+  (`docker logs nexus-backend | grep -A6 "FIRST-RUN SETUP"`) and the UI shows a
+  setup screen to create the first administrator with it (12+ character
+  password, common passwords refused). The token is regenerated at each start
+  until an admin exists. Keycloak-only instances have no setup (routes 404).
+- **Existing installations:** at startup, an `admin` account whose password is
+  still `admin` is disabled and given a random password — active or not — and
+  the event is audited. If it was the only local admin and local auth is on, an
+  install token is printed. Recreate an admin with the setup screen or the
+  rescue command below.
+- **Rescue command:** `docker exec -it nexus-backend node dist/cli/reset-admin.js
+  [--username admin] [--generate]` creates or resets a local administrator,
+  re-enables it and lifts its lockout. The password is typed (hidden) or piped
+  on stdin, or generated and printed once — never on the command line. In
+  keycloak-only mode it refuses without `--force`.
+
 ### Changed — local login lockout (INSTALL-2b-2)
 - Every 5th consecutive failed **local** login locks the account's local login
   for 15 min, doubling on each new lockout up to 24 h; attempts during a lock

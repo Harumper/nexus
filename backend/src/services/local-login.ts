@@ -25,9 +25,9 @@
 // account by failing 5 times — accepted, like CentralDispatch — but cannot log
 // its owner out).
 //
-// TODO(INSTALL-2d): the reset-admin CLI must also lift the lockout of the account
-// it resets (failedLoginCount=0, lockedUntil=NULL, lockoutLevel=0,
-// lastFailedLoginAt=NULL), otherwise a locked-out admin stays locked out.
+// INSTALL-2d: the reset-admin CLI lifts the lockout of the account it resets
+// (failedLoginCount=0, lockedUntil=NULL, lockoutLevel=0, lastFailedLoginAt=NULL —
+// services/admin-reset.ts), so a locked-out admin can always be recovered.
 
 import bcrypt from "bcrypt";
 import { prisma } from "./database.js";

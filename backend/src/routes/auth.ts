@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { prisma } from "../services/database.js";
 import { requireAuth, authenticate } from "../middleware/auth.js";
-import { AUTH_COOKIE_NAME, authCookieOptions } from "../services/auth-token.js";
+import { AUTH_COOKIE_NAME, authCookieOptions, openLocalSession } from "../services/auth-token.js";
 import { logAudit } from "../middleware/audit.js";
 import { attemptLocalLogin } from "../services/local-login.js";
 import {
@@ -79,15 +79,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       }
       const user = result.user;
 
-      const token = app.jwt.sign(
-        {
-          sub: user.id,
-          username: user.username,
-          role: user.role,
-          provider: "local",
-        },
-        { expiresIn: "4h" }
-      );
+      const token = openLocalSession(app, reply, user);
 
       await logAudit({
         action: "LOGIN",
@@ -96,15 +88,6 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         userId: user.id,
         ipAddress: request.ip,
         details: { provider: "local" },
-      });
-
-      // JWT in an httpOnly cookie: protected from JS (XSS), sent automatically
-      // by the browser on every same-origin request. SameSite=Strict blocks
-      // cross-site CSRF attacks. Secure: see secureCookies() (SECURE_COOKIES,
-      // default = NODE_ENV=production).
-      reply.setCookie(AUTH_COOKIE_NAME, token, {
-        ...authCookieOptions(),
-        maxAge: 4 * 60 * 60, // 4h in seconds (aligned with the JWT expiresIn)
       });
 
       return reply.send({

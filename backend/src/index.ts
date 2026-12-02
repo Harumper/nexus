@@ -9,6 +9,8 @@ import { connectDatabase, disconnectDatabase, pingDatabase } from "./services/da
 import { setupWebSocketServer } from "./websocket/server.js";
 import { checkOfflineMachines } from "./services/machine-manager.js";
 import { authRoutes } from "./routes/auth.js";
+import { setupRoutes } from "./routes/setup.js";
+import { announceInstallToken, neutralizeDefaultAdmin } from "./services/setup.js";
 import { machineRoutes } from "./routes/machines.js";
 import { metricsRoutes } from "./routes/metrics.js";
 import { actionRoutes } from "./routes/actions.js";
@@ -18,7 +20,7 @@ import { tagRoutes } from "./routes/tags.js";
 import { groupRoutes } from "./routes/groups.js";
 import { settingsRoutes } from "./routes/settings.js";
 import { fleetRoutes } from "./routes/fleet.js";
-import { initKeycloak } from "./services/keycloak.js";
+import { initKeycloak, isLocalAuthEnabled } from "./services/keycloak.js";
 import { evaluateOfflineAlerts, evaluateHealthAlerts, evaluateCertAlerts, evaluateHardeningAlerts, initAlertState } from "./services/alert-engine.js";
 import { checkMachineLifecycle } from "./services/machine-lifecycle.js";
 import { httpRequestsTotal, httpRequestDuration, refreshFleetMetrics, registerPrometheusEndpoint } from "./services/prometheus.js";
@@ -251,6 +253,7 @@ async function main() {
   // ===================== Routes =====================
 
   await app.register(authRoutes);
+  await app.register(setupRoutes); // INSTALL-2c: no-op (404) unless local auth is enabled
   await app.register(machineRoutes);
   await app.register(metricsRoutes);
   await app.register(actionRoutes);
@@ -273,17 +276,33 @@ async function main() {
 
   await connectDatabase();
 
-  // Seed the builtin admin/settings (idempotent). The entrypoint has applied the
-  // migrations before we get here (INSTALL-1), so a failure is NOT expected
-  // anymore: log it at ERROR level, loudly — but keep it non-fatal (the default
-  // admin goes away in lot 2; a seed failure must not take the fleet down).
+  // Seed the builtin settings / alert rule (idempotent; no account since
+  // INSTALL-2c). The entrypoint has applied the migrations before we get here
+  // (INSTALL-1), so a failure is NOT expected: log it at ERROR level, loudly —
+  // but keep it non-fatal (a seed failure must not take the fleet down).
   try {
     await ensureBuiltinSeed();
   } catch (err) {
     app.log.error(
       { err },
-      "[Seed] FAILED to seed builtin data (default admin / settings may be missing) — schema migrated but seed failed, investigate",
+      "[Seed] FAILED to seed builtin data (settings / builtin alert rule may be missing) — schema migrated but seed failed, investigate",
     );
+  }
+
+  // INSTALL-2d (option B): neutralize a legacy admin/admin account (disabled +
+  // random hash, active or not), then print an install token if local auth has
+  // no active admin. FATAL when local auth is enabled (admin/admin could stay
+  // usable); in keycloak-only mode local login is closed anyway → log and go on.
+  try {
+    await neutralizeDefaultAdmin();
+  } catch (err) {
+    if (isLocalAuthEnabled()) throw err;
+    app.log.error({ err }, "[Setup] FAILED to neutralize the default admin/admin account (local login is disabled)");
+  }
+  try {
+    await announceInstallToken();
+  } catch (err) {
+    app.log.error({ err }, "[Setup] FAILED to evaluate first-run setup — restart to get an install token");
   }
 
   // Compute the reference sudoers hash for drift detection

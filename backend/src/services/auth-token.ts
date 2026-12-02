@@ -84,3 +84,25 @@ export function authCookieOptions(): {
 } {
   return { httpOnly: true, secure: secureCookies(), sameSite: "strict", path: "/" };
 }
+
+// Local session lifetime: JWT expiresIn ("4h") and cookie Max-Age stay aligned.
+export const LOCAL_SESSION_SECONDS = 4 * 60 * 60;
+
+// Opens a local session: signs the HS256 JWT and sets the httpOnly cookie. Shared
+// by /api/auth/login and /api/setup/admin (INSTALL-2c) so both issue the exact
+// same session. Returns the token (login still echoes it for old clients).
+export function openLocalSession(
+  app: { jwt: { sign: (payload: object, options: { expiresIn: string | number }) => string } },
+  reply: { setCookie: (name: string, value: string, options: object) => unknown },
+  user: { id: string; username: string; role: string },
+): string {
+  const token = app.jwt.sign(
+    { sub: user.id, username: user.username, role: user.role, provider: "local" },
+    // Same value as before the refactor (= LOCAL_SESSION_SECONDS).
+    { expiresIn: "4h" },
+  );
+  // JWT in an httpOnly cookie: protected from JS (XSS), sent automatically by the
+  // browser on every same-origin request. SameSite=Strict blocks cross-site CSRF.
+  reply.setCookie(AUTH_COOKIE_NAME, token, { ...authCookieOptions(), maxAge: LOCAL_SESSION_SECONDS });
+  return token;
+}

@@ -7,6 +7,7 @@ import { useAuth } from "./hooks/useAuth";
 import { PageLoader } from "./components/ui";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
+import SetupGate from "./components/SetupGate";
 import Dashboard from "./pages/Dashboard";
 import Machines from "./pages/Machines";
 import MachineEnroll from "./pages/MachineEnroll";
@@ -53,6 +54,8 @@ export default function App() {
         },
       }}
     />
+    {/* INSTALL-2c: first-admin setup screen while the backend reports needsSetup */}
+    <SetupGate>
     <Routes>
       <Route
         path="/login"
@@ -88,6 +91,7 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </SetupGate>
     </ThemeProvider>
     </LanguageProvider>
   );
