@@ -10,6 +10,22 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Security — agent built with Go 1.26.11 (GO-1)
+- The agent was built with Go 1.23.12 (end of life): `govulncheck` found 35
+  standard-library vulnerabilities reachable from the agent's code (net/url,
+  crypto/tls, crypto/x509, encoding/pem…). It is now built with Go 1.26.11
+  (`go 1.26.0` / `toolchain go1.26.11`, image pinned by digest in
+  agent/Dockerfile, CI and the reproducible-build docs): 0 reachable
+  vulnerabilities. The build stays reproducible (same sha256 twice).
+- Behaviour changes the agent inherits (go.mod language version → new GODEBUG
+  defaults): TLS offers hybrid post-quantum key exchanges by default (larger
+  ClientHello), SHA-1 signatures are refused in TLS 1.2 handshakes and in
+  certificate verification, `net/url` rejects hosts with extra colons. No agent
+  code depends on a custom random source (ignored by crypto/ecdsa and ecdh in
+  1.26).
+- Existing agents move to the new binary through the signed self-upgrade
+  (`scripts/nexus-release.sh`); proven from a Go 1.23 agent on a systemd host.
+
 ### Security — dependency updates (DEPS-1)
 - **ws 8.23.0** (GHSA-37g9-w4hg-h9qr): an unauthenticated client could open
   `/ws/agent`, flood Ping frames without reading and make the backend buffer

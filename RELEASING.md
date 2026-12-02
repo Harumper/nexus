@@ -17,7 +17,7 @@ agent integrity" section of the [README](README.md).
 ## Prerequisites
 
 - [minisign](https://jedisct1.github.io/minisign/) installed (`apt install minisign` / `brew install minisign`).
-- Either Go 1.23 **or** Docker (to build the binary).
+- Either Go 1.26.11 **or** Docker (to build the binary).
 - A running backend with a strong `ECDSA_MASTER_SECRET` set (it refuses to start otherwise).
 
 ## One-time setup — the release key
@@ -65,7 +65,7 @@ Or with Docker (no Go needed, pinned toolchain — same bytes as CI):
 
 ```sh
 docker run --rm -v "$PWD/agent:/src:ro" -v "$PWD:/out" \
-  golang:1.23-alpine@sha256:383395b794dffa5b53012a212365d40c8e37109a626ca30d6151c8348d380b5f \
+  golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab \
   sh -c 'cd /src && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -mod=readonly \
     -ldflags "-w -s -X main.Version=0.1.0" -o /out/nexus-agent ./cmd/nexus-agent'
 ```

@@ -85,7 +85,7 @@ test-backend:
 # Go agent: vet + static build
 test-agent:
   stage: test
-  image: golang:1.23-alpine@sha256:383395b794dffa5b53012a212365d40c8e37109a626ca30d6151c8348d380b5f
+  image: golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab
   before_script:
     - cd agent
   script:
@@ -198,7 +198,7 @@ build-agent:
 # artifact, shows the sha256 for approval, signs offline, and publishes to /release.
 release-build:
   stage: release
-  image: golang:1.23-alpine@sha256:383395b794dffa5b53012a212365d40c8e37109a626ca30d6151c8348d380b5f
+  image: golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab
   needs:
     - version
     - test-agent
