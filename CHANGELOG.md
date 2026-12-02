@@ -10,6 +10,17 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Security — dependency updates (DEPS-1)
+- **ws 8.23.0** (GHSA-37g9-w4hg-h9qr): an unauthenticated client could open
+  `/ws/agent`, flood Ping frames without reading and make the backend buffer
+  the automatic Pongs until out of memory (measured: +630 MiB in 30 s from one
+  connection). The server now drops such a connection; memory stays flat.
+- fastify 5.12.8 (find-my-way 9.10.1, fast-uri 3.1.9), @fastify/jwt 10.2.8
+  (fast-jwt 6.3.7), undici 7.30.2, nodemailer 9.1.1; frontend react-router
+  7.18.5. No major upgrade. Removed the unused `@fastify/websocket`.
+- Remaining advisories need major upgrades (prisma 7, zod 4, nodemailer 10,
+  i18next 26+, dev tooling) and are tracked separately.
+
 ### Changed — reliable boot (INSTALL-1)
 - **`/metrics` and `/api/prometheus/targets` are now fail-closed**: without
   `METRICS_TOKEN` (unset or empty) both routes are **disabled and return 404**
