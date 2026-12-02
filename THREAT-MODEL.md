@@ -527,8 +527,10 @@ checklist (absent/local default ⇒ must produce a visible failure or warning):
 - [ ] `FRONTEND_URL` — exact `https://<domain>` (no trailing `/`, no `:443`); warning at
       boot if local. Governs CORS + the CSWSH Origin allow-list (§5.3): a bad setting
       makes it reject the real domain in a loop.
-- [ ] `TRUSTED_PROXY_HOPS` — consistent with your proxy chain (otherwise the real IP of the
-      agents is mis-resolved).
+- [ ] `TRAEFIK_IPS` (frontend nginx) — the address(es) of the reverse proxy in front of
+      nginx; empty behind a proxy ⇒ every client/agent resolves to the proxy's IP (warning
+      at nginx startup). The backend trusts only nginx (`TRUSTED_PROXIES`, auto by
+      default); the former `TRUSTED_PROXY_HOPS` is refused at boot.
 - [ ] `METRICS_TOKEN` — defined if `/metrics` is reachable beyond the trusted
       scraper (otherwise the endpoint rests on network scoping alone).
 - [ ] `TLS_ENABLED=false` if a reverse-proxy (Traefik) terminates the TLS (otherwise double-TLS /

@@ -6,6 +6,7 @@ import { handleAgentConnection } from "./handler.js";
 import { addDashboardClient } from "./dashboard.js";
 import { prisma } from "../services/database.js";
 import { extractAuthToken } from "../services/auth-token.js";
+import { getProxyTrust, resolveClientIp } from "../services/client-ip.js";
 import {
   isKeycloakEnabled,
   isLocalAuthEnabled,
@@ -251,31 +252,15 @@ export function setupWebSocketServer(app: FastifyInstance): void {
   console.log("[WS] WebSocket server initialized on /ws/agent and /ws/dashboard");
 }
 
-// CONTROL-PLANE-006 — number of trusted reverse-proxy hops that APPEND to
-// X-Forwarded-For. The genuine client is this many positions from the right;
-// everything to its left is client-supplied and must NOT be trusted.
-const TRUSTED_PROXY_HOPS = Math.max(
-  0,
-  parseInt(process.env.TRUSTED_PROXY_HOPS || "1", 10) || 0,
-);
-
+// CONTROL-PLANE-006 / INSTALL-2b-1 — same trust predicate and algorithm as
+// Fastify's request.ip (services/client-ip.ts): X-Forwarded-For is followed from
+// the right only through trusted proxy addresses (the frontend nginx), so a direct
+// connection to the published port can never spoof boundIp (verifyAgentIp), the
+// per-IP connection cap or audit IPs.
 function extractClientIp(request: IncomingMessage): string {
-  // Resolve from the RIGHT past the known number of trusted hops. Never take the
-  // leftmost (attacker-controlled) value, which would let a client spoof boundIp
-  // (verifyAgentIp), defeat per-IP rate-limiting, and poison audit logs.
-  const forwarded = request.headers["x-forwarded-for"];
-  if (typeof forwarded === "string") {
-    const chain = forwarded
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const idx = chain.length - TRUSTED_PROXY_HOPS - 1;
-    if (idx >= 0) {
-      return chain[idx];
-    }
-  }
-  // No usable XFF: fall back to the socket peer (the proxy itself, or the direct
-  // client when no proxy is in front). X-Real-IP is intentionally NOT trusted —
-  // it is as forgeable as the leftmost XFF.
-  return request.socket.remoteAddress || "unknown";
+  return resolveClientIp(
+    request.socket.remoteAddress,
+    request.headers["x-forwarded-for"],
+    getProxyTrust().trust,
+  );
 }

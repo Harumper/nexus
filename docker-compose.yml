@@ -54,7 +54,7 @@ services:
       # otherwise the .env only does interpolation and the variable never reaches
       # the container (footgun: feature coded + documented but silently dead).
       METRICS_TOKEN: ${METRICS_TOKEN:-}                              # WEB-AUTHZ-005: bearer /metrics (empty/unset = /metrics + SD endpoint DISABLED, 404)
-      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}                   # CP-006: number of proxies in front of the backend
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}                          # INSTALL-2b-1: empty = auto (own Docker network minus gateway = nginx); none; or ip/cidr list
       ALLOW_REMOTE_SCRIPT: ${ALLOW_REMOTE_SCRIPT:-false}            # AGENT-005: opt-in script.execute (default OFF)
       ALLOW_USER_PRIVILEGE_MGMT: ${ALLOW_USER_PRIVILEGE_MGMT:-false} # privileged-actions: sshkey/sudo (default OFF)
       NODE_ENV: production
@@ -105,6 +105,9 @@ services:
       # CSP: allowed external SSO/OIDC origin (connect-src + frame-src), substituted
       # by envsubst in the nginx config at startup. Empty = self only. See .env.example.
       CSP_AUTH_ORIGIN: ${CSP_AUTH_ORIGIN:-}
+      # INSTALL-2b-1: IPs/CIDRs of the reverse proxy in front of nginx (Traefik)
+      # allowed to set X-Forwarded-For. Empty = none (direct access only).
+      TRAEFIK_IPS: ${TRAEFIK_IPS:-}
     volumes:
       - ${TLS_CERT_DIR:-./certs}:/etc/nginx/certs
     depends_on:

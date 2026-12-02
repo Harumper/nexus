@@ -37,6 +37,7 @@ import { refreshAptCatalog, initAptCatalogIfEmpty } from "./services/apt-catalog
 import { initSudoersVersion } from "./services/sudoers-version.js";
 import { requireStrongSecret, requireStrongSecretIfSet } from "./services/boot-secrets.js";
 import { requireValidSecureCookies } from "./services/auth-token.js";
+import { initProxyTrust } from "./services/client-ip.js";
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -121,15 +122,19 @@ async function main() {
   requireEnv("DATABASE_URL");
   // Non-fatal (localhost is valid in local dev), but visible at boot.
   warnIfFrontendUrlLooksLocal();
+  // INSTALL-2b-1: X-Forwarded-For is honoured ONLY from trusted proxy ADDRESSES
+  // (auto: the container's Docker network minus its gateway = the frontend nginx).
+  // Throws on a legacy TRUSTED_PROXY_HOPS or an invalid TRUSTED_PROXIES.
+  const proxyTrust = initProxyTrust();
+  console.log(`[ClientIP] Trusted proxies: ${proxyTrust.description}`);
 
   const app = Fastify({
     logger: {
       level: process.env.NODE_ENV === "development" ? "debug" : "info",
     },
-    // CONTROL-PLANE-006: trust an explicit number of reverse-proxy hops rather
-    // than the entire X-Forwarded-For chain (`true`), which would let a client
-    // forge request.ip. Keep this in sync with extractClientIp's hop count.
-    trustProxy: Math.max(0, parseInt(process.env.TRUSTED_PROXY_HOPS || "1", 10) || 0),
+    // CONTROL-PLANE-006 / INSTALL-2b-1: same predicate as the WebSocket upgrade
+    // (resolveClientIp) — a direct connection never vouches for X-Forwarded-For.
+    trustProxy: (address: string) => proxyTrust.trust(address),
   });
 
   // ===================== Plugins =====================

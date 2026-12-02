@@ -29,6 +29,22 @@ the "Supply chain & agent integrity" section of the README.
   For local access, copy `docker-compose.override.example.yml` (binds
   `127.0.0.1` only).
 
+### Changed — client IP resolution (INSTALL-2b-1)
+- **`TRUSTED_PROXY_HOPS` is removed** (the backend refuses to start if it is
+  set). A hop count also trusted direct connections to the published backend
+  port, letting a client forge `X-Forwarded-For` (e.g. to bypass the login rate
+  limit). The backend now honours `X-Forwarded-For` only from trusted proxy
+  addresses: by default its own Docker network minus the gateway (= the
+  frontend nginx); override with `TRUSTED_PROXIES` (`none` or an ip/cidr list).
+  HTTP (`request.ip`, rate limits, audit) and WebSocket (agent IP binding,
+  per-IP connection cap) share the same resolution.
+- **New `TRAEFIK_IPS` on the frontend**: the reverse proxy in front of nginx
+  allowed to set `X-Forwarded-For`. nginx resolves the client IP (realip) and
+  forwards only that value, on `/api/` **and** `/ws/`. **Set it before upgrading
+  if Nexus runs behind a reverse proxy**, otherwise every client and agent
+  resolves to the proxy's IP and agents bound to their real IP are refused
+  (`IP binding violation`).
+
 ### Fixed
 - **Local authentication (`AUTH_MODE=local` / `both`) works again** (INSTALL-2a).
   Since the switch to the httpOnly cookie, the backend only read an

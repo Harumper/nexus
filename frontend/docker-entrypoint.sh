@@ -5,6 +5,32 @@ CERT_DIR="/etc/nginx/certs"
 CERT_FILE="$CERT_DIR/nexus.crt"
 KEY_FILE="$CERT_DIR/nexus.key"
 
+# INSTALL-2b-1 — real client IP behind an upstream reverse proxy (Traefik…).
+# TRAEFIK_IPS = comma/space separated IPs or CIDRs of the proxies allowed to set
+# X-Forwarded-For. nginx then resolves $remote_addr to the client (rightmost
+# untrusted hop) and forwards ONLY that to the backend. Empty = trust nobody:
+# $remote_addr is the TCP peer (direct access, or every client would look like
+# the proxy if one is actually in front — set it!).
+REALIP_CONF="/etc/nginx/nexus-realip.conf"
+: > "$REALIP_CONF"
+TRAEFIK_IPS_LIST=$(printf '%s' "${TRAEFIK_IPS:-}" | tr ',' ' ')
+if [ -n "$(printf '%s' "$TRAEFIK_IPS_LIST" | tr -d ' \t')" ]; then
+  for ip in $TRAEFIK_IPS_LIST; do
+    case "$ip" in
+      *[!0-9A-Fa-f:./]*|"")
+        echo "[Nexus] FATAL: invalid TRAEFIK_IPS entry '$ip' (expected an IP or a CIDR)" >&2
+        exit 1
+        ;;
+    esac
+    echo "set_real_ip_from $ip;" >> "$REALIP_CONF"
+  done
+  echo "real_ip_header X-Forwarded-For;" >> "$REALIP_CONF"
+  echo "real_ip_recursive on;" >> "$REALIP_CONF"
+  echo "[Nexus] Trusted upstream proxies (X-Forwarded-For): $TRAEFIK_IPS_LIST"
+else
+  echo "[Nexus] WARNING: TRAEFIK_IPS empty — X-Forwarded-For from upstream is ignored; behind a reverse proxy every client will appear as the proxy's IP"
+fi
+
 if [ "${TLS_ENABLED:-false}" = "true" ]; then
   echo "[Nexus] TLS enabled"
 
