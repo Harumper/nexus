@@ -217,55 +217,85 @@ renovate:
 # ===========================================
 # Build Docker Images
 # ===========================================
-build-backend:
+# CI-HARDEN — shared by the three image builds. Same mechanism as CentralDispatch's
+# build-images job (strict shell, push verified against the registry, no BuildKit
+# attestations), with the two fixes it still needs: the registry password goes
+# through --password-stdin (never `docker login -p`), and a push is accepted only
+# if the registry serves the SAME digest as the local image (a bare
+# `manifest inspect` also succeeds on a stale tag left by an earlier push).
+.docker-build:
   stage: build
   image: docker:24.0
   variables:
     DOCKER_HOST: unix:///var/run/docker.sock
     DOCKER_TLS_CERTDIR: ""
+    # Single-platform, plain image manifests: with BuildKit's default attestations
+    # the build exports a manifest LIST (image + provenance) even for one platform.
+    # One server, one architecture — no list, and `manifest inspect -v` below
+    # returns the image manifest itself.
+    BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
   before_script:
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-  script:
-    # Mechanism A: the agent binary is no longer in the backend image (served from
-    # the /release volume). No more --build-arg AGENT_VERSION.
-    - docker build -f backend/Dockerfile -t $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/backend:latest .
-    - docker push $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA
-    - docker push $CI_REGISTRY_IMAGE/backend:latest
+    - |
+      set -euo pipefail
+      printf '%s\n' "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+      # Push a tag and PROVE it landed: the registry must serve the digest the
+      # local image got from this push. Three attempts absorb a transient registry
+      # hiccup; a persistent failure fails the job (strict mode), so deploy never
+      # runs on an image that is not in the registry.
+      push_verified() {
+        ref="$1"
+        attempt=1
+        while [ "$attempt" -le 3 ]; do
+          if docker push "$ref"; then
+            local_digests=$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$ref" | sed -n "s|^${ref%:*}@||p") || local_digests=""
+            remote_digest=$(docker manifest inspect -v "$ref" 2>/dev/null | sed -n 's/^[[:space:]]*"digest":[[:space:]]*"\(sha256:[0-9a-f]\{64\}\)".*/\1/p' | sed -n 1p) || remote_digest=""
+            if [ -n "$remote_digest" ] && printf '%s\n' "$local_digests" | grep -qx "$remote_digest"; then
+              echo "pushed and verified in registry: $ref@$remote_digest"
+              return 0
+            fi
+          fi
+          echo "push of $ref not confirmed by the registry (attempt $attempt/3)"
+          attempt=$((attempt + 1))
+          sleep 5
+        done
+        echo "FATAL: $ref could not be pushed/verified — failing the build"
+        return 1
+      }
   rules:
     # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       when: never
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_TAG'
+
+# Images are tagged :<full commit sha> — what deploy-prod runs — and :latest as a
+# secondary tag only (a convenience for humans; NOTHING deploys it any more).
+build-backend:
+  extends: .docker-build
+  script:
+    # Mechanism A: the agent binary is not in the backend image (served from the
+    # /release volume, signed release). No --build-arg AGENT_VERSION.
+    - |
+      set -euo pipefail
+      IMG="$CI_REGISTRY_IMAGE/backend"
+      docker build -f backend/Dockerfile --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" -t "$IMG:$CI_COMMIT_SHA" .
+      docker tag "$IMG:$CI_COMMIT_SHA" "$IMG:latest"
+      push_verified "$IMG:$CI_COMMIT_SHA"
+      push_verified "$IMG:latest"
   needs:
     - test-backend
     - dependency-audit-backend  # CI-AUDIT gate: no image from a failing audit
 
 build-frontend:
-  stage: build
-  image: docker:24.0
-  variables:
-    DOCKER_HOST: unix:///var/run/docker.sock
-    DOCKER_TLS_CERTDIR: ""
-  before_script:
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  extends: .docker-build
   script:
-    # Debug: verify that the new components are present in the checkout
-    - echo "=== Commit SHA ===" && echo "$CI_COMMIT_SHA"
-    - echo "=== Files in frontend/src/components/ ===" && ls -la frontend/src/components/
-    - echo "=== Expecting ServicesTab/FirewallTab/PackagesTab ==="
-    - test -f frontend/src/components/ServicesTab.tsx || (echo "ServicesTab.tsx MISSING!" && exit 1)
-    - test -f frontend/src/components/FirewallTab.tsx || (echo "FirewallTab.tsx MISSING!" && exit 1)
-    - test -f frontend/src/components/PackagesTab.tsx || (echo "PackagesTab.tsx MISSING!" && exit 1)
-    - docker build --no-cache --pull -f frontend/Dockerfile -t $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/frontend:latest ./frontend
-    - docker push $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA
-    - docker push $CI_REGISTRY_IMAGE/frontend:latest
-  rules:
-    # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
-      when: never
-    - if: '$CI_COMMIT_BRANCH == "master"'
-    - if: '$CI_COMMIT_TAG'
+    - |
+      set -euo pipefail
+      IMG="$CI_REGISTRY_IMAGE/frontend"
+      docker build --no-cache --pull -f frontend/Dockerfile --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" -t "$IMG:$CI_COMMIT_SHA" ./frontend
+      docker tag "$IMG:$CI_COMMIT_SHA" "$IMG:latest"
+      push_verified "$IMG:$CI_COMMIT_SHA"
+      push_verified "$IMG:latest"
   needs:
     - test-frontend
     - dependency-audit-frontend  # CI-AUDIT gate
@@ -273,23 +303,17 @@ build-frontend:
 # The agent is statically compiled in Go — we build the Docker image
 # but in prod it is installed via scripts/install-agent.sh on each machine
 build-agent:
-  stage: build
-  image: docker:24.0
-  variables:
-    DOCKER_HOST: unix:///var/run/docker.sock
-    DOCKER_TLS_CERTDIR: ""
-  before_script:
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  extends: .docker-build
   script:
-    - docker build --build-arg AGENT_VERSION="$AGENT_VERSION" -f agent/Dockerfile -t $CI_REGISTRY_IMAGE/agent:$CI_COMMIT_SHA -t $CI_REGISTRY_IMAGE/agent:latest ./agent
-    - docker push $CI_REGISTRY_IMAGE/agent:$CI_COMMIT_SHA
-    - docker push $CI_REGISTRY_IMAGE/agent:latest
-  rules:
-    # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
-      when: never
-    - if: '$CI_COMMIT_BRANCH == "master"'
-    - if: '$CI_COMMIT_TAG'
+    # set -u also makes a missing AGENT_VERSION (version job dotenv) fail the job
+    # instead of stamping an empty version.
+    - |
+      set -euo pipefail
+      IMG="$CI_REGISTRY_IMAGE/agent"
+      docker build --build-arg AGENT_VERSION="$AGENT_VERSION" -f agent/Dockerfile --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" -t "$IMG:$CI_COMMIT_SHA" ./agent
+      docker tag "$IMG:$CI_COMMIT_SHA" "$IMG:latest"
+      push_verified "$IMG:$CI_COMMIT_SHA"
+      push_verified "$IMG:latest"
   needs:
     - test-agent
     - version
@@ -337,47 +361,60 @@ release-build:
 # ===========================================
 # Deploy Production (Nexus server)
 # ===========================================
+# CI-HARDEN — deploy by commit SHA. The server runs $CI_REGISTRY_IMAGE/{backend,
+# frontend}:$CI_COMMIT_SHA, recorded in its .env (CI_REGISTRY_IMAGE + IMAGE_TAG,
+# read by docker-compose.yml — same mechanism as CentralDispatch) by
+# scripts/nexus-deploy.sh, which also gates on health and checks the image each
+# container runs. :latest is never deployed. Rollback = redeploy the previous
+# SHA: re-run deploy-prod of that commit's pipeline, or on the server
+# `sh nexus-deploy.sh <sha>` (DEPLOYING.md).
+# SSH: the server's host key is PINNED (File variable PROD_SSH_KNOWN_HOSTS,
+# StrictHostKeyChecking yes) — no ssh-keyscan, which trusted whatever answered.
 deploy-prod:
   stage: deploy
   image: alpine:latest
+  variables:
+    DEPLOY_PATH: /docker_server/nexus
   environment:
     name: production
-    url: http://${PROD_SERVER_HOST}:26031
+    # Public URL of the Nexus UI (CI/CD variable, e.g. https://nexus.example.com).
+    url: $PROD_PUBLIC_URL
   before_script:
     - apk add --no-cache openssh-client
-    - eval $(ssh-agent -s)
-    - test -n "$PROD_SSH_PRIVATE_KEY" || (echo "PROD_SSH_PRIVATE_KEY not defined" && exit 1)
-    - test -n "$PROD_SERVER_HOST" || (echo "PROD_SERVER_HOST not defined" && exit 1)
-    - test -n "$PROD_SERVER_USER" || (echo "PROD_SERVER_USER not defined" && exit 1)
-    - echo "$PROD_SSH_PRIVATE_KEY" > /tmp/ssh_key
-    - chmod 600 /tmp/ssh_key
-    - ssh-add /tmp/ssh_key || (ssh-keygen -p -m PEM -f /tmp/ssh_key -N "" && ssh-add /tmp/ssh_key)
-    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - ssh-keyscan -H $PROD_SERVER_HOST >> ~/.ssh/known_hosts
-  script:
-    - echo "Deploying Nexus to production..."
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "mkdir -p /docker_server/nexus"
-    - scp docker-compose.yml $PROD_SERVER_USER@$PROD_SERVER_HOST:/docker_server/nexus/docker-compose.yml
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "test -f /docker_server/nexus/.env || echo 'WARNING - .env file not found'"
-    # Pull images
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY"
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker pull $CI_REGISTRY_IMAGE/backend:latest"
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker pull $CI_REGISTRY_IMAGE/frontend:latest"
-    # Retag
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker tag $CI_REGISTRY_IMAGE/backend:latest nexus-backend:latest"
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker tag $CI_REGISTRY_IMAGE/frontend:latest nexus-frontend:latest"
-    # Deploy
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "docker network create nexus || true"
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/nexus && docker compose down || true"
-    - ssh $PROD_SERVER_USER@$PROD_SERVER_HOST "cd /docker_server/nexus && docker compose up -d"
-    # Migrations: applied by the backend ENTRYPOINT (strict `prisma migrate deploy`
-    # before the app starts — INSTALL-1). The former `docker exec … npx prisma
-    # migrate deploy || true` is gone: redundant, and it could never fail the job.
-    # Gate: fail the job unless the backend turns healthy (/health checks the DB)
-    # within ~3 min; dump its logs otherwise (e.g. a failed migration).
     - |
-      ssh $PROD_SERVER_USER@$PROD_SERVER_HOST 'for i in $(seq 1 36); do s=$(docker inspect -f "{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}" nexus-backend 2>/dev/null || echo missing); echo "nexus-backend: $s"; [ "$s" = healthy ] && exit 0; sleep 5; done; echo "nexus-backend did not become healthy" >&2; docker logs --tail 100 nexus-backend; exit 1'
-    - echo "Nexus production deployment complete!"
+      set -euo pipefail
+      for v in PROD_SSH_PRIVATE_KEY PROD_SERVER_HOST PROD_SERVER_USER PROD_SSH_KNOWN_HOSTS; do
+        eval "val=\${$v:-}"
+        [ -n "$val" ] || { echo "$v not defined (CI/CD variables)"; exit 1; }
+      done
+      [ -f "$PROD_SSH_KNOWN_HOSTS" ] || { echo "PROD_SSH_KNOWN_HOSTS must be a File-type CI/CD variable (its value is then a path)"; exit 1; }
+      [ -n "${PROD_PUBLIC_URL:-}" ] || echo "WARNING: PROD_PUBLIC_URL not defined — the environment has no URL"
+      eval "$(ssh-agent -s)"
+      ( umask 077; printf '%s\n' "$PROD_SSH_PRIVATE_KEY" > /tmp/ssh_key )
+      ssh-add /tmp/ssh_key || (ssh-keygen -p -m PEM -f /tmp/ssh_key -N "" && ssh-add /tmp/ssh_key)
+      rm -f /tmp/ssh_key
+      mkdir -p ~/.ssh && chmod 700 ~/.ssh
+      install -m 600 "$PROD_SSH_KNOWN_HOSTS" ~/.ssh/known_hosts
+      printf 'Host *\n  StrictHostKeyChecking yes\n  UserKnownHostsFile ~/.ssh/known_hosts\n  BatchMode yes\n' > ~/.ssh/config
+      chmod 600 ~/.ssh/config
+      ssh-keygen -F "$PROD_SERVER_HOST" > /dev/null || { echo "PROD_SSH_KNOWN_HOSTS holds no key for $PROD_SERVER_HOST"; exit 1; }
+  script:
+    - |
+      set -euo pipefail
+      TARGET="$PROD_SERVER_USER@$PROD_SERVER_HOST"
+      echo "Deploying Nexus $CI_COMMIT_SHA to production..."
+      ssh "$TARGET" "mkdir -p $DEPLOY_PATH"
+      scp docker-compose.yml "$TARGET:$DEPLOY_PATH/docker-compose.yml"
+      scp scripts/nexus-deploy.sh "$TARGET:$DEPLOY_PATH/nexus-deploy.sh"
+      # Registry password on ssh's STDIN: never in a remote command line (visible
+      # in `ps` on the server and in its auth/audit logs). It is the job token,
+      # valid for this job only; logged out at the end either way.
+      trap 'ssh "$TARGET" "docker logout $CI_REGISTRY" > /dev/null 2>&1 || true' EXIT
+      printf '%s\n' "$CI_REGISTRY_PASSWORD" | ssh "$TARGET" "docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY"
+      # Pull by SHA, record it in .env, down/up, health gate (migrations run in the
+      # backend entrypoint), check each container's image. Fails the job otherwise.
+      ssh "$TARGET" "cd $DEPLOY_PATH && sh nexus-deploy.sh $CI_COMMIT_SHA $CI_REGISTRY_IMAGE"
+      echo "Nexus production deployment complete: $CI_COMMIT_SHA"
   rules:
     # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
@@ -395,7 +432,7 @@ deploy-prod:
 #   sudo ./scripts/install-agent.sh --server-url ... --machine-id ... --enrollment-token ...
 #
 # The binary can be extracted from the Docker image:
-#   docker cp $(docker create $CI_REGISTRY_IMAGE/agent:latest):/usr/local/bin/nexus-agent ./nexus-agent
+#   docker cp $(docker create $CI_REGISTRY_IMAGE/agent:<commit sha>):/usr/local/bin/nexus-agent ./nexus-agent
 #
 # Or compiled locally:
 #   cd agent && CGO_ENABLED=0 go build -o nexus-agent ./cmd/nexus-agent

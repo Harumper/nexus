@@ -182,6 +182,8 @@ In-app documentation at `/docs` covers:
 - Security
 - API reference
 
+Maintainers: server deployment by commit SHA, pinned SSH host key and rollback — [DEPLOYING.md](DEPLOYING.md); signed agent releases — [RELEASING.md](RELEASING.md).
+
 ## Validation
 
 Manually validated on real VMs (Ubuntu 22.04/24.04, Debian 12).
