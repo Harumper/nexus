@@ -1,0 +1,53 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Nexus dependency updates (CI-AUDIT). Run by the scheduled `renovate` CI job on the self-hosted GitLab; every MR goes through the dependency-audit and govulncheck gates.",
+  "extends": ["config:recommended", ":dependencyDashboard", ":semanticCommits"],
+  "timezone": "Europe/Paris",
+  "schedule": ["before 9am on monday"],
+  "prConcurrentLimit": 5,
+  "minimumReleaseAge": "14 days",
+  "internalChecksFilter": "strict",
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": ["security"]
+  },
+  "gomod": {
+    "postUpdateOptions": ["gomodTidy"]
+  },
+  "packageRules": [
+    {
+      "description": "Same 14-day maturity rule as DEPS-1 for every datasource (npm, Go modules, Docker images, GitLab CI images).",
+      "matchPackageNames": ["*"],
+      "minimumReleaseAge": "14 days"
+    },
+    {
+      "description": "Group minor and patch updates into one MR (backend + frontend + agent) to cut noise.",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "groupName": "non-major dependencies"
+    },
+    {
+      "description": "Major updates: one MR each, created only after approval in the Dependency Dashboard (prisma 7, zod, nodemailer 10, i18next… need deliberate migration).",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true,
+      "labels": ["major"]
+    },
+    {
+      "description": "Prisma CLI and client must stay on the exact same version (the backend image build fails otherwise).",
+      "matchPackageNames": ["prisma", "@prisma/client"],
+      "groupName": "prisma",
+      "rangeStrategy": "pin"
+    },
+    {
+      "description": "zxcvbn-ts core + language packs move together.",
+      "matchPackageNames": ["@zxcvbn-ts/**"],
+      "groupName": "zxcvbn-ts",
+      "rangeStrategy": "pin"
+    },
+    {
+      "description": "Go toolchain: the golang image digest appears in agent/Dockerfile and in .gitlab-ci.yml (test-agent, govulncheck-agent, release-build) — update all of them in one MR, together with the go directive.",
+      "matchDatasources": ["docker", "golang-version"],
+      "matchPackageNames": ["golang", "go"],
+      "groupName": "go toolchain"
+    }
+  ]
+}

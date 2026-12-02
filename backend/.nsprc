@@ -1,0 +1,52 @@
+{
+  "1145093": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "deepmerge-ts GHSA-ggr8-5vv4-36mx (high, stack exhaustion on recursive object graphs). Ships in the image ONLY as part of the Prisma CLI closure, run once at boot by docker-entrypoint.sh (`prisma migrate deploy` on the repo's own schema/config). No network or user input reaches it. Fix = prisma 7 (major): planned lot. Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1115356": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "effect GHSA-38f7-945m-qr2g (high, AsyncLocalStorage context under concurrent RPC load). Ships in the image ONLY as part of the Prisma CLI closure, run once at boot by docker-entrypoint.sh (`prisma migrate deploy` on the repo's own schema/config). No network or user input reaches it. Fix = prisma 7 (major): planned lot. Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1248071": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "effect GHSA-7589-6fvf-x4pw (high, ReDoS in Schema.TemplateLiteral). Ships in the image ONLY as part of the Prisma CLI closure, run once at boot by docker-entrypoint.sh (`prisma migrate deploy` on the repo's own schema/config). No network or user input reaches it. Fix = prisma 7 (major): planned lot. Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1240114": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "nodemailer 9.1.1 GHSA-v53p-9fqp-m79j (high, quadratic backtracking in addressparser). Only reachable with recipient strings, which come solely from alert-rule EMAIL channels and SMTP settings writable by ADMIN only (requireAdmin): an attacker must already be admin (self-DoS). Nexus never parses inbound mail. Fix = nodemailer 10 (major): planned lot. Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1241277": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "nodemailer 9.1.1 GHSA-prgh-xp8r-p3m5 (high, O(n^2) addressparser on comment-joined addresses, 'reachable via mailparser'). Introduced by the 9.0.1→9.1.1 bump of DEPS-1. Same reachability as GHSA-v53p: recipients are admin-configured, no mailparser/inbound mail in Nexus. Fix = nodemailer 10 (major). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1138811": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "nanoid GHSA-28wg-ghj8-5hjv (high, loop with negative size), via vitest>vite>postcss. Dev/build-time only (vite/vitest toolchain): absent from the runtime images (verified: not in /app/node_modules of the backend image; the frontend image ships only static files). Inputs are the repo's own sources. Fix comes with the next toolchain bump (Renovate). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1139427": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "nanoid GHSA-2v37-7h3g-55p8 (high, loop with size 0), via vitest>vite>postcss. Dev/build-time only (vite/vitest toolchain): absent from the runtime images (verified: not in /app/node_modules of the backend image; the frontend image ships only static files). Inputs are the repo's own sources. Fix comes with the next toolchain bump (Renovate). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1139510": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "postcss GHSA-r28c-9q8g-f849 (high, sourceMappingURL path traversal), via vitest>vite. Dev/build-time only (vite/vitest toolchain): absent from the runtime images (verified: not in /app/node_modules of the backend image; the frontend image ships only static files). Inputs are the repo's own sources. Fix comes with the next toolchain bump (Renovate). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1241209": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "source-map-js GHSA-68fv-2mgg-jv7q (high, event-loop DoS on indexed source maps), via vitest>vite>postcss. Dev/build-time only (vite/vitest toolchain): absent from the runtime images (verified: not in /app/node_modules of the backend image; the frontend image ships only static files). Inputs are the repo's own sources. Fix comes with the next toolchain bump (Renovate). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1242660": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "vite 8.0.x GHSA-587h-7wmj-h5pm (high, launch-editor existsSync bypass on Windows, dev server only), via vitest. Dev/build-time only (vite/vitest toolchain): absent from the runtime images (verified: not in /app/node_modules of the backend image; the frontend image ships only static files). Inputs are the repo's own sources. Fix comes with the next toolchain bump (Renovate). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  }
+}

@@ -15,10 +15,19 @@ include:
 variables:
   NODE_VERSION: "22"
   GO_VERSION: "1.23"
+  # Kept on purpose: it only disables the implicit, NON-blocking audit that `npm ci`
+  # runs in every job (network call + noise nobody reads). It does NOT affect an
+  # explicit `npm audit`: the blocking dependency gate is the `dependency-audit` job.
   NPM_CONFIG_AUDIT: "false"
   NPM_CONFIG_FUND: "false"
   NPM_CONFIG_UPDATE_NOTIFIER: "false"
   SECRET_DETECTION_ENABLED: "true"
+  # Targeted Secret Detection exclusion (GitLab CE: custom rulesets are an Ultimate
+  # feature and would be ignored). Only this file, which holds the deliberately
+  # committed TEST key material of the cross-language crypto interop vectors (no
+  # comment possible in JSON). The other false positive (.env.example placeholder)
+  # is allowed inline on its own line with `gitleaks:allow`.
+  SECRET_DETECTION_EXCLUDED_PATHS: "agent/internal/security/testdata/interop-vectors.json"
 
 # ===========================================
 # Versioning (semver driven by git tags)
@@ -117,6 +126,95 @@ test-frontend:
     - if: '$CI_COMMIT_TAG'
 
 # ===========================================
+# Security gates — dependencies (CI-AUDIT)
+# ===========================================
+
+# npm dependencies, backend AND frontend: blocking from severity "high".
+# - `npm ci` = frozen install: fails if package.json and package-lock.json disagree
+#   (a desynchronized lockfile cannot slip through the gate).
+# - better-npm-audit honours <component>/.nsprc: every exception carries its
+#   justification and an expiry (90 days max); an expired exception blocks again,
+#   so it is re-examined instead of forgotten. Moderate/low findings are reported,
+#   not blocking.
+.dependency-audit:
+  stage: test
+  image: node:22-alpine
+  variables:
+    BETTER_NPM_AUDIT_VERSION: "4.2.1"
+  before_script:
+    - cd "$COMPONENT"
+    - npm ci --ignore-scripts
+  script:
+    - npx --yes "better-npm-audit@${BETTER_NPM_AUDIT_VERSION}" audit --level high
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_MERGE_REQUEST_ID'
+    - if: '$CI_COMMIT_TAG'
+
+# Two explicit jobs (not a parallel matrix) so the build jobs can `needs` them on
+# any GitLab version.
+dependency-audit-backend:
+  extends: .dependency-audit
+  variables:
+    COMPONENT: backend
+
+dependency-audit-frontend:
+  extends: .dependency-audit
+  variables:
+    COMPONENT: frontend
+
+# Go agent: govulncheck, blocking on any vulnerability the agent's code can reach.
+# The image is the SAME as agent/Dockerfile and release-build: the Go standard
+# library is judged at the version that builds the shipped binary (keep the digest
+# in sync — Renovate groups them).
+govulncheck-agent:
+  stage: test
+  image: golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab
+  variables:
+    GOVULNCHECK_VERSION: "v1.10.0"
+    GOTOOLCHAIN: "local"
+  before_script:
+    - cd agent
+    - go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
+  script:
+    - go version
+    - '"$(go env GOPATH)/bin/govulncheck" ./...'
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_MERGE_REQUEST_ID'
+    - if: '$CI_COMMIT_TAG'
+
+# ===========================================
+# Renovate — automated dependency-update MRs (self-hosted GitLab)
+# ===========================================
+# Runs ONLY in a scheduled pipeline on master that sets RENOVATE_RUN=true
+# (CI/CD > Schedules). The build, deploy and notify jobs carry a
+# `schedule -> never` rule, so the weekly pipeline runs Renovate (plus the cheap
+# version/test jobs) and never rebuilds, pushes or announces a deployment.
+# Requires a masked + protected CI/CD variable RENOVATE_TOKEN. Config: renovate.json
+# (npm backend+frontend, gomod, Dockerfiles and this file's images are detected).
+renovate:
+  stage: test
+  image: renovate/renovate:44.252.7@sha256:da2082c34a7e8aee0fbf50122d71a052ba32ea5f51aeded502b742ad7bc9d5a2
+  variables:
+    RENOVATE_PLATFORM: "gitlab"
+    RENOVATE_ENDPOINT: "${CI_API_V4_URL}"
+    RENOVATE_AUTODISCOVER: "false"
+    RENOVATE_REPOSITORIES: "${CI_PROJECT_PATH}"
+    LOG_LEVEL: "info"
+  script:
+    - test -n "$RENOVATE_TOKEN" || { echo "RENOVATE_TOKEN is not set (masked + protected CI/CD variable)"; exit 1; }
+    - renovate
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $RENOVATE_RUN == "true"'
+
+# ===========================================
 # Build Docker Images
 # ===========================================
 build-backend:
@@ -134,10 +232,14 @@ build-backend:
     - docker push $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA
     - docker push $CI_REGISTRY_IMAGE/backend:latest
   rules:
+    # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_TAG'
   needs:
     - test-backend
+    - dependency-audit-backend  # CI-AUDIT gate: no image from a failing audit
 
 build-frontend:
   stage: build
@@ -159,10 +261,14 @@ build-frontend:
     - docker push $CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA
     - docker push $CI_REGISTRY_IMAGE/frontend:latest
   rules:
+    # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_TAG'
   needs:
     - test-frontend
+    - dependency-audit-frontend  # CI-AUDIT gate
 
 # The agent is statically compiled in Go — we build the Docker image
 # but in prod it is installed via scripts/install-agent.sh on each machine
@@ -179,11 +285,15 @@ build-agent:
     - docker push $CI_REGISTRY_IMAGE/agent:$CI_COMMIT_SHA
     - docker push $CI_REGISTRY_IMAGE/agent:latest
   rules:
+    # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_TAG'
   needs:
     - test-agent
     - version
+    - govulncheck-agent  # CI-AUDIT gate
 
 # ===========================================
 # Release agent — build + sha256 + VERSION (signing & publishing = local script)
@@ -202,6 +312,7 @@ release-build:
   needs:
     - version
     - test-agent
+    - govulncheck-agent  # CI-AUDIT gate: no release binary with a reachable vuln
   script:
     # Reproducible build: -trimpath drops runner-absolute paths; the Go image is
     # pinned by digest above. Together they let anyone rebuild the exact same
@@ -218,6 +329,9 @@ release-build:
       - VERSION
     expire_in: 30 days
   rules:
+    # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_TAG'
 
 # ===========================================
@@ -265,6 +379,9 @@ deploy-prod:
       ssh $PROD_SERVER_USER@$PROD_SERVER_HOST 'for i in $(seq 1 36); do s=$(docker inspect -f "{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}" nexus-backend 2>/dev/null || echo missing); echo "nexus-backend: $s"; [ "$s" = healthy ] && exit 0; sleep 5; done; echo "nexus-backend did not become healthy" >&2; docker logs --tail 100 nexus-backend; exit 1'
     - echo "Nexus production deployment complete!"
   rules:
+    # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_TAG'
   needs:
@@ -295,6 +412,9 @@ notify-success:
   script:
     - test -n "$SLACK_WEBHOOK_URL" && curl -X POST -H "Content-type:application/json" --data "{\"text\":\"Nexus deployed successfully on $CI_COMMIT_BRANCH\"}" $SLACK_WEBHOOK_URL || echo "Notifications not configured"
   rules:
+    # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "master"'
   when: on_success
 
@@ -306,6 +426,9 @@ notify-failure:
   script:
     - test -n "$SLACK_WEBHOOK_URL" && curl -X POST -H "Content-type:application/json" --data "{\"text\":\"Pipeline failed for Nexus on $CI_COMMIT_BRANCH\"}" $SLACK_WEBHOOK_URL || echo "Notifications not configured"
   rules:
+    # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "master"'
   when: on_failure
 
@@ -330,5 +453,8 @@ notify-agent-drift:
       echo "$MSG"
       test -n "$SLACK_WEBHOOK_URL" && curl -sf -X POST -H "Content-type:application/json" --data "{\"text\":\"${MSG}\"}" "$SLACK_WEBHOOK_URL" || echo "Notifications not configured"
   rules:
+    # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
     - if: '$CI_COMMIT_BRANCH == "master"'
   when: on_success

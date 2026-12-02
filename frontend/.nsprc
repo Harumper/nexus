@@ -1,0 +1,42 @@
+{
+  "1153171": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "browserslist GHSA-c83g-rgw3-j3cx (high, unbounded cache growth), build-time (vite/babel targets). Dev/build-time only (vite/vitest toolchain): absent from the runtime images (verified: not in /app/node_modules of the backend image; the frontend image ships only static files). Inputs are the repo's own sources. Fix comes with the next toolchain bump (Renovate). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1153172": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "browserslist GHSA-73wf-gq98-2v4g (high, crash/prototype write via untrusted browserslist-stats.json), build-time; no stats file in the repo. Dev/build-time only (vite/vitest toolchain): absent from the runtime images (verified: not in /app/node_modules of the backend image; the frontend image ships only static files). Inputs are the repo's own sources. Fix comes with the next toolchain bump (Renovate). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1138811": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "nanoid GHSA-28wg-ghj8-5hjv (high), via vite>postcss. Dev/build-time only (vite/vitest toolchain): absent from the runtime images (verified: not in /app/node_modules of the backend image; the frontend image ships only static files). Inputs are the repo's own sources. Fix comes with the next toolchain bump (Renovate). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1139427": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "nanoid GHSA-2v37-7h3g-55p8 (high), via vite>postcss. Dev/build-time only (vite/vitest toolchain): absent from the runtime images (verified: not in /app/node_modules of the backend image; the frontend image ships only static files). Inputs are the repo's own sources. Fix comes with the next toolchain bump (Renovate). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1153189": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "nanoid GHSA-xwg4-73v4-xw9w (high, integer overflow), via vite>postcss. Dev/build-time only (vite/vitest toolchain): absent from the runtime images (verified: not in /app/node_modules of the backend image; the frontend image ships only static files). Inputs are the repo's own sources. Fix comes with the next toolchain bump (Renovate). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1139510": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "postcss GHSA-r28c-9q8g-f849 (high, sourceMappingURL path traversal). Dev/build-time only (vite/vitest toolchain): absent from the runtime images (verified: not in /app/node_modules of the backend image; the frontend image ships only static files). Inputs are the repo's own sources. Fix comes with the next toolchain bump (Renovate). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1241209": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "source-map-js GHSA-68fv-2mgg-jv7q (high, event-loop DoS). Dev/build-time only (vite/vitest toolchain): absent from the runtime images (verified: not in /app/node_modules of the backend image; the frontend image ships only static files). Inputs are the repo's own sources. Fix comes with the next toolchain bump (Renovate). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  },
+  "1242658": {
+    "active": true,
+    "expiry": "2027-03-01",
+    "notes": "vite 6.x GHSA-587h-7wmj-h5pm (high, launch-editor on Windows, dev server only). Dev/build-time only (vite/vitest toolchain): absent from the runtime images (verified: not in /app/node_modules of the backend image; the frontend image ships only static files). Inputs are the repo's own sources. Fix comes with the next toolchain bump (Renovate). Re-examine by 2027-03-01 (90-day max exception, CI-AUDIT 2026-12-02)."
+  }
+}
