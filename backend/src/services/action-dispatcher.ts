@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { prisma } from "./database.js";
 import { checkCriticalProtection } from "./machine-protection.js";
-import { checkPrivilegedAction, checkRoleForAction, checkRemoteScriptAction, redactAuditParams } from "./privileged-actions.js";
+import { checkPrivilegedAction, checkRoleForAction, checkRemoteScriptAction } from "./privileged-actions.js";
 import { PROTOCOL_VERSION } from "../websocket/protocol.js";
 import {
   signPayload,
@@ -14,6 +14,7 @@ import {
 import { getAgentSession } from "../websocket/sessions.js";
 import type { DispatchActionBody } from "../types/index.js";
 import { actionsDispatched } from "./prometheus.js";
+import { auditActionParams } from "./audit-redact.js";
 
 // Tracks request_id of INTERNAL dispatches (alert-engine probes: no userId).
 // Used to NOT audit these automatic actions (otherwise ~2 lines of
@@ -154,7 +155,9 @@ export async function dispatchAction(
           // Scrub infrastructure secrets (e.g. the Loki destination of
           // logs.configure_shipping) so a Nexus-DB compromise can't map the
           // fleet's log destinations. Keeps the event; drops the "to where".
-          params: redactAuditParams(action.action_id, action.params),
+          // Then generic secret masking + per-action summaries (script / file
+          // content → sha256 + size, SSH key → fingerprint): audit-redact.ts.
+          params: auditActionParams(action.action_id, action.params),
         } as any,
       },
     });

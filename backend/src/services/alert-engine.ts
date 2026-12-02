@@ -3,6 +3,7 @@ import { broadcastToDashboard } from "../websocket/dashboard.js";
 import { dispatchActionSync } from "./action-sync.js";
 import { dispatchNotifications } from "./notifications.js";
 import type { AlertConditionType, AlertSeverity, AlertRule } from "@prisma/client";
+import { redactSensitive } from "./audit-redact.js";
 
 // In-memory cache of enabled rules: evaluateMetrics runs on EVERY metrics
 // report (every ~60s/machine) and used to do a findMany each time.
@@ -492,11 +493,11 @@ async function fireAlert(
       resource: "alert",
       resourceId: alertState.id,
       machineId,
-      details: {
+      details: redactSensitive({
         ruleName: alertState.rule.name,
         severity,
         ...details,
-      } as any,
+      }) as any,
     },
   });
 
@@ -575,7 +576,7 @@ async function resolveAlert(
       resource: "alert",
       resourceId: firing.id,
       machineId,
-      details: { ruleId, autoResolved: true } as any,
+      details: redactSensitive({ ruleId, autoResolved: true }) as any,
     },
   });
 }

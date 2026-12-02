@@ -24,6 +24,7 @@ import { decryptWithSharedKey } from "../services/security.js";
 import { processSessionHello } from "../services/session-handshake.js";
 import { recordSecurityScan } from "../services/security-scan.js";
 import { updateMachineMetrics, actionsFailed } from "../services/prometheus.js";
+import { redactSensitive } from "../services/audit-redact.js";
 import type {
   WSMessage,
   EnrollmentRequest,
@@ -384,12 +385,12 @@ async function handleActionResponse(
       resource: "machine",
       resourceId: machineId,
       machineId,
-      details: {
+      details: redactSensitive({
         request_id: payload.request_id,
         action_id: payload.action_id,
         success: payload.success,
         error: payload.error,
-      },
+      }),
     },
   });
 }

@@ -14,6 +14,7 @@ import { PROTOCOL_VERSION } from "../websocket/protocol.js";
 import { openEnrollmentSeal } from "./enrollment-seal.js";
 import type { EnrollmentRequest, WSMessage } from "../types/index.js";
 import { LRUCache } from "lru-cache";
+import { redactSensitive } from "./audit-redact.js";
 
 const ENROLLMENT_EXPIRY_HOURS = parseInt(
   process.env.ENROLLMENT_TOKEN_EXPIRY_HOURS || "24",
@@ -195,10 +196,10 @@ export async function processEnrollment(
       resourceId: machineId,
       machineId,
       ipAddress: agentIp,
-      details: {
+      details: redactSensitive({
         hostname: request.system_info.hostname,
         os: request.system_info.os,
-      },
+      }),
     },
   });
 

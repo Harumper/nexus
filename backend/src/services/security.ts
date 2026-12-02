@@ -7,6 +7,7 @@ import {
 } from "./crypto.js";
 import type { WSMessage } from "../types/index.js";
 import { LRUCache } from "lru-cache";
+import { redactSensitive } from "./audit-redact.js";
 
 // LRU nonce cache aligned with the timestamp window (5 min) to block replays.
 // The TTL MUST match isTimestampValid (5 min). If shorter, an attacker can replay
@@ -103,7 +104,7 @@ export async function revokeMachine(
       resourceId: machineId,
       machineId,
       userId,
-      details: { reason },
+      details: redactSensitive({ reason }),
     },
   });
 }

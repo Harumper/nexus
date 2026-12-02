@@ -10,6 +10,21 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Security — secrets masked in the audit log (AUDIT-REDACT)
+- The one-time download token (and the release signature) of `agent.upgrade`
+  was stored in clear in the audit log. Every audit write now masks, recursively,
+  the value of any key named like token / password / secret / key / signature
+  (and variants such as authorization, cookie, credentials, `_sig`) as
+  `[redacted]`; booleans and null are kept. This covers `logAudit()` and every
+  direct audit write; a test fails if a new one bypasses it.
+- Bulky payloads that may themselves hold secrets are summarised instead:
+  `script.execute` script → `{ sha256, bytes }`, `fs.upload` file content →
+  `{ sha256, bytes, path }` (of the decoded file), `sshkey.add` public key →
+  its fingerprint (`SHA256:…`, as `ssh-keygen -lf`; the same value
+  `sshkey.list` returns and `sshkey.remove` takes).
+- Existing entries are not rewritten. A read-only query to count the ones that
+  still hold a value in clear is in the AUDIT-REDACT commit message.
+
 ### Security — agent built with Go 1.26.11 (GO-1)
 - The agent was built with Go 1.23.12 (end of life): `govulncheck` found 35
   standard-library vulnerabilities reachable from the agent's code (net/url,

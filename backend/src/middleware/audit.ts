@@ -1,5 +1,6 @@
 import { prisma } from "../services/database.js";
 import type { AuditAction } from "@prisma/client";
+import { redactSensitive } from "../services/audit-redact.js";
 
 export async function logAudit(params: {
   action: AuditAction;
@@ -19,7 +20,8 @@ export async function logAudit(params: {
         resourceId: params.resourceId,
         ipAddress: params.ipAddress,
         userAgent: params.userAgent,
-        details: params.details as any,
+        // AUDIT-REDACT: secrets (token/password/secret/key/signature…) masked, recursively.
+        details: redactSensitive(params.details) as any,
         ...(params.userId ? { user: { connect: { id: params.userId } } } : {}),
         ...(params.machineId ? { machine: { connect: { id: params.machineId } } } : {}),
       },

@@ -1,5 +1,6 @@
 import { prisma } from "./database.js";
 import { broadcastToDashboard } from "../websocket/dashboard.js";
+import { redactSensitive } from "./audit-redact.js";
 
 async function getSetting(key: string, defaultValue: number): Promise<number> {
   const setting = await prisma.setting.findUnique({ where: { key } });
@@ -42,7 +43,7 @@ export async function checkMachineLifecycle(): Promise<void> {
         resource: "machine",
         resourceId: m.id,
         machineId: m.id,
-        details: { transition: "OFFLINE → STALE", reason: `Offline for ${staleAfterDays}+ days` },
+        details: redactSensitive({ transition: "OFFLINE → STALE", reason: `Offline for ${staleAfterDays}+ days` }),
       })),
     });
     for (const machine of toStale) {
@@ -72,7 +73,7 @@ export async function checkMachineLifecycle(): Promise<void> {
         resource: "machine",
         resourceId: m.id,
         machineId: m.id,
-        details: { transition: "STALE → ARCHIVED", reason: `Stale for ${archiveAfterDays}+ days` },
+        details: redactSensitive({ transition: "STALE → ARCHIVED", reason: `Stale for ${archiveAfterDays}+ days` }),
       })),
     });
     for (const machine of toArchive) {
@@ -95,7 +96,7 @@ export async function checkMachineLifecycle(): Promise<void> {
         action: "MACHINE_DELETE" as const,
         resource: "machine",
         resourceId: m.id,
-        details: { transition: "ARCHIVED → DELETED", reason: `Archived for ${deleteAfterDays}+ days` },
+        details: redactSensitive({ transition: "ARCHIVED → DELETED", reason: `Archived for ${deleteAfterDays}+ days` }),
       })),
     });
     const deleteIds = toDelete.map(m => m.id);
