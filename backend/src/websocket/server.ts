@@ -7,6 +7,7 @@ import { addDashboardClient } from "./dashboard.js";
 import { prisma } from "../services/database.js";
 import { extractAuthToken } from "../services/auth-token.js";
 import { getProxyTrust, resolveClientIp } from "../services/client-ip.js";
+import { allowedOrigins, isAllowedOrigin } from "../services/origin-check.js";
 import {
   isKeycloakEnabled,
   isLocalAuthEnabled,
@@ -102,10 +103,8 @@ let connTotal = 0;
 // victim's browser would carry the real Origin, so an exact allowlist defeats
 // CSWSH as defense-in-depth beyond the SameSite=Strict cookie. Agents (/ws/agent)
 // are non-browser clients (no Origin) and are intentionally not subject to this.
-const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:26032")
-  .split(",")
-  .map((o) => o.trim())
-  .filter(Boolean);
+// Same list and exact-match rule as the HTTP mutation check (services/origin-check.ts).
+const dashboardOrigins = allowedOrigins();
 
 // Soft cap: returns false when the IP (or the whole server) is at its live-socket
 // limit. Checked before handleUpgrade; the slot is only acquired once the socket
@@ -221,7 +220,7 @@ export function setupWebSocketServer(app: FastifyInstance): void {
       // before accepting the dashboard socket. Exact equality only (no
       // endsWith/includes/wildcard substring matching).
       const origin = request.headers["origin"];
-      if (typeof origin !== "string" || !allowedOrigins.some((o) => o === origin)) {
+      if (!isAllowedOrigin(origin, dashboardOrigins)) {
         console.warn(`[WS] Dashboard upgrade rejected: forbidden origin ${origin}`);
         rejectUpgrade(socket, 403, "Forbidden origin");
         return;

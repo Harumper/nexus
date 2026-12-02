@@ -38,6 +38,7 @@ import { initSudoersVersion } from "./services/sudoers-version.js";
 import { requireStrongSecret, requireStrongSecretIfSet } from "./services/boot-secrets.js";
 import { requireValidSecureCookies } from "./services/auth-token.js";
 import { initProxyTrust } from "./services/client-ip.js";
+import { allowedOrigins, registerOriginCheck } from "./services/origin-check.js";
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -163,10 +164,18 @@ async function main() {
     },
   });
 
+  // FRONTEND_URL may list several origins (comma-separated): pass the parsed
+  // list so @fastify/cors reflects the matching one (a raw "a,b" string would be
+  // sent verbatim and rejected by browsers).
   await app.register(cors, {
-    origin: process.env.FRONTEND_URL || "http://localhost:26032",
+    origin: allowedOrigins(),
     credentials: true,
   });
+
+  // INSTALL-2b-3 — CSRF defense in depth: POST/PUT/PATCH/DELETE on /api/* with a
+  // foreign Origin → 403 before any auth/handler (absent Origin = non-browser
+  // client, allowed). Registered before every route.
+  registerOriginCheck(app);
 
   // HTTP compression (gzip/br) — ~10x gain on large JSON payloads (machines
   // list, metrics, audit logs). 1KB threshold to avoid the overhead on small

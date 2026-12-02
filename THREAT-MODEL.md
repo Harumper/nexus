@@ -335,6 +335,12 @@ The agent's power is root (claim A), but its *surface* is narrow and verified.
 
 - **Anti-CSWSH on the dashboard WebSocket.** The Origin is validated in exact-match against
   `FRONTEND_URL`; unknown origin ⇒ rejection (fail-closed).
+- **Origin check on state-changing HTTP routes (CSRF defense in depth).** `POST/PUT/PATCH/DELETE`
+  on `/api/*` carrying an `Origin` not in `FRONTEND_URL` (including `null`) ⇒ 403 before
+  authentication; same list and exact matcher as the WebSocket
+  (`backend/src/services/origin-check.ts`). On top of `SameSite=Strict`, CORS restricted to
+  `FRONTEND_URL` and JSON-only bodies. *Accepted residual:* a request **without** `Origin` is
+  allowed (non-browser clients); browsers always send it on these methods.
 
 > **For the auditor.** `backend/src/websocket/server.ts:230-235`. *Honest nuance: the
 > **agent** WebSocket (`/ws/agent`) has, for its part, **no** Origin check — this is
@@ -525,8 +531,10 @@ checklist (absent/local default ⇒ must produce a visible failure or warning):
 - [ ] `DATABASE_URL` — fatal failure if absent.
 - [ ] `AGENT_BACKEND_URL` — `https://<domain>`; over `http://`, the agent refuses (noisy).
 - [ ] `FRONTEND_URL` — exact `https://<domain>` (no trailing `/`, no `:443`); warning at
-      boot if local. Governs CORS + the CSWSH Origin allow-list (§5.3): a bad setting
-      makes it reject the real domain in a loop.
+      boot if local. Governs CORS, the CSWSH Origin allow-list (§5.3) and the Origin check
+      on HTTP mutations: a bad setting makes it reject the real domain in a loop (WS) and
+      refuse every change with 403 `Forbidden origin` (HTTP). Comma-separated for several
+      UI origins.
 - [ ] `TRAEFIK_IPS` (frontend nginx) — the addresses of **every** reverse proxy in the
       chain in front of nginx (comma or space separated), e.g. two hops
       `TRAEFIK_IPS="10.0.60.10 172.28.0.0/16"`. A missing hop (or an empty value behind a

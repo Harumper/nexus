@@ -54,6 +54,18 @@ the "Supply chain & agent integrity" section of the README.
   machine, resolved when the agent reconnects). A builtin rule (CRITICAL, no
   notification channel) is created once at startup; edit or delete it freely.
 
+### Changed — CSRF defense in depth (INSTALL-2b-3)
+- State-changing requests (`POST`/`PUT`/`PATCH`/`DELETE` on `/api/*`) carrying
+  an `Origin` header that is not exactly one of `FRONTEND_URL` (including
+  `null`) are refused with **403 `Forbidden origin`**, before authentication —
+  login and logout included. Requests without `Origin` (curl, scripts, the
+  agent installer) are unaffected. The dashboard WebSocket uses the same list.
+- `FRONTEND_URL` with several comma-separated origins now works for CORS too
+  (the raw string used to be sent as-is).
+- **Upgrade note:** open the UI only through an origin listed in
+  `FRONTEND_URL` (the one the dashboard WebSocket already requires); another
+  URL (e.g. `https://<ip>:26033`) gets 403 on every change — add it to the list.
+
 ### Fixed
 - **Local authentication (`AUTH_MODE=local` / `both`) works again** (INSTALL-2a).
   Since the switch to the httpOnly cookie, the backend only read an
