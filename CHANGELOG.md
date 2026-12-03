@@ -50,6 +50,11 @@ the "Supply chain & agent integrity" section of the README.
   `release-build` → its artifact by job id), refuses at once if the job failed,
   and ignores a pipeline built for another commit. Needs `jq` on the signing
   machine (checked at start).
+- **`nexus-release.sh` reported "CHANGELOG.md … has no '## [X.Y.Z]' section"
+  while the section was there** (v0.2.0, a ~25 KB CHANGELOG): the check piped
+  the file into `grep -q`, which exits at the first match; the writer then got
+  SIGPIPE and, under `pipefail`, the check failed most of the time. The
+  CHANGELOG and tag-list checks now run `grep` on a here-string (no pipe).
 
 ## [0.2.0] - 2026-12-03
 

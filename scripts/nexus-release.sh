@@ -262,7 +262,11 @@ if [ "$MODE" = "create" ]; then
   pkg_f="$(fetch_file frontend/package.json "$REF" | pkg_version)"
   case "$pkg_b" in [0-9]*.[0-9]*.[0-9]*) : ;; *) die "backend/package.json at $REF: version '$pkg_b' is not X.Y.Z." ;; esac
   [ "$pkg_f" = "$pkg_b" ] || die "versions differ at $REF: backend $pkg_b, frontend $pkg_f — bump both package.json."
-  fetch_file CHANGELOG.md "$REF" | grep -Eq "^## \[$(printf '%s' "$pkg_b" | sed 's/\./\\./g')\]" \
+  # Here-string, never `… | grep -q` on a multi-KB input: grep -q exits at the first
+  # match, the writer then gets SIGPIPE and, under pipefail, a section that IS there
+  # is reported missing (seen on v0.2.0, CHANGELOG ~25 KB).
+  changelog="$(fetch_file CHANGELOG.md "$REF")"
+  grep -Eq "^## \[$(printf '%s' "$pkg_b" | sed 's/\./\\./g')\]" <<<"$changelog" \
     || die "CHANGELOG.md at $REF has no '## [$pkg_b]' section — add it before releasing."
   proposed="v$pkg_b"
   printf '\n%s──────── NEW RELEASE ────────%s\n' "$c_bld" "$c_rst"
@@ -277,7 +281,7 @@ if [ "$MODE" = "create" ]; then
   VER="$proposed"
   case "$VER" in v[0-9]*.[0-9]*.[0-9]*) : ;; *) die "invalid format '$VER' — expected vX.Y.Z." ;; esac
   # already existing → we do NOT create, we switch to approve
-  printf '%s\n' "$tags" | grep -qx "$VER" && die "tag $VER already exists — to (re)sign it: $0 approve $VER"
+  grep -qx "$VER" <<<"$tags" && die "tag $VER already exists — to (re)sign it: $0 approve $VER"
   # anti-downgrade: VER must be strictly the most recent (checked BEFORE creation)
   if [ -n "$last" ]; then
     max="$(printf '%s\n%s\n' "$tags" "$VER" | sort -V | tail -1)"
@@ -295,7 +299,7 @@ fi
 if [ "$MODE" = "approve" ]; then
   case "$VER" in v[0-9]*.[0-9]*.[0-9]*) : ;; *) die "invalid format '$VER' — expected vX.Y.Z." ;; esac
   tags="$(fetch_tags)"
-  printf '%s\n' "$tags" | grep -qx "$VER" || die "tag $VER does not exist — run \"$0\" (no argument) to create it."
+  grep -qx "$VER" <<<"$tags" || die "tag $VER does not exist — run \"$0\" (no argument) to create it."
   max="$(printf '%s\n' "$tags" | sort -V | tail -1)"
   [ "$max" = "$VER" ] || die "anti-downgrade: a more recent tag exists ($max) — approving $VER would publish an older version."
 fi

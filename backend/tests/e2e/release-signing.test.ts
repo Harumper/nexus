@@ -341,6 +341,31 @@ describe("nexus-release.sh — signing both architectures", () => {
     }
   });
 
+  it("CHANGELOG / tag checks never pipe into grep -q (SIGPIPE under pipefail = section reported missing)", async () => {
+    const s = read("scripts/nexus-release.sh");
+    // grep -q exits at the first match; the writer then dies of SIGPIPE and pipefail
+    // turns a present '## [X.Y.Z]' into "has no section" (v0.2.0, ~25 KB CHANGELOG).
+    expect(s).not.toMatch(/fetch_file [^\n]*\|\s*grep -[A-Za-z]*q/);
+    expect(s).not.toMatch(/printf '%s\\n' "\$tags" \| grep -q/);
+    const start = s.indexOf('changelog="$(fetch_file CHANGELOG.md "$REF")"');
+    const end = s.indexOf("\n", s.indexOf("|| die \"CHANGELOG.md at $REF has no", start));
+    expect(start).toBeGreaterThan(0);
+    const check = s.slice(start, end);
+    // the real CHANGELOG (several pipe write chunks); the sleep stands for the API
+    // latency, so grep is already reading when the body arrives — the old
+    // `fetch_file … | grep -Eq` then failed ~9 times out of 10.
+    const big = join(ROOT, "CHANGELOG.md");
+    const r = await run("bash", ["-c", `set -Eeuo pipefail; die() { echo "DIE $*"; exit 1; }
+      fetch_file() { local b; b="$(cat "${big}")"; sleep 0.05; printf '%s' "$b"; }; REF=master
+      v=$(sed -n 's/^## \\[\\([0-9][0-9.]*\\)\\].*/\\1/p' "${big}" | head -n 1)
+      for i in $(seq 40); do pkg_b="$v"; ${check}; done; echo PRESENT-OK
+      ( pkg_b=9.9.9; ${check}; echo NOT-REACHED ) || echo REFUSED`], { env: { PATH: process.env.PATH } });
+    expect(r.stdout).toContain("PRESENT-OK");
+    expect(r.stdout).toContain("DIE CHANGELOG.md at master has no '## [9.9.9]' section");
+    expect(r.stdout).toContain("REFUSED");
+    expect(r.stdout).not.toContain("NOT-REACHED");
+  });
+
   it("after signing, starts assemble-backend of the tag pipeline — best effort, never fatal (real function, fake GitLab)", async () => {
     const s = read("scripts/nexus-release.sh");
     const fn = s.slice(s.indexOf("start_assemble() {"), s.indexOf("\n}\n", s.indexOf("start_assemble() {")) + 3);
