@@ -8,11 +8,14 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 
 // RELEASE-R4 — public release and production on the embedded signed agent:
-//   assemble-backend: backend-signed:<sha> = FROM tested backend:<sha> + the
+//   assemble-backend: backend-signed:<key> = FROM tested backend:<key> + the
 //     agent verified (SHA256SUMS + minisign, project key) in /app/agent/<arch>/;
-//   publish-release: ghcr.io X.Y.Z immutable, X.Y/latest only when highest,
-//     never for an -rc; GitHub Release (draft → assets → published);
-//   deploy-prod runs backend-signed:<sha>; no /release, no rsync any more.
+//   deploy-prod runs backend-signed:<key>; no /release, no rsync any more.
+// PUBLISH-BUTTONS — one way to publish each thing:
+//   publish-github (master): this commit + its tags, fast-forward only, never forced;
+//   publish-ghcr (master): the TAG pipeline's images of this commit's release,
+//     X.Y.Z never rewritten, X.Y/latest only when highest;
+//   github-release (tag): draft → assets → published, after the two above.
 // The shell functions are the real ones (scripts/ci-release-lib.sh), run with sh.
 
 const ROOT = join(__dirname, "../../..");
@@ -109,6 +112,20 @@ beforeAll(async () => {
       if (req.headers["job-token"] !== "job") return send(401, {});
       const b = pkgs.get(m[1]);
       return b ? send(200, b) : send(404, { message: "404 Not Found" });
+    }
+    // A registry with the standard Bearer challenge (like ghcr.io)
+    if (p === "/token") {
+      const ok = req.headers.authorization === `Basic ${Buffer.from("harumper:ghcrtok").toString("base64")}`
+        && url.searchParams.get("scope") === "repository:h/nexus-backend:pull" && url.searchParams.get("service") === "reg";
+      return ok ? send(200, { token: "regtok" }) : send(401, {});
+    }
+    const tl = /^\/v2\/(.+)\/tags\/list$/.exec(p);
+    if (tl) {
+      if (req.headers.authorization !== "Bearer regtok") {
+        res.setHeader("www-authenticate", `Bearer realm="${base}/token",service="reg",scope="repository:${tl[1]}:pull"`);
+        return send(401, { errors: [{ code: "UNAUTHORIZED" }] });
+      }
+      return tl[1] === "h/nexus-backend" ? send(200, { name: tl[1], tags: ["0.1.0", "latest"] }) : send(404, { errors: [{ code: "NAME_UNKNOWN" }] });
     }
     // GitHub
     gh.seenAuth.push(String(req.headers.authorization));
@@ -316,14 +333,131 @@ describe("github_release — draft, assets, publish; safe re-run (real curl + jq
     expect(lib).not.toMatch(/\?access_token=|token=\$/);
     expect(lib).not.toMatch(/docker login[^\n]*-p\b/);
     expect(lib).toContain(`printf 'header = "Authorization: Bearer %s"\\n' "$GITHUB_RELEASE_TOKEN"`);
-    expect(lib).toContain(`printf '%s\\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin`);
+    expect(lib).toContain(`printf '%s\\n' "$GHCR_TOKEN" | docker login "$GHCR_REGISTRY" -u "$GHCR_USER" --password-stdin`);
+    expect(lib).toContain(`printf 'user = "%s:%s"\\n' "$GHCR_USER" "$GHCR_TOKEN"`); // curl -K -: stdin, not argv
+  });
+});
+
+describe("ghcr_tags — standard registry Bearer challenge (ghcr.io)", () => {
+  const env = { GHCR_USER: "harumper", GHCR_TOKEN: "ghcrtok", GHCR_REGISTRY: "reg" };
+  it("401 challenge → token from the realm → tags", async () => {
+    const r = await sh(`ghcr_tags h/nexus-backend`, { ...env, GHCR_API_URL: base });
+    expect(r.rc, r.out).toBe(0);
+    expect(r.out.trim().split("\n")).toEqual(["0.1.0", "latest"]);
+  });
+  it("unknown package → no tags (first publication); bad credentials → refused", async () => {
+    // the realm only grants h/nexus-backend: another repo gets no token → refused, never "absent"
+    const bad = await sh(`ghcr_tags h/nexus-backend`, { ...env, GHCR_TOKEN: "wrong", GHCR_API_URL: base });
+    expect(bad.rc).not.toBe(0);
+    expect(bad.out).toContain("REFUSED: no reg token for h/nexus-backend");
+    expect(bad.out).not.toContain("wrong");
+  });
+});
+
+// ---- a disposable git repository with releases, for the master buttons ----
+const GIT_ID = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
+const git = async (cwd: string, ...args: string[]) =>
+  (await run("git", args, { cwd, env: { ...process.env, ...GIT_ID, GIT_CONFIG_NOSYSTEM: "1", HOME: cwd } })).stdout.trim();
+async function releaseRepo(v: string, opts: { tag?: string; frontend?: string } = {}) {
+  const d = mkd("nexus-relrepo-");
+  await git(d, "init", "-q", "-b", "master");
+  await git(d, "config", "user.email", "t@t"); await git(d, "config", "user.name", "t");
+  mkdirSync(join(d, "backend")); mkdirSync(join(d, "frontend")); mkdirSync(join(d, "agent"));
+  writeFileSync(join(d, "agent/main.go"), "package main\n");
+  writeFileSync(join(d, "backend/package.json"), `{\n  "name": "b",\n  "version": "1.0.0",\n}\n`);
+  writeFileSync(join(d, "frontend/package.json"), `{\n  "name": "f",\n  "version": "1.0.0",\n}\n`);
+  writeFileSync(join(d, "CHANGELOG.md"), "## [1.0.0]\n- one\n");
+  await git(d, "add", "-A"); await git(d, "commit", "-qm", "1.0.0"); await git(d, "tag", "v1.0.0");
+  writeFileSync(join(d, "backend/package.json"), `{\n  "name": "b",\n  "version": "${v}",\n}\n`);
+  writeFileSync(join(d, "frontend/package.json"), `{\n  "name": "f",\n  "version": "${opts.frontend ?? v}",\n}\n`);
+  writeFileSync(join(d, "CHANGELOG.md"), `## [${v}]\n- two\n\n## [1.0.0]\n- one\n`);
+  await git(d, "add", "-A"); await git(d, "commit", "-qm", v);
+  if (opts.tag) await git(d, "tag", opts.tag);
+  return { d, head: await git(d, "rev-parse", "HEAD") };
+}
+
+describe("publish_ghcr — refusals before anything is pulled or pushed", () => {
+  const env = (head: string) => ({ CI_COMMIT_SHA: head, GHCR_USER: "u", GHCR_TOKEN: "t", GHCR_NAMESPACE: "h", HOME: tmpdir() });
+  it("a -dev version, versions that differ, no CHANGELOG section", async () => {
+    let { d, head } = await releaseRepo("1.1.0-dev");
+    expect((await sh(`publish_ghcr`, env(head), d)).out).toContain("version '1.1.0-dev' is not X.Y.Z — a dev or pre-release version is never published.");
+    ({ d, head } = await releaseRepo("1.1.0", { frontend: "1.0.9" }));
+    expect((await sh(`publish_ghcr`, env(head), d)).out).toContain("versions differ — backend 1.1.0, frontend 1.0.9");
+  });
+  it("the release is not tagged yet, or its tag is on another commit", async () => {
+    let { d, head } = await releaseRepo("1.1.0");
+    expect((await sh(`publish_ghcr`, env(head), d)).out).toContain("no tag v1.1.0 yet");
+    ({ d, head } = await releaseRepo("1.1.0"));
+    await git(d, "tag", "v1.1.0", "HEAD~1");
+    const r = await sh(`publish_ghcr`, env(head), d);
+    expect(r.rc).not.toBe(0);
+    expect(r.out).toContain(`v1.1.0 is on ${await git(d, "rev-parse", "HEAD~1")}, not on this commit ${head}`);
+  });
+  it("release_agent_of: the first release containing the last agent change", async () => {
+    const { d } = await releaseRepo("1.1.0", { tag: "v1.1.0" });
+    expect((await sh(`release_agent_of v1.1.0`, {}, d)).out.trim()).toBe("1.0.0"); // agent unchanged since 1.0.0
+    writeFileSync(join(d, "agent/main.go"), "package main // changed\n");
+    await git(d, "commit", "-qam", "agent change"); await git(d, "tag", "v1.2.0");
+    expect((await sh(`release_agent_of v1.2.0`, {}, d)).out.trim()).toBe("1.2.0");
+  });
+});
+
+describe("publish_github — real git push to a disposable remote, never forced", () => {
+  const env = (head: string, remote: string) => ({ CI_COMMIT_SHA: head, GITHUB_RELEASE_TOKEN: "pushtok", GITHUB_PUSH_URL: remote, GITHUB_REPO: "Harumper/nexus", HOME: tmpdir() });
+  it("fast-forward + tags; re-run = nothing; diverged → refused; moved tag → refused", async () => {
+    const { d, head } = await releaseRepo("1.1.0", { tag: "v1.1.0" });
+    const remote = mkd("nexus-ghremote-");
+    await git(remote, "init", "-q", "--bare");
+    await git(d, "push", "-q", remote, "HEAD~1:refs/heads/master"); // GitHub has 1.0.0 only
+    let r = await sh(`publish_github`, env(head, remote), d);
+    expect(r.rc, r.out).toBe(0);
+    expect(r.out).toContain("(fast-forward, 1 commit(s))");
+    expect(await git(remote, "rev-parse", "master", "v1.0.0", "v1.1.0")).toBe([head, await git(d, "rev-parse", "v1.0.0"), head].join("\n"));
+    r = await sh(`publish_github`, env(head, remote), d);
+    expect(r.out).toContain("Nothing to publish");
+    // a commit made on GitHub only
+    const x = await git(remote, "commit-tree", `${head}~1^{tree}`, "-p", `${head}~1`, "-m", "edited on GitHub");
+    await git(remote, "update-ref", "refs/heads/master", x);
+    r = await sh(`publish_github`, env(head, remote), d);
+    expect(r.rc).not.toBe(0);
+    expect(r.out).toContain("REFUSED: GitHub master has DIVERGED from GitLab master — never forced.");
+    expect(await git(remote, "rev-parse", "master")).toBe(x);
+    // a tag already published elsewhere is never moved
+    await git(remote, "update-ref", "refs/heads/master", head);
+    await git(remote, "update-ref", "refs/tags/v1.1.0", `${head}~1`);
+    r = await sh(`publish_github`, env(head, remote), d);
+    expect(r.out).toContain("REFUSED: tag v1.1.0 is on GitHub as");
+    expect(r.out).not.toContain("pushtok");
+  });
+  it("lists sensitive tracked files without blocking; the token goes through GIT_ASKPASS only", async () => {
+    const { d } = await releaseRepo("1.1.0");
+    mkdirSync(join(d, "pentest")); writeFileSync(join(d, "pentest/notes.md"), "x"); writeFileSync(join(d, "CLAUDE.md"), "x");
+    writeFileSync(join(d, ".env.example"), "x");
+    await git(d, "add", "-A"); await git(d, "commit", "-qm", "s");
+    const r = await sh(`list_sensitive_tracked`, {}, d);
+    expect(r.out).toContain("  CLAUDE.md\n  pentest/notes.md\n");
+    expect(r.out).not.toContain(".env.example");
+    const lib = read("scripts/ci-release-lib.sh");
+    expect(lib).toContain('export GIT_ASKPASS="$ask" GIT_TERMINAL_PROMPT=0');
+    expect(lib).toContain("git -c credential.helper= -c core.askPass=");
+    expect(lib).not.toMatch(/https:\/\/[^"\s]*\$\{?GITHUB_RELEASE_TOKEN/);
+    expect(lib).not.toMatch(/push[^\n]*(--force|-f\b|\+refs)/);
   });
 });
 
 describe("CI wiring", () => {
-  it("assemble-backend: FROM the tested backend:<sha>, manual (blocking) on tags, automatic on master", () => {
+  it("images keyed by tag on a tag pipeline, by commit otherwise (no master/tag overwrite)", () => {
+    expect(job(".docker-build")).toContain('IMAGE_KEY="${CI_COMMIT_TAG:-$CI_COMMIT_SHA}"');
+    for (const j of ["build-backend", "build-frontend"]) {
+      expect(job(j)).toContain('-t "$IMG:$IMAGE_KEY"');
+      expect(job(j)).toContain('push_verified "$IMG:$IMAGE_KEY"');
+      expect(job(j)).toContain('--label "org.opencontainers.image.revision=$CI_COMMIT_SHA"');
+    }
+  });
+
+  it("assemble-backend: FROM the tested backend:<key>, manual (blocking) on tags, automatic on master", () => {
     const j = job("assemble-backend");
-    expect(j).toContain('assemble_backend "$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA" "$CI_REGISTRY_IMAGE/backend-signed:$CI_COMMIT_SHA" "$SERVED_AGENT_VERSION"');
+    expect(j).toContain('assemble_backend "$CI_REGISTRY_IMAGE/backend:$IMAGE_KEY" "$CI_REGISTRY_IMAGE/backend-signed:$IMAGE_KEY" "$SERVED_AGENT_VERSION"');
     expect(j).toMatch(/- if: '\$CI_COMMIT_TAG'\n\s+when: manual\n\s+allow_failure: false/);
     expect(j).toContain(`- if: '$CI_COMMIT_BRANCH == "master"'`);
     expect(j).toMatch(/needs:\n\s+- version\n\s+- build-backend/);
@@ -332,19 +466,35 @@ describe("CI wiring", () => {
     expect(lib).toContain("fetch_signed_agent \"$av\" \"$w/ctx/agent\" keys/nexus-release.pub");
   });
 
-  it("publish-release: manual, release and rc tags only, after assemble-backend", () => {
-    const j = job("publish-release");
-    expect(j).toContain("stage: publish");
-    expect(j).toContain("if: '$CI_COMMIT_TAG =~ /^v[0-9]+\\.[0-9]+\\.[0-9]+(-rc\\.[0-9]+)?$/'");
-    expect(j).toMatch(/when: manual/);
-    expect(j).toMatch(/- assemble-backend/);
-    expect(j).toContain("publish_release");
+  it("three manual buttons: publish-github + publish-ghcr on master, github-release on tags; no other publication", () => {
+    const pg = job("publish-github"), pc = job("publish-ghcr"), gr = job("github-release");
+    for (const j of [pg, pc]) {
+      expect(j).toContain("stage: publish");
+      expect(j).toMatch(/- if: '\$CI_COMMIT_BRANCH == "master"'\n\s+when: manual\n\s+allow_failure: true/);
+      expect(j).toContain("needs: []");
+      expect(j).toContain("GIT_DEPTH: 0");
+      expect(j).not.toContain("CI_COMMIT_TAG");
+    }
+    expect(pg).toContain("publish_github");
+    expect(pc).toContain("publish_ghcr");
+    expect(gr).toContain("github_release_job");
+    expect(gr).toContain("if: '$CI_COMMIT_TAG =~ /^v[0-9]+\\.[0-9]+\\.[0-9]+(-rc\\.[0-9]+)?$/'");
+    expect(gr).toMatch(/needs:\n\s+- version\n\s+- assemble-backend/);
+    expect(ci).not.toMatch(/\npublish-release:\n/);
+    // only publish-ghcr pushes images to ghcr; only github-release creates Releases
+    const lib = read("scripts/ci-release-lib.sh");
+    const body = (fn: string) => lib.slice(lib.indexOf(`\n${fn}() (`), lib.indexOf("\n)\n", lib.indexOf(`\n${fn}() (`)));
+    expect(body("github_release_job")).not.toContain("publish_image");
+    expect(body("publish_ghcr")).not.toContain("github_release");
+    expect(body("publish_ghcr")).toContain('src_b="$CI_REGISTRY_IMAGE/backend-signed:$tag"; src_f="$CI_REGISTRY_IMAGE/frontend:$tag"');
+    expect(body("publish_ghcr")).toContain("verify_embedded_agent");
     expect(ci).toMatch(/stages:\n\s+- test\n\s+- build\n\s+- release\n\s+- publish\n\s+- deploy/);
   });
 
-  it("deploy-prod runs backend-signed:<sha> and checks the embedded agent", () => {
+  it("deploy-prod runs backend-signed:<key> and checks the embedded agent", () => {
     const j = job("deploy-prod");
-    expect(j).toContain('echo "$CI_REGISTRY_IMAGE/backend-signed:$CI_COMMIT_SHA"');
+    expect(j).toContain('IMAGE_KEY="${CI_COMMIT_TAG:-$CI_COMMIT_SHA}"');
+    expect(j).toContain('echo "$CI_REGISTRY_IMAGE/backend-signed:$IMAGE_KEY"');
     expect(j).toMatch(/- assemble-backend/);
     expect(j).not.toMatch(/- build-backend/);
     expect(j).toContain("docker exec nexus-backend cat /app/agent/VERSION");

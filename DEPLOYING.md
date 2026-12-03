@@ -6,11 +6,13 @@ ships as a signed release (see [RELEASING.md](RELEASING.md)).
 
 ## How it works
 
-- `build-backend` / `build-frontend` push `$CI_REGISTRY_IMAGE/{backend,frontend}:<full commit sha>`
-  (and `:latest` as a secondary tag that nothing deploys). A push counts only
+- `build-backend` / `build-frontend` push `$CI_REGISTRY_IMAGE/{backend,frontend}:<key>`
+  — `<key>` = the full commit sha in a branch pipeline, the tag (`vX.Y.Z`) in a
+  tag pipeline (PUBLISH-BUTTONS: the two pipelines of one commit never overwrite
+  each other) — and `:latest` as a secondary tag that nothing deploys. A push counts only
   if the registry serves the same digest as the local image.
-- `assemble-backend` (RELEASE-R4) pushes `$CI_REGISTRY_IMAGE/backend-signed:<sha>`:
-  the tested `backend:<sha>`, not rebuilt, plus the **signed agent binaries** in
+- `assemble-backend` (RELEASE-R4) pushes `$CI_REGISTRY_IMAGE/backend-signed:<key>`:
+  the tested `backend:<key>`, not rebuilt, plus the **signed agent binaries** in
   `/app/agent/<arch>/` (verified against `SHA256SUMS` and the project key). On
   `master` it runs by itself with the agent of the last release; on a tag, run it
   by hand once `nexus-release.sh` has signed. No signed agent yet (before the
@@ -79,8 +81,9 @@ fails with `REMOTE HOST IDENTIFICATION HAS CHANGED` until then.
 - **From GitLab**: re-run `deploy-prod` in the pipeline of the commit to go back
   to (works for commits that include CI-HARDEN; older pipelines deploy
   `:latest`).
-- **On the server** (`<sha>` = full commit SHA, `<registry image>` = the
-  project's `$CI_REGISTRY_IMAGE`):
+- **On the server** (`<sha>` = full commit SHA of a master pipeline, or the tag
+  `vX.Y.Z` of a tag pipeline; `<registry image>` = the project's
+  `$CI_REGISTRY_IMAGE`):
 
   ```sh
   docker tag <registry image>/backend-signed:<sha> nexus-backend:latest

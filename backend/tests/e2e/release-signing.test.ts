@@ -243,7 +243,7 @@ describe("nexus-release.sh — signing both architectures", () => {
     expect(s).toContain('REQUIRED_VARS="GITLAB_URL PROJECT_ID GITLAB_PROJECT_PATH"');
     // the signed layout is still kept locally
     expect(s).toContain('cp "$WORKDIR/nexus-agent-linux-$arch" "$pub/$arch/nexus-agent"');
-    expect(s).toContain("run assemble-backend, then publish-release (ghcr.io + GitHub Release) and deploy-prod");
+    expect(s).toContain("Then, in the master pipeline of this commit: publish-github, publish-ghcr; last, github-release in the pipeline of $VER.");
   });
 
   it("token: refused at start without the api scope (real script, fake GitLab)", async () => {

@@ -226,31 +226,72 @@ mirror and production; use this manual guide otherwise.
    package and read back. Signatures already there and valid are reused: a
    server-only release signs nothing.
 6. **`assemble-backend`** (tag pipeline, manual — run it once the script has
-   signed) builds `backend-signed:<sha>` = `FROM` the **tested** `backend:<sha>`
-   (not rebuilt) + the signed agent in `/app/agent/<arch>/`. The agent is embedded
-   only if each binary matches `SHA256SUMS` and its `.minisig` verifies with
-   `keys/nexus-release.pub`; the backend inside the image must then resolve both
-   architectures from it. This is the image production runs **and** the one
-   published. On `master` it runs automatically with the agent of the last
-   release (what production served).
-7. **`publish-release`** (manual, tags `vX.Y.Z` / `vX.Y.Z-rc.N`) checks the agent
-   again (Package Registry) and that `backend-signed:<sha>` embeds exactly it,
-   then pushes to **ghcr.io**: `ghcr.io/harumper/nexus-backend` (that image) and
-   `ghcr.io/harumper/nexus-frontend` (the tested `frontend:<sha>`, retagged, not
-   rebuilt). Tags: `X.Y.Z` — **immutable**: if it exists it must be the very same
-   image, else refused; `X.Y` if it is the highest `X.Y.*`; `latest` if it is the
-   highest version; an `-rc` moves neither. Every push is verified by digest.
-   Then the **GitHub Release** on the mirror (the tag must be there and point at
-   the same commit; created as a draft, assets uploaded or checked identical,
-   then published): `nexus-agent-linux-{amd64,arm64}`, their `.minisig`,
-   `SHA256SUMS`, `nexus-release.pub`, notes = the CHANGELOG section + image
-   digests + how to verify. Safe to re-run after a partial failure.
-8. **`deploy-prod`** deploys `backend-signed:<sha>` and checks the running backend
-   embeds the expected agent for both architectures, with no `/release` override.
+   signed) builds `backend-signed:vX.Y.Z` = `FROM` the **tested**
+   `backend:vX.Y.Z` (not rebuilt) + the signed agent in `/app/agent/<arch>/`. The
+   agent is embedded only if each binary matches `SHA256SUMS` and its `.minisig`
+   verifies with `keys/nexus-release.pub`; the backend inside the image must then
+   resolve both architectures from it. This is the image production runs **and**
+   the one published. Images are keyed by **tag** in a tag pipeline
+   (`backend:vX.Y.Z`, labelled `X.Y.Z`) and by **commit** in a branch pipeline
+   (`backend:<sha>`, labelled `X.Y.Z-dev+<sha7>`): the master and tag pipelines of
+   one commit never overwrite each other. On `master`, `assemble-backend` runs
+   automatically with the agent of the last release (what production served).
+7. **`deploy-prod`** (tag pipeline) deploys `backend-signed:vX.Y.Z` and checks the
+   running backend embeds the expected agent for both architectures, with no
+   `/release` override.
+8. **Publication — three manual buttons**, one way to publish each thing (below).
+
+### Publication — three buttons
+
+| What | Button | Pipeline |
+|---|---|---|
+| Code + tags → `github.com/Harumper/nexus` | **`publish-github`** | `master` |
+| Images → `ghcr.io/harumper/nexus-{backend,frontend}` | **`publish-ghcr`** | `master` |
+| GitHub Release (binaries, `.minisig`, `SHA256SUMS`, notes) | **`github-release`** | the tag `vX.Y.Z` |
+
+Nothing else publishes: no automatic mirror, no image push from a tag pipeline, no
+Release from master. For a release `vX.Y.Z`, in this order — after
+`assemble-backend` (and `deploy-prod`) in the tag pipeline:
+
+1. **`publish-github`** — in the `master` pipeline of the release commit (or any
+   later one): pushes that commit as GitHub `master` and every tag it contains.
+   Fast-forward only, **never `--force`**: if GitHub `master` has commits GitLab
+   does not, the job fails and lists them — merge them into GitLab `master`, then
+   use the new pipeline. A tag already on GitHub on another object is refused (a
+   published tag never moves). GitHub already ahead (published from a newer
+   pipeline) is fine. The token reaches git through `GIT_ASKPASS` — never in a URL,
+   a command line or the log. The log lists the tracked files that look sensitive
+   (`CLAUDE.md`, `.claude/`, `pentest/`, `.env`, keys, dumps…) — informative, not
+   blocking yet: review it before the first publication.
+2. **`publish-ghcr`** — in the `master` pipeline **of the release commit**: the
+   version is both `package.json` (they must agree, with a `## [X.Y.Z]` CHANGELOG
+   section; a `-dev` or pre-release version is refused); the tag `vX.Y.Z` must
+   point at this commit; the images are the **tag pipeline's**
+   `backend-signed:vX.Y.Z` and `frontend:vX.Y.Z` — both labelled `X.Y.Z` and built
+   from this commit (a `-dev` build is refused), the backend's agent verified
+   again (Package Registry, `SHA256SUMS`, signature, served by the backend in the
+   image). `X.Y.Z` already on ghcr.io → **refused**, never rewritten (a publication
+   interrupted between the two images is completed, the existing one must be the
+   very same image). `X.Y` if it is the highest `X.Y.*` (a backport moves its
+   `X.Y`), `latest` if it is the highest version. Every push is verified by digest.
+   Pressed too early (tag absent, `assemble-backend` not run) it refuses: retry
+   it later.
+3. **`github-release`** — in the tag pipeline: needs the tag on GitHub (step 1)
+   and, for a final version, its images on ghcr.io identical to the tag's (step 2;
+   their digests go into the notes). Created as a draft, assets uploaded or
+   checked identical, then published (`latest` per the same rule). Assets:
+   `nexus-agent-linux-{amd64,arm64}`, their `.minisig`, `SHA256SUMS`,
+   `nexus-release.pub`; notes = the CHANGELOG section + image digests + how to
+   verify. Safe to re-run.
+
+Between releases, `publish-github` alone publishes `master` (the code moves on,
+`latest` images stay those of the last release).
 
 A release candidate `vX.Y.Z-rc.N` (package.json and CHANGELOG at `X.Y.Z`) ships
 the agent of the last **final** release: `nexus-release.sh` only handles final
-tags, and an agent change has to go through a final release to be signed.
+tags, and an agent change has to go through a final release to be signed. An rc
+gets a GitHub **prerelease** (`github-release`), without images: `publish-ghcr`
+publishes final versions only.
 
 Requirements on the GitLab side: the token needs the **`api`** scope (tag
 creation, signature upload — checked at start: `read_api` is refused), Developer
@@ -307,13 +348,21 @@ are no longer read (no more rsync to production): remove them.
 |---|---|---|
 | `GHCR_TOKEN` | GitLab CI/CD variable — **masked and hidden, protected** | GitHub **classic** personal access token, scope **`write:packages`** only (it implies `read:packages`; nothing else — no `repo`, no `delete:packages`), with an expiration date. ghcr.io does not accept fine-grained tokens for pushing. |
 | `GHCR_USER` | GitLab CI/CD variable — protected | the GitHub login owning `GHCR_TOKEN` (`Harumper`) |
-| `GITHUB_RELEASE_TOKEN` | GitLab CI/CD variable — **masked and hidden, protected** | GitHub **fine-grained** personal access token: resource owner `Harumper`, repository access **only `Harumper/nexus`**, repository permissions **Contents: Read and write** (Metadata: read-only is added automatically), nothing else, with an expiration date. |
+| `GITHUB_RELEASE_TOKEN` | GitLab CI/CD variable — **masked and hidden, protected** | GitHub **fine-grained** personal access token: resource owner `Harumper`, repository access **only `Harumper/nexus`**, repository permissions **Contents: Read and write** (Metadata: read-only is added automatically), nothing else, with an expiration date. Used by `github-release` (API) **and** `publish-github` (git push over HTTPS — Contents: write is what a push needs). If a `.github/workflows/` file is ever committed, GitHub refuses the push unless the token also has **Workflows: Read and write**. |
 | `GITLAB_TOKEN` (signing machine) | `~/.config/nexus-release.env` | unchanged: project access token, `api` scope, Developer (Maintainer if `v*` tags are protected) |
 | `CI_JOB_TOKEN` | built in | reads the Package Registry and the project registry — nothing to create |
 
-GitLab settings: **protect `v*` tags** (Settings → Repository → Protected tags) —
-protected variables are only given to protected refs, so without it the tag
-pipeline cannot publish; keep **generic duplicate packages disallowed**.
+GitLab settings: **protect `v*` tags** (Settings → Repository → Protected tags)
+**and keep `master` protected** — protected variables are only given to protected
+refs: without it the tag pipeline (`github-release`) and the master buttons
+(`publish-github`, `publish-ghcr`) cannot publish; keep **generic duplicate
+packages disallowed**.
+
+**The GitLab push mirror to GitHub goes away** (Settings → Repository → Mirroring
+repositories): `publish-github` replaces it — one way to publish the code. A push
+mirror also overwrites GitHub with GitLab's refs, while `publish-github` refuses a
+divergence. Delete it once `publish-github` is available on `master` — see the
+switch below — then revoke, on GitHub, the token the mirror used.
 Defaults in `.gitlab-ci.yml`, overridable as CI/CD variables: `GHCR_NAMESPACE`
 (`harumper`), `GITHUB_REPO` (`Harumper/nexus`), `PUBLIC_SOURCE_URL`.
 GitHub, once, after the first publication: ghcr.io creates the two packages
@@ -333,7 +382,9 @@ refuses a backend that still has the override.
 2. **Release** `vX.Y.Z` with `scripts/nexus-release.sh` (it signs; it no longer
    touches the server). In the tag pipeline: **`assemble-backend`**, then
    **`deploy-prod`** (the compose file without `/release` is copied; the job checks
-   the embedded agent), then **`publish-release`**.
+   the embedded agent), then publish (`v0.2.0`: its pipeline predates the buttons
+   and still has the single `publish-release` job, which relies on the GitLab
+   mirror for the tag; from the next release on: the three buttons above).
 3. **Check production**: the sidebar shows `X.Y.Z`; `docker exec nexus-backend cat
    /app/agent/VERSION`; on ONE machine, upgrade the agent from the UI (or install a
    test host), then the rest of the fleet.

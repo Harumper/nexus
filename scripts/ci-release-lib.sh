@@ -1,5 +1,8 @@
-# ci-release-lib.sh — functions for assemble-backend and publish-release
-# (RELEASE-R4). Sourced (`. scripts/ci-release-lib.sh`) by the CI jobs, after the
+# ci-release-lib.sh — functions for assemble-backend (RELEASE-R4) and the three
+# publication buttons (PUBLISH-BUTTONS): publish-github and publish-ghcr (master),
+# github-release (release tag). One way to publish each thing:
+#   code + tags → publish-github · images → publish-ghcr · Release page → github-release
+# Sourced (`. scripts/ci-release-lib.sh`) by the CI jobs, after the
 # .docker-build before_script that defines push_verified. POSIX sh.
 # Every function runs in a SUBSHELL — `name() ( … )`, `exit` = return: sh has no
 # local variables, and push_verified (YAML) sets globals such as `ref`.
@@ -130,24 +133,39 @@ EOF
 
 # --- publication: ghcr.io ---------------------------------------------------
 # Tokens never appear on a command line: curl reads them from stdin (-K -),
-# docker login from --password-stdin.
+# docker login from --password-stdin, git from GIT_ASKPASS.
+GHCR_REGISTRY="${GHCR_REGISTRY:-ghcr.io}"   # the public registry (host[:port])
 
 # ghcr_tags <namespace/repo> → existing tags, one per line (none if the package
-# does not exist yet).
+# does not exist yet). Standard registry auth: an anonymous request answers 401
+# with a Bearer challenge (realm, service, scope); a token is then requested from
+# that realm with GHCR_USER:GHCR_TOKEN. A registry that needs no auth answers 200.
 ghcr_tags() (
-  repo="$1"
-  tok="$(printf 'user = "%s:%s"\n' "$GHCR_USER" "$GHCR_TOKEN" \
-    | curl -sS -K - "https://ghcr.io/token?scope=repository:$repo:pull" | jq -r '.token // empty')" || tok=""
-  [ -n "$tok" ] || { echo "REFUSED: no ghcr.io token for $repo (GHCR_USER / GHCR_TOKEN: classic PAT with write:packages?)" >&2; exit 1; }
-  resp="$(printf 'header = "Authorization: Bearer %s"\n' "$tok" \
-    | curl -sS -K - -w '\n%{http_code}' "https://ghcr.io/v2/$repo/tags/list?n=10000")" || exit 1
+  repo="$1"; api="${GHCR_API_URL:-https://$GHCR_REGISTRY}/v2/$repo/tags/list?n=10000"
+  hdr="$(mktemp)"
+  resp="$(curl -sS -D "$hdr" -w '\n%{http_code}' "$api")" || { rm -f "$hdr"; echo "REFUSED: $GHCR_REGISTRY unreachable." >&2; exit 1; }
   code="${resp##*
-}"; body="${resp%
+}"
+  if [ "$code" = 401 ]; then
+    ch="$(tr -d '\r' < "$hdr" | sed -n 's/^[Ww][Ww][Ww]-[Aa]uthenticate: *Bearer *//p' | head -n 1)"
+    realm="$(printf '%s' "$ch" | sed -n 's/.*realm="\([^"]*\)".*/\1/p')"
+    service="$(printf '%s' "$ch" | sed -n 's/.*service="\([^"]*\)".*/\1/p')"
+    [ -n "$realm" ] || { rm -f "$hdr"; echo "REFUSED: $GHCR_REGISTRY answered 401 without a Bearer challenge." >&2; exit 1; }
+    tok="$(printf 'user = "%s:%s"\n' "$GHCR_USER" "$GHCR_TOKEN" \
+      | curl -sS -K - -G --data-urlencode "service=$service" --data-urlencode "scope=repository:$repo:pull" "$realm" \
+      | jq -r '.token // .access_token // empty')" || tok=""
+    [ -n "$tok" ] || { rm -f "$hdr"; echo "REFUSED: no $GHCR_REGISTRY token for $repo (GHCR_USER / GHCR_TOKEN: classic PAT with write:packages?)" >&2; exit 1; }
+    resp="$(printf 'header = "Authorization: Bearer %s"\n' "$tok" | curl -sS -K - -w '\n%{http_code}' "$api")" || { rm -f "$hdr"; exit 1; }
+    code="${resp##*
+}"
+  fi
+  rm -f "$hdr"
+  body="${resp%
 *}"
   case "$code" in
     200) printf '%s' "$body" | jq -r '.tags[]?' ;;
-    404) : ;;   # first publication
-    *) echo "REFUSED: ghcr.io tags of $repo: HTTP $code" >&2; exit 1 ;;
+    404) : ;;   # first publication: the package does not exist yet
+    *) echo "REFUSED: $GHCR_REGISTRY tags of $repo: HTTP $code" >&2; exit 1 ;;
   esac
 )
 
@@ -176,6 +194,151 @@ publish_image() (
   done
 )
 
+# --- shared release facts (PUBLISH-BUTTONS) -------------------------------
+pkg_version_of() { sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' "$1" | head -n 1; }
+
+# release_agent_of <tag> → the agent version release <tag> ships: the first
+# vX.Y.Z tag that contains the last commit under agent/ or the build script at
+# <tag> — the version job's SERVED_AGENT_VERSION in the pipeline of <tag>.
+release_agent_of() (
+  c="$(git rev-list -1 "$1" -- agent/ scripts/build-agent-release.sh)"
+  [ -n "$c" ] || exit 1
+  t="$(git tag --merged "$1" --contains "$c" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | head -n 1 || true)"
+  [ -n "$t" ] || exit 1
+  printf '%s\n' "${t#v}"
+)
+
+# image_label <image> <label> → the label's value (empty if absent).
+image_label() ( docker image inspect -f "{{ index .Config.Labels \"$2\" }}" "$1" 2>/dev/null | sed 's/^<no value>$//' )
+
+# --- publish-github (MANUAL, master) -----------------------------------------
+# Pushes THIS pipeline's commit as GitHub master, and the tags it contains.
+# Never forced: GitHub master must be an ancestor of this commit (or already
+# contain it — a newer pipeline published it); a diverged history, or a tag
+# that already exists on GitHub on another object, fails the job. The token
+# reaches git through GIT_ASKPASS (a script that reads it from the environment):
+# never in a URL, a command line, the git config or the log.
+SENSITIVE_PATHS_RE='^(pentest|\.claude|\.cursor|\.vscode|\.idea)/|(^|/)(CLAUDE|AGENTS)\.md$|(^|/)\.env$|(^|/)\.env\.[^/]*$|\.(key|pem|p12|pfx|kdbx|jks)$|(^|/)id_(rsa|ecdsa|ed25519)(\.pub)?$|\.(dump|sql\.gz|bak)$|(^|/)(backups?|dumps?|secrets?)/'
+
+list_sensitive_tracked() (
+  hits="$(git ls-files | grep -E "$SENSITIVE_PATHS_RE" | grep -Ev '(^|/)\.env\.example$' || true)"
+  if [ -n "$hits" ]; then
+    echo "WARNING — tracked files that become PUBLIC with this push (not blocking yet, review them):"
+    printf '%s\n' "$hits" | sed 's/^/  /'
+  else
+    echo "No tracked file matches the sensitive patterns."
+  fi
+)
+
+publish_github() (
+  [ -n "${GITHUB_RELEASE_TOKEN:-}" ] || { echo "REFUSED: GITHUB_RELEASE_TOKEN is not set (protected CI/CD variable — is master protected?)."; exit 1; }
+  url="${GITHUB_PUSH_URL:-https://github.com/$GITHUB_REPO.git}"
+  head="$(git rev-parse HEAD)"
+  [ "$head" = "$CI_COMMIT_SHA" ] || { echo "REFUSED: checkout is $head, not $CI_COMMIT_SHA."; exit 1; }
+  list_sensitive_tracked
+
+  ask="$(mktemp -d)/askpass"
+  # The script holds no secret: it prints the variable at the time git asks.
+  printf '#!/bin/sh\ncase "$1" in\n  Username*) echo x-access-token ;;\n  *) printf "%%s\\n" "$GITHUB_RELEASE_TOKEN" ;;\nesac\n' > "$ask"
+  chmod 700 "$ask"
+  export GIT_ASKPASS="$ask" GIT_TERMINAL_PROMPT=0
+  g() { git -c credential.helper= -c core.askPass="$ask" "$@"; }
+
+  remote="$(g ls-remote "$url" "refs/heads/master" "refs/tags/*")" || { echo "REFUSED: cannot read $url (token rights: Contents read/write on $GITHUB_REPO?)."; exit 1; }
+  rmaster="$(printf '%s\n' "$remote" | awk '$2 == "refs/heads/master" { print $1 }')"
+
+  # 1. master: fast-forward only
+  push_master=1
+  if [ -z "$rmaster" ]; then
+    echo "GitHub master does not exist yet: first publication."
+  elif [ "$rmaster" = "$head" ]; then
+    echo "GitHub master is already $head."; push_master=0
+  else
+    g fetch -q "$url" "refs/heads/master" || { echo "REFUSED: cannot fetch GitHub master."; exit 1; }
+    if git merge-base --is-ancestor "$rmaster" "$head"; then
+      echo "GitHub master $rmaster → $head (fast-forward, $(git rev-list --count "$rmaster..$head") commit(s))."
+    elif git merge-base --is-ancestor "$head" "$rmaster"; then
+      echo "GitHub master ($rmaster) already contains $head (published from a newer pipeline): master not pushed."; push_master=0
+    else
+      echo "REFUSED: GitHub master has DIVERGED from GitLab master — never forced."
+      echo "  Commits on GitHub only:"; git log --oneline "$head..$rmaster" | head -n 20 | sed 's/^/    /'
+      echo "  Bring them into GitLab master (merge), then run publish-github again from the new pipeline."
+      exit 1
+    fi
+  fi
+
+  # 2. tags contained in this commit: absent → pushed; same object → kept; other → refused
+  refs=""
+  for t in $(git tag --merged "$head"); do
+    mine="$(git rev-parse "refs/tags/$t")"
+    theirs="$(printf '%s\n' "$remote" | awk -v r="refs/tags/$t" '$2 == r { print $1 }')"
+    if [ -z "$theirs" ]; then refs="$refs refs/tags/$t"
+    elif [ "$theirs" != "$mine" ]; then
+      echo "REFUSED: tag $t is on GitHub as $theirs, here $mine — a published tag is never moved."; exit 1
+    fi
+  done
+  [ "$push_master" = 1 ] && refs="$head:refs/heads/master$refs"
+  if [ -z "$refs" ]; then echo "Nothing to publish: GitHub already has this commit and its tags."; exit 0; fi
+  echo "Pushing to $url:"; for r in $refs; do echo "  $r"; done
+  # shellcheck disable=SC2086
+  g push --porcelain "$url" $refs || { echo "REFUSED: push rejected by GitHub (see above) — nothing is ever forced."; exit 1; }
+  echo "GitHub $GITHUB_REPO: published."
+)
+
+# --- publish-ghcr (MANUAL, master) -------------------------------------------
+# Publishes the release of THIS commit: version = both package.json (= a
+# CHANGELOG section), the tag vX.Y.Z must point at this commit, and the images
+# are the ones the TAG pipeline built: backend-signed:vX.Y.Z (assemble-backend,
+# the signed agent of the release, verified again here) and frontend:vX.Y.Z,
+# both labelled X.Y.Z — never a -dev image. X.Y.Z is never rewritten: a version
+# already on ghcr.io is refused (an interrupted publication — one image there,
+# the same — is completed). X.Y / latest per release_tag_plan.
+publish_ghcr() (
+  v="$(pkg_version_of backend/package.json)"; vf="$(pkg_version_of frontend/package.json)"
+  is_final_version "$v" || { echo "REFUSED: backend/package.json version '$v' is not X.Y.Z — a dev or pre-release version is never published."; exit 1; }
+  [ "$vf" = "$v" ] || { echo "REFUSED: versions differ — backend $v, frontend $vf."; exit 1; }
+  grep -Eq "^## \[$(printf '%s' "$v" | sed 's/\./\\./g')\]" CHANGELOG.md || { echo "REFUSED: CHANGELOG.md has no '## [$v]' section."; exit 1; }
+  for var in GHCR_USER GHCR_TOKEN GHCR_NAMESPACE; do
+    eval "val=\${$var:-}"
+    [ -n "$val" ] || { echo "REFUSED: $var is not set (protected CI/CD variable — is master protected?)."; exit 1; }
+  done
+  tag="v$v"
+  git rev-parse -q --verify "refs/tags/$tag" >/dev/null || { echo "REFUSED: no tag $tag yet — release it (scripts/nexus-release.sh, then assemble-backend in its pipeline), then retry this job."; exit 1; }
+  tc="$(git rev-parse "$tag^{commit}")"
+  [ "$tc" = "$CI_COMMIT_SHA" ] || { echo "REFUSED: $tag is on $tc, not on this commit $CI_COMMIT_SHA — run publish-ghcr from the pipeline of $tc."; exit 1; }
+  av="$(release_agent_of "$tag")" || { echo "REFUSED: cannot tell which agent $tag ships."; exit 1; }
+  echo "Release $v (tag $tag, agent $av)"
+
+  src_b="$CI_REGISTRY_IMAGE/backend-signed:$tag"; src_f="$CI_REGISTRY_IMAGE/frontend:$tag"
+  for img in "$src_b" "$src_f"; do
+    docker pull -q "$img" >/dev/null || { echo "REFUSED: $img is not in the registry — run assemble-backend (after signing) in the pipeline of $tag."; exit 1; }
+    lv="$(image_label "$img" org.opencontainers.image.version)"; lr="$(image_label "$img" org.opencontainers.image.revision)"
+    [ "$lv" = "$v" ] || { echo "REFUSED: $img is version '$lv', not $v (a -dev build is never published)."; exit 1; }
+    [ "$lr" = "$CI_COMMIT_SHA" ] || { echo "REFUSED: $img was built from '$lr', not $CI_COMMIT_SHA."; exit 1; }
+  done
+  w="$CI_PROJECT_DIR/publish-ghcr"; rm -rf "$w"; mkdir -p "$w"
+  fetch_signed_agent "$av" "$w/agent" keys/nexus-release.pub || exit 1
+  verify_embedded_agent "$src_b" "$av" "$w/agent" || exit 1
+
+  ns="$GHCR_NAMESPACE"; rb="$GHCR_REGISTRY/$ns/nexus-backend"; rf="$GHCR_REGISTRY/$ns/nexus-frontend"
+  printf '%s\n' "$GHCR_TOKEN" | docker login "$GHCR_REGISTRY" -u "$GHCR_USER" --password-stdin >/dev/null || exit 1
+  trap 'docker logout "$GHCR_REGISTRY" >/dev/null 2>&1 || true' EXIT
+  ex_b="$(ghcr_tags "$ns/nexus-backend")" || exit 1
+  ex_f="$(ghcr_tags "$ns/nexus-frontend")" || exit 1
+  if printf '%s\n' "$ex_b" | grep -qx "$v" && printf '%s\n' "$ex_f" | grep -qx "$v"; then
+    echo "REFUSED: $v is already published on $GHCR_REGISTRY ($rb:$v, $rf:$v) — a published version is never rewritten. Bump the version to publish again."
+    exit 1
+  fi
+  plan="$(release_tag_plan "$v" $ex_b)"
+  echo "$GHCR_REGISTRY tags for this release: $(echo $plan)"
+  publish_image "$src_b" "$rb" "$v" $plan || exit 1
+  publish_image "$src_f" "$rf" "$v" $plan || exit 1
+  for r in "$rb" "$rf"; do
+    docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$r:$v" | grep "^$r@" | head -n 1
+  done
+  echo "Next: github-release in the pipeline of $tag."
+)
+
 # --- publication: GitHub Release ------------------------------------------
 # gh_api <method> <url> [json file] → prints the body, then the HTTP code on the last line.
 gh_api() (
@@ -187,13 +350,13 @@ gh_code() { printf '%s' "$1" | tail -n 1; }
 gh_body() { printf '%s' "$1" | sed '$d'; }
 
 # github_release <tag> <assets dir> <notes file> <prerelease true|false> <make_latest true|false>
-# The tag must already be on GitHub (the mirror) AND point at this commit. The
+# The tag must already be on GitHub (publish-github) AND point at this commit. The
 # release is created as a DRAFT, assets are uploaded (or, if present, must be
 # byte-identical), then it is published. Safe to re-run.
 github_release() (
   tag="$1"; assets="$2"; notes="$3"; pre="$4"; latest="$5"
   api="${GITHUB_API_URL:-https://api.github.com}/repos/$GITHUB_REPO"
-  wait_s="${GITHUB_TAG_WAIT:-900}"; deadline=$(( $(date +%s) + wait_s ))
+  wait_s="${GITHUB_TAG_WAIT:-0}"; deadline=$(( $(date +%s) + wait_s ))
   while :; do
     r="$(gh_api GET "$api/git/ref/tags/$tag")" || r="000"
     if [ "$(gh_code "$r")" = 200 ]; then
@@ -202,8 +365,8 @@ github_release() (
       [ "$obj" = "$CI_COMMIT_SHA" ] || { echo "REFUSED: tag $tag on GitHub points to $obj, not $CI_COMMIT_SHA."; exit 1; }
       break
     fi
-    [ "$(date +%s)" -lt "$deadline" ] || { echo "REFUSED: tag $tag not on GitHub after ${wait_s}s (mirror not pushed yet?) — re-run publish-release later."; exit 1; }
-    echo "waiting for the mirror to push $tag to GitHub…"; sleep 15
+    [ "$(date +%s)" -lt "$deadline" ] || { echo "REFUSED: tag $tag not on GitHub after ${wait_s}s — run publish-github in a master pipeline that contains $tag first."; exit 1; }
+    echo "waiting for $tag on GitHub…"; sleep 15
   done
 
   r="$(gh_api GET "$api/releases/tags/$tag")"
@@ -249,44 +412,50 @@ github_release() (
   echo "GitHub Release $tag published: $html"
 )
 
-# --- the publish-release job ------------------------------------------------
-publish_release() (
+# --- github-release (MANUAL, release tags) -----------------------------------
+# The GitHub Release of the tag: signed binaries, .minisig, SHA256SUMS, public
+# key, notes from the CHANGELOG. Needs the tag on GitHub (publish-github) and,
+# for a final version, its images on ghcr.io (publish-ghcr) — identical to this
+# tag's images, whose digests go into the notes. An -rc is a prerelease, without
+# images. Publishes no image itself: one way to publish each thing.
+github_release_job() (
   tag="$CI_COMMIT_TAG"; v="${tag#v}"
   if is_final_version "$v"; then pre=false; elif is_rc_version "$v"; then pre=true; else
     echo "REFUSED: $tag is not vX.Y.Z or vX.Y.Z-rc.N."; exit 1; fi
   [ "${NEXUS_VERSION:-}" = "$v" ] || { echo "REFUSED: NEXUS_VERSION '${NEXUS_VERSION:-}' ≠ $v."; exit 1; }
-  for var in GHCR_USER GHCR_TOKEN GITHUB_RELEASE_TOKEN GHCR_NAMESPACE GITHUB_REPO; do
+  vars="GITHUB_RELEASE_TOKEN GITHUB_REPO"; [ "$pre" = false ] && vars="$vars GHCR_USER GHCR_TOKEN GHCR_NAMESPACE"
+  for var in $vars; do
     eval "val=\${$var:-}"
     [ -n "$val" ] || { echo "REFUSED: $var is not set (CI/CD variables, RELEASING.md)."; exit 1; }
   done
-  w="$CI_PROJECT_DIR/publish"; rm -rf "$w"; mkdir -p "$w"
+  w="$CI_PROJECT_DIR/github-release"; rm -rf "$w"; mkdir -p "$w"
 
   # 1. the signed agent, verified again from the Package Registry
   fetch_signed_agent "$SERVED_AGENT_VERSION" "$w/agent" keys/nexus-release.pub || exit 1
-  # 2. the image prod runs (assemble-backend) must embed exactly that agent
-  src_b="$CI_REGISTRY_IMAGE/backend-signed:$CI_COMMIT_SHA"
-  src_f="$CI_REGISTRY_IMAGE/frontend:$CI_COMMIT_SHA"
-  docker pull "$src_b" >/dev/null && docker pull "$src_f" >/dev/null || exit 1
-  verify_embedded_agent "$src_b" "$SERVED_AGENT_VERSION" "$w/agent" || exit 1
-  # 3. release notes from the CHANGELOG section of X.Y.Z
+  # 2. release notes from the CHANGELOG section of X.Y.Z
   changelog_section "${v%%-rc.*}" CHANGELOG.md > "$w/notes.md"
   [ -s "$w/notes.md" ] || { echo "REFUSED: CHANGELOG.md has no '## [${v%%-rc.*}]' section."; exit 1; }
 
-  # 4. ghcr.io — X.Y.Z immutable, X.Y / latest only if highest (never for an rc)
-  ns="$GHCR_NAMESPACE"
-  printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin || exit 1
-  existing="$(ghcr_tags "$ns/nexus-backend")" || { docker logout ghcr.io >/dev/null; exit 1; }
-  plan="$(release_tag_plan "$v" $existing)"
-  echo "ghcr.io tags for this release: $(echo $plan)"
-  ok=1
-  publish_image "$src_b" "ghcr.io/$ns/nexus-backend" "$v" $plan || ok=0
-  [ "$ok" = 1 ] && { publish_image "$src_f" "ghcr.io/$ns/nexus-frontend" "$v" $plan || ok=0; }
-  dig_b="$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "ghcr.io/$ns/nexus-backend:$v" | grep "^ghcr.io/$ns/nexus-backend@" | head -n 1)"
-  dig_f="$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "ghcr.io/$ns/nexus-frontend:$v" | grep "^ghcr.io/$ns/nexus-frontend@" | head -n 1)"
-  docker logout ghcr.io >/dev/null 2>&1 || true
-  [ "$ok" = 1 ] || exit 1
+  # 3. a final version: its ghcr.io images must be this tag's images
+  latest=false; images=""
+  if [ "$pre" = false ]; then
+    ns="$GHCR_NAMESPACE"
+    printf '%s\n' "$GHCR_TOKEN" | docker login "$GHCR_REGISTRY" -u "$GHCR_USER" --password-stdin >/dev/null || exit 1
+    trap 'docker logout "$GHCR_REGISTRY" >/dev/null 2>&1 || true' EXIT
+    for c in backend:backend-signed frontend:frontend; do
+      pub="$GHCR_REGISTRY/$ns/nexus-${c%%:*}:$v"; own="$CI_REGISTRY_IMAGE/${c#*:}:$tag"
+      docker pull -q "$pub" >/dev/null 2>&1 || { echo "REFUSED: $pub is not published — run publish-ghcr in the master pipeline of $CI_COMMIT_SHA first."; exit 1; }
+      docker pull -q "$own" >/dev/null || exit 1
+      [ "$(docker image inspect -f '{{.Id}}' "$pub")" = "$(docker image inspect -f '{{.Id}}' "$own")" ] \
+        || { echo "REFUSED: $pub is not the image of $tag ($own)."; exit 1; }
+      images="$images$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$pub" | grep "^${pub%:*}@" | head -n 1)
+"
+    done
+    ex="$(ghcr_tags "$ns/nexus-backend")" || exit 1
+    release_tag_plan "$v" $ex | grep -qx latest && latest=true
+  fi
 
-  # 5. GitHub Release: signed binaries, signatures, SHA256SUMS, public key, notes
+  # 4. assets + notes, then the release (draft → assets → published)
   a="$w/assets"; mkdir -p "$a"
   for arch in $RELEASE_ARCHS; do
     cp "$w/agent/$arch/nexus-agent" "$a/nexus-agent-linux-$arch"
@@ -294,10 +463,9 @@ publish_release() (
   done
   cp "$w/agent/SHA256SUMS" "$a/SHA256SUMS"
   cp keys/nexus-release.pub "$a/nexus-release.pub"
-  latest=false; printf '%s\n' $plan | grep -qx latest && latest=true
   {
     cat "$w/notes.md"
-    printf '\n## Images\n\n```\n%s\n%s\n```\n' "$dig_b" "$dig_f"
+    [ -n "$images" ] && printf '\n## Images\n\n```\n%s```\n' "$images"
     printf '\nAgent %s (amd64, arm64), embedded in the backend image.\n' "$SERVED_AGENT_VERSION"
     printf '\n## Verify\n\n```sh\nminisign -Vm nexus-agent-linux-amd64 -p nexus-release.pub\nminisign -Vm nexus-agent-linux-arm64 -p nexus-release.pub\nsha256sum -c SHA256SUMS\n```\n'
   } > "$w/release-notes.md"

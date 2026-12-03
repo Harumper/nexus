@@ -6,7 +6,7 @@
 // silent fallback from one to the other, so a version never mixes two sources):
 //   a) override: NEXUS_AGENT_RELEASE_DIR, a folder for people who sign their
 //      own builds (production today: /release, filled by nexus-release.sh);
-//   b) embedded: /app/agent in the backend image (filled by publish-release, R4);
+//   b) embedded: /app/agent in the backend image (filled by assemble-backend, R4);
 //   c) neither → an explicit error (and /api/agents/download does NOT consume
 //      the download token).
 //

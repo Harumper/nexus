@@ -26,7 +26,7 @@ variables:
   # RELEASE-R4 — public distribution (override in CI/CD variables if needed).
   PUBLIC_SOURCE_URL: "https://github.com/Harumper/nexus"
   GHCR_NAMESPACE: "harumper"         # ghcr.io/<namespace>/nexus-{backend,frontend} (lowercase)
-  GITHUB_REPO: "Harumper/nexus"      # the GitHub mirror that carries the Releases
+  GITHUB_REPO: "Harumper/nexus"      # the public repository: publish-github pushes it, github-release attaches the Releases
   # Targeted Secret Detection exclusion (GitLab CE: custom rulesets are an Ultimate
   # feature and would be ignored). Only this file, which holds the deliberately
   # committed TEST key material of the cross-language crypto interop vectors (no
@@ -147,7 +147,7 @@ test-backend:
   image: node:22-alpine
   before_script:
     # bash + curl + jq: the tests run nexus-release.sh, ci-publish-agent-package.sh and ci-release-lib.sh for real.
-    - apk add --no-cache bash curl jq
+    - apk add --no-cache bash curl jq git
     - cd backend
     - npm ci
     - npx prisma generate
@@ -331,6 +331,12 @@ renovate:
         echo "FATAL: $ref could not be pushed/verified — failing the build"
         return 1
       }
+      # PUBLISH-BUTTONS — the key of this pipeline's images in the private
+      # registry: the TAG for a tag pipeline (backend:vX.Y.Z, labelled X.Y.Z, with
+      # the release's agent), the commit for a branch pipeline (labelled -dev).
+      # Distinct keys: the master and tag pipelines of one commit never overwrite
+      # each other's images; publish-ghcr publishes the tag's.
+      IMAGE_KEY="${CI_COMMIT_TAG:-$CI_COMMIT_SHA}"
   rules:
     # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
@@ -338,19 +344,20 @@ renovate:
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_TAG'
 
-# Images are tagged :<full commit sha> — what deploy-prod runs — and :latest as a
+# Images are tagged :<IMAGE_KEY> — the full commit sha on a branch, the tag on a
+# tag pipeline (.docker-build) — what deploy-prod runs, and :latest as a
 # secondary tag only (a convenience for humans; NOTHING deploys it any more).
 build-backend:
   extends: .docker-build
   script:
     # The tested backend, WITHOUT agent binaries: assemble-backend adds the signed
-    # ones on top (backend-signed:<sha>) without rebuilding it. No --build-arg AGENT_VERSION.
+    # ones on top (backend-signed:<key>) without rebuilding it. No --build-arg AGENT_VERSION.
     - |
       set -euo pipefail
       IMG="$CI_REGISTRY_IMAGE/backend"
-      docker build -f backend/Dockerfile --build-arg NEXUS_VERSION="$NEXUS_VERSION" --label "org.opencontainers.image.version=$NEXUS_VERSION" --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" --label "org.opencontainers.image.source=$PUBLIC_SOURCE_URL" -t "$IMG:$CI_COMMIT_SHA" .
-      docker tag "$IMG:$CI_COMMIT_SHA" "$IMG:latest"
-      push_verified "$IMG:$CI_COMMIT_SHA"
+      docker build -f backend/Dockerfile --build-arg NEXUS_VERSION="$NEXUS_VERSION" --label "org.opencontainers.image.version=$NEXUS_VERSION" --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" --label "org.opencontainers.image.source=$PUBLIC_SOURCE_URL" -t "$IMG:$IMAGE_KEY" .
+      docker tag "$IMG:$IMAGE_KEY" "$IMG:latest"
+      push_verified "$IMG:$IMAGE_KEY"
       push_verified "$IMG:latest"
   needs:
     - test-backend
@@ -365,9 +372,9 @@ build-frontend:
     - |
       set -euo pipefail
       IMG="$CI_REGISTRY_IMAGE/frontend"
-      docker build --no-cache --pull -f frontend/Dockerfile --label "org.opencontainers.image.version=$NEXUS_VERSION" --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" --label "org.opencontainers.image.source=$PUBLIC_SOURCE_URL" -t "$IMG:$CI_COMMIT_SHA" ./frontend
-      docker tag "$IMG:$CI_COMMIT_SHA" "$IMG:latest"
-      push_verified "$IMG:$CI_COMMIT_SHA"
+      docker build --no-cache --pull -f frontend/Dockerfile --label "org.opencontainers.image.version=$NEXUS_VERSION" --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" --label "org.opencontainers.image.source=$PUBLIC_SOURCE_URL" -t "$IMG:$IMAGE_KEY" ./frontend
+      docker tag "$IMG:$IMAGE_KEY" "$IMG:latest"
+      push_verified "$IMG:$IMAGE_KEY"
       push_verified "$IMG:latest"
   needs:
     - test-frontend
@@ -386,9 +393,9 @@ build-agent:
     - |
       set -euo pipefail
       IMG="$CI_REGISTRY_IMAGE/agent"
-      docker build --build-arg AGENT_VERSION="$AGENT_VERSION" -f agent/Dockerfile --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" -t "$IMG:$CI_COMMIT_SHA" ./agent
-      docker tag "$IMG:$CI_COMMIT_SHA" "$IMG:latest"
-      push_verified "$IMG:$CI_COMMIT_SHA"
+      docker build --build-arg AGENT_VERSION="$AGENT_VERSION" -f agent/Dockerfile --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" -t "$IMG:$IMAGE_KEY" ./agent
+      docker tag "$IMG:$IMAGE_KEY" "$IMG:latest"
+      push_verified "$IMG:$IMAGE_KEY"
       push_verified "$IMG:latest"
   needs:
     - test-agent
@@ -440,9 +447,9 @@ release-build:
 # ===========================================
 # Signed backend image + public release (RELEASE-R4)
 # ===========================================
-# assemble-backend: backend-signed:<sha> = FROM the tested backend:<sha> (NOT
-# rebuilt) + the SIGNED agent in /app/agent/<arch>/ — the image production runs
-# AND the one published on ghcr.io. The agent comes from the Package Registry and
+# assemble-backend: backend-signed:<key> = FROM the tested backend:<key> (NOT
+# rebuilt) + the SIGNED agent in /app/agent/<arch>/ — the image production runs;
+# on a tag (backend-signed:vX.Y.Z), also the one publish-ghcr publishes. The agent comes from the Package Registry and
 # is embedded only if every binary matches SHA256SUMS and carries a minisign
 # signature valid for keys/nexus-release.pub (scripts/ci-release-lib.sh).
 # Which agent: SERVED_AGENT_VERSION (version job) — this commit's agent once
@@ -458,7 +465,7 @@ assemble-backend:
       apk add --no-cache curl minisign >/dev/null
       . scripts/ci-release-lib.sh
       [ -n "${SERVED_AGENT_VERSION:-}" ] || { echo "REFUSED: no released agent yet (no vX.Y.Z tag) — make the first release (RELEASING.md)."; exit 1; }
-      assemble_backend "$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA" "$CI_REGISTRY_IMAGE/backend-signed:$CI_COMMIT_SHA" "$SERVED_AGENT_VERSION" "$CI_PROJECT_DIR/assemble"
+      assemble_backend "$CI_REGISTRY_IMAGE/backend:$IMAGE_KEY" "$CI_REGISTRY_IMAGE/backend-signed:$IMAGE_KEY" "$SERVED_AGENT_VERSION" "$CI_PROJECT_DIR/assemble"
   needs:
     - version
     - build-backend
@@ -467,18 +474,76 @@ assemble-backend:
       when: never
     - if: '$CI_COMMIT_TAG'
       when: manual
-      allow_failure: false   # blocks the tag pipeline until run: deploy/publish need it
+      allow_failure: false   # blocks the tag pipeline until run: deploy-prod / github-release need it
     - if: '$CI_COMMIT_BRANCH == "master"'
 
-# publish-release (MANUAL, release tags vX.Y.Z / vX.Y.Z-rc.N): checks the signed
-# agent again (Package Registry: SHA256SUMS + minisign with the project key) and
-# that backend-signed:<sha> embeds exactly it; pushes backend-signed:<sha> and the
-# frontend:<sha> (retagged, not rebuilt) to ghcr.io — X.Y.Z immutable, X.Y and
-# latest only when this is the highest version (never for an -rc), every push
-# verified by digest; creates the GitHub Release (binaries, .minisig, SHA256SUMS,
-# public key, notes from the CHANGELOG). Re-runnable after a partial failure.
-# Needs GHCR_USER, GHCR_TOKEN, GITHUB_RELEASE_TOKEN (protected, masked — RELEASING.md).
-publish-release:
+# ===========================================
+# Publication — three MANUAL buttons, one way to publish each thing (PUBLISH-BUTTONS)
+# ===========================================
+#   publish-github  (master) code + tags      → github.com/$GITHUB_REPO
+#   publish-ghcr    (master) images           → ghcr.io/$GHCR_NAMESPACE/nexus-{backend,frontend}
+#   github-release  (tag)    Release page     → binaries, .minisig, SHA256SUMS, notes
+# Order for a release vX.Y.Z (RELEASING.md): tag + sign (nexus-release.sh) →
+# assemble-backend (tag) → deploy-prod → publish-github → publish-ghcr → github-release.
+# allow_failure: a master pipeline whose buttons were not pressed stays green.
+# Logic: scripts/ci-release-lib.sh. Tokens: protected + masked CI/CD variables,
+# so master must be a protected branch and v* protected tags.
+
+# publish-github: pushes THIS commit as GitHub master (fast-forward only, never
+# --force: a diverged GitHub master fails the job) and the tags it contains (a
+# tag already on GitHub elsewhere fails the job). GITHUB_RELEASE_TOKEN through
+# GIT_ASKPASS — never in a URL or command line. Lists the tracked files that look
+# sensitive (not blocking yet).
+publish-github:
+  stage: publish
+  image: alpine:latest
+  variables:
+    GIT_DEPTH: 0   # a shallow clone cannot be pushed to another repository
+  script:
+    - |
+      set -eu
+      apk add --no-cache git >/dev/null
+      . scripts/ci-release-lib.sh
+      publish_github
+  needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "master"'
+      when: manual
+      allow_failure: true
+
+# publish-ghcr: the release of THIS commit — version = both package.json (and a
+# CHANGELOG section), tag vX.Y.Z on this commit — from the TAG pipeline's images
+# (backend-signed:vX.Y.Z with its signed agent verified again, frontend:vX.Y.Z,
+# both labelled X.Y.Z: never a -dev image). X.Y.Z already published → refused,
+# never rewritten; X.Y and latest only for the highest version; every push
+# verified by digest. Retry it once the tag pipeline's assemble-backend ran.
+publish-ghcr:
+  extends: .docker-build
+  stage: publish
+  variables:
+    GIT_DEPTH: 0   # the tags (tag → commit, the release's agent)
+  script:
+    - |
+      set -euo pipefail
+      apk add --no-cache curl minisign jq git >/dev/null
+      . scripts/ci-release-lib.sh
+      publish_ghcr
+  needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "master"'
+      when: manual
+      allow_failure: true
+
+# github-release (release tags vX.Y.Z / vX.Y.Z-rc.N): the GitHub Release —
+# signed binaries, .minisig, SHA256SUMS, public key, CHANGELOG notes. The tag must
+# be on GitHub (publish-github) and, for a final version, its images on ghcr.io
+# (publish-ghcr), identical to this tag's (digests in the notes). An -rc is a
+# prerelease without images. Re-runnable after a partial failure.
+github-release:
   extends: .docker-build
   stage: publish
   script:
@@ -486,11 +551,10 @@ publish-release:
       set -euo pipefail
       apk add --no-cache curl minisign jq >/dev/null
       . scripts/ci-release-lib.sh
-      publish_release
+      github_release_job
   needs:
     - version
     - assemble-backend
-    - build-frontend
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       when: never
@@ -502,8 +566,8 @@ publish-release:
 # ===========================================
 # CI-HARDEN — same deployment as before (pull, retag nexus-{backend,frontend}:latest
 # — the names docker-compose.yml runs —, down/up), but it pulls the images of THIS
-# commit (:$CI_COMMIT_SHA), never :latest. RELEASE-R4: the backend is
-# backend-signed:<sha> (assemble-backend) — it embeds the signed agent binaries;
+# pipeline (:<commit sha>, or :<tag> on a tag pipeline), never :latest. RELEASE-R4:
+# the backend is backend-signed:<key> (assemble-backend) — it embeds the signed agent binaries;
 # the job checks the running backend serves them (no /release override left). Nothing on the server is written
 # except docker-compose.yml (as before); .env is never touched.
 # Rollback: re-run deploy-prod of the older commit's pipeline (DEPLOYING.md).
@@ -552,7 +616,8 @@ deploy-prod:
       printf '%s\n' "$CI_REGISTRY_PASSWORD" | ssh "$TARGET" "docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY"
       # Pull the images of this commit, retag them under the names compose runs.
       # The backend is the one with the signed agent embedded (RELEASE-R4).
-      img_of() { if [ "$1" = backend ]; then echo "$CI_REGISTRY_IMAGE/backend-signed:$CI_COMMIT_SHA"; else echo "$CI_REGISTRY_IMAGE/$1:$CI_COMMIT_SHA"; fi; }
+      IMAGE_KEY="${CI_COMMIT_TAG:-$CI_COMMIT_SHA}"   # as in .docker-build
+      img_of() { if [ "$1" = backend ]; then echo "$CI_REGISTRY_IMAGE/backend-signed:$IMAGE_KEY"; else echo "$CI_REGISTRY_IMAGE/$1:$IMAGE_KEY"; fi; }
       for svc in backend frontend; do
         ssh "$TARGET" "docker pull $(img_of $svc) && docker tag $(img_of $svc) nexus-$svc:latest"
       done
