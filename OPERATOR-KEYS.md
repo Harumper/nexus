@@ -188,32 +188,36 @@ The signed agent binary is built reproducibly, so you don't have to trust the
 release key blindly — you can rebuild the binary from source and confirm it
 matches the `sha256` that was signed.
 
-The CI `release-build` job builds with a Go toolchain **pinned by digest**,
-`CGO_ENABLED=0`, `-trimpath`, and `-mod=readonly` (dependencies pinned by
-`go.sum`). These remove the usual sources of non-determinism, so the same source
-plus the same version string produce the same bytes on any machine.
+Every release binary (amd64 and arm64) is built by ONE script,
+`scripts/build-agent-release.sh`: Go toolchain **pinned by digest** (the
+`release-build` image), `CGO_ENABLED=0`, `-trimpath`, `-buildvcs=false`, and
+dependencies pinned by `go.sum`. These remove the usual sources of
+non-determinism, so the same source plus the same version string produce the
+same bytes on any machine. The maintainer's `nexus-release.sh` already does this
+rebuild before every signature and refuses to sign on any difference.
 
-To verify a release:
+To verify a release yourself:
 
 ```sh
-# 1. Check out the exact commit/tag the release was built from.
+# 1. Check out the exact tag the release was built from.
 git checkout <release-tag>
 
-# 2. Rebuild with the pinned toolchain (any path — -trimpath makes it path-independent).
-docker run --rm -v "$PWD/agent:/src:ro" \
+# 2. Rebuild both architectures with the release script, in the pinned image
+#    (the image line of the release-build job in .gitlab-ci.yml at that tag).
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e GOTOOLCHAIN=local \
+  -e AGENT_VERSION=<RELEASE_VERSION> -v "$PWD:/src" -w /src \
   golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab \
-  sh -c 'cp -r /src /b && cd /b && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-    go build -trimpath -mod=readonly \
-    -ldflags "-w -s -X main.Version=<RELEASE_VERSION>" \
-    -o /tmp/nexus-agent ./cmd/nexus-agent && sha256sum /tmp/nexus-agent'
+  sh scripts/build-agent-release.sh /src/rebuild
+# prints the sha256 of rebuild/amd64/nexus-agent and rebuild/arm64/nexus-agent
 
-# 3. Compare the sha256 with nexus-agent.sha256 published next to the signed
-#    binary, and verify the signature: minisign -Vm nexus-agent -p release.pub
+# 3. Compare with the published SHA256SUMS, and verify the signatures:
+#    minisign -Vm nexus-agent-linux-amd64 -p keys/nexus-release.pub
 ```
 
 `RELEASE_VERSION` must be the exact version string of the release — it is embedded
 in the binary via `-ldflags -X main.Version`, so a different string changes the
-bytes. It is published in the release's `VERSION` file.
+bytes. It is published in the release's `VERSION` file (the agent version,
+which stays the same across server releases that do not change the agent).
 
 ## Private key storage
 

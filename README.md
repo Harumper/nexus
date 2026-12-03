@@ -210,8 +210,10 @@ part of the trust model. The trust root for upgrades is an **offline signing key
 held by the operator — not the backend**.
 
 1. **Reproducible build** — the agent is a static Go binary (`CGO_ENABLED=0`,
-   `-trimpath`, Go toolchain pinned by digest), so it rebuilds **byte-for-byte**:
-   anyone can recompile from source and get the same `sha256` that was signed.
+   `-trimpath`, `-buildvcs=false`, Go toolchain pinned by digest, one build script
+   for amd64 and arm64), so it rebuilds **byte-for-byte**: anyone can recompile
+   from source and get the same `sha256` that was signed — and the release
+   process does exactly that before signing.
 2. **Offline signing (human approval)** — each release is signed with a
    [minisign](https://jedisct1.github.io/minisign/) (Ed25519) key that never
    leaves an offline machine; a human reviews the version and `sha256` before

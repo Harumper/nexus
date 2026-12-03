@@ -2,36 +2,45 @@
 #
 # nexus-release — CREATES the version tag, waits for the build, then APPROVES+signs+publishes.
 #
-# Privilege: this machine (signing) holds a GitLab *project access token*
-# scoped write_api ON THE nexus PROJECT ONLY. write_api = API read + API WRITE
-# (tag creation). The release decision stays HUMAN: YOU run the script and confirm
-# the number — this is NOT an automaton releasing on its own, and it is NOT the CI
-# creating the tag. The minisign private key NEVER leaves this machine (offline
-# signing).
+# Privilege: this machine (signing) holds a GitLab *project access token* with the
+# `api` scope ON THE nexus PROJECT ONLY (tag creation, signature upload to the
+# Package Registry). The release decision stays HUMAN: YOU run the script and
+# confirm the number — this is NOT an automaton releasing on its own, and it is
+# NOT the CI creating the tag. The minisign private key NEVER leaves this machine
+# (offline signing).
 #
 # ⚠ GitLab-specific tool. This script drives Nexus's GitLab CI pipeline: it reads
-# the `release-build` artifact from the GitLab API and rsyncs it to a prod host.
-# If you do NOT run that GitLab CI, do not use this script — follow the
-# CI-agnostic build → sign → publish steps in RELEASING.md instead.
+# the agent package release-build published to the GitLab Package Registry and
+# rsyncs the signed release to a prod host. If you do NOT run that GitLab CI, do
+# not use this script — follow the CI-agnostic steps in RELEASING.md instead.
 #
 #   Usage:
 #     ./nexus-release.sh                 → proposes the code's version, CREATES it (tag on
 #                                          master), waits for the build, approval, signs, publishes
 #     ./nexus-release.sh --ref <sha>     → same but tags <sha> instead of master
 #     ./nexus-release.sh approve vX.Y.Z  → tag ALREADY created: approves + signs + publishes
-#                                          (re-sign, or tag created outside the script)
+#                                          (resume, or tag created outside the script)
 #     (./nexus-release.sh vX.Y.Z works like 'approve vX.Y.Z'; 'approve' is optional)
+#     --no-rebuild                       → sign WITHOUT the local rebuild (explicit only)
+#     --rebuild-with docker|go           → rebuild tool (default: docker if installed, else go;
+#                                          go must be EXACTLY the pinned version — RELEASING.md)
 #
-# FLOW (one interaction):
-#   1. read the tags (write_api) and the version of the code at the ref:
-#      backend + frontend package.json and a "## [X.Y.Z]" CHANGELOG section must
-#      agree (RELEASE-R1) → proposes vX.Y.Z
-#   2. you confirm on /dev/tty (Enter = create; to release another number, bump
-#      package.json + CHANGELOG in a commit first)
-#   3. anti-downgrade checked BEFORE creation; the tag is created via POST /repository/tags
-#      (ref = master by default, --ref <sha> otherwise) → release-build triggers on the tag
-#   4. wait for the artifact, approval screen (SHA256) on /dev/tty, password,
-#      local minisign signing, atomic publication into /release, logging
+# FLOW (RELEASE-R3):
+#   1. config + token checked (api scope); tags and the code's version read at the
+#      ref (backend + frontend package.json + "## [X.Y.Z]" CHANGELOG must agree)
+#      → proposes vX.Y.Z, you confirm on /dev/tty, anti-downgrade, tag created
+#   2. release-build builds amd64 + arm64 (scripts/build-agent-release.sh) and
+#      publishes them to the Package Registry: nexus-agent/<agent version>/
+#   3. this script downloads them, checks SHA256SUMS, reuses valid signatures
+#      already there (agent unchanged since an earlier release = nothing to sign)
+#   4. LOCAL REBUILD (default): the tag's sources, its build script, with its pinned
+#      Go image (docker) or a local Go of exactly that version (`go version` checked)
+#      → the sha256 must be identical to the CI's, or NOTHING is signed
+#   5. approval screen (both sha256, rebuild result) → ONE minisign call signs
+#      both binaries; each signature must verify with the PROJECT key
+#      (keys/nexus-release.pub at the tag)
+#   6. .minisig uploaded to the package (read back), then — until R4 — rsync of the
+#      multi-arch layout into the production /release, local copy, audit log
 #
 # Safeguards: strict vX.Y.Z format; anti-downgrade (refuse if a tag >= exists, checked
 # BEFORE creation); tag already existing → clear message + switch to 'approve'; key
@@ -40,9 +49,9 @@
 # append-only log. Any error = exit 3 + ONE [FAILED] message + FAIL entry in
 # the log, never a partial publication.
 #
-# ROLLBACK NOTE: if the tag is created but the rest fails (build KO, refusal at
-# approval), the tag STAYS in GitLab. This is NOT dangerous — no signed binary is
-# published into /release, so nothing is served to agents. Just resume with
+# ROLLBACK NOTE: if the tag is created but the rest fails (build KO, rebuild
+# mismatch, refusal at approval), the tag STAYS in GitLab. This is NOT dangerous —
+# nothing signed is published, so nothing new is served to agents. Resume with
 # "./nexus-release.sh approve vX.Y.Z". No automatic tag deletion (we avoid erasing a
 # legitimate tag on a transient error); after creation the script prints the resume
 # command and the manual deletion link if you wish.
@@ -60,9 +69,10 @@ GITLAB_URL="${GITLAB_URL:-}"                         # e.g. https://gitlab.examp
 PROJECT_ID="${PROJECT_ID:-}"                         # API: url-encoded path (or ID, e.g. 39)
 GITLAB_PROJECT_PATH="${GITLAB_PROJECT_PATH:-}"       # UI link (manual tag deletion)
 RELEASE_JOB="${RELEASE_JOB:-release-build}"
-# Token: PROJECT ACCESS TOKEN scoped write_api on the nexus PROJECT ONLY (Developer role;
-# Maintainer required if 'v*' tags are protected). write_api covers reading AND creating
-# tags — it replaces the old read_api; a single token is enough. ⚠ WRITE right (creates tags).
+# Token: PROJECT ACCESS TOKEN with the `api` scope on the nexus PROJECT ONLY (Developer
+# role; Maintainer required if 'v*' tags are protected). It reads, creates the tag and
+# uploads the signatures to the Package Registry — checked at start (check_token_scope).
+# ⚠ WRITE right.
 GITLAB_TOKEN="${GITLAB_TOKEN:-}"
 DEFAULT_REF="${DEFAULT_REF:-master}"                 # default tagged ref (override: --ref <sha>)
 
@@ -72,6 +82,12 @@ PROD_HOST="${PROD_HOST:-}"                           # REQUIRED: release host se
 PROD_RELEASE_USER="${PROD_RELEASE_USER:-nexus-release}"
 SSH_STRICT="${SSH_STRICT:-accept-new}"               # 'accept-new' (TOFU first contact) or 'yes' (refuse if not pinned)
 
+# Local rebuild tool (the rebuild itself is always ON unless --no-rebuild):
+#   docker = the tag's pinned golang image; go = a local Go toolchain that must be
+#   EXACTLY the version of that image (checked with `go version`, refused otherwise);
+#   auto (default) = docker if installed, else go. Override per run: --rebuild-with.
+REBUILD_WITH="${REBUILD_WITH:-auto}"
+NEXUS_GO="${NEXUS_GO:-go}"                           # local go binary (e.g. /usr/local/go1.26.11/bin/go)
 POLL_TIMEOUT="${POLL_TIMEOUT:-600}"
 POLL_INTERVAL="${POLL_INTERVAL:-15}"
 LOG_DIR="${LOG_DIR:-$HOME/.local/share/nexus-release}"
@@ -120,13 +136,33 @@ check_config() {
     esac
   done
   # The token: never printed.
-  [ -n "$GITLAB_TOKEN" ] || die "GITLAB_TOKEN is not set — a write_api project access token, in the env or ~/.config/nexus-release.env."
+  [ -n "$GITLAB_TOKEN" ] || die "GITLAB_TOKEN is not set — a project access token with the api scope, in the env or ~/.config/nexus-release.env."
 }
 check_config
 
 API="$GITLAB_URL/api/v4/projects/$PROJECT_ID"
 auth=(--header "PRIVATE-TOKEN: $GITLAB_TOKEN")
 command -v curl >/dev/null || die "curl missing."
+
+# RELEASE-R3 — the token must carry the `api` scope: it creates the tag AND
+# uploads the signatures to the Package Registry (read_api is not enough).
+# GET /personal_access_tokens/self also works for project access tokens.
+check_token_scope() {
+  local resp code body scopes
+  resp="$(curl -sS -w $'\n%{http_code}' "${auth[@]}" "$GITLAB_URL/api/v4/personal_access_tokens/self")" \
+    || die "cannot reach $GITLAB_URL (curl error above) — check GITLAB_URL."
+  code="${resp##*$'\n'}"; body="${resp%$'\n'*}"
+  case "$code" in
+    200)
+      scopes="$(printf '%s' "$body" | grep -oE '"scopes":\[[^]]*\]' | head -n 1)"
+      printf '%s' "$scopes" | grep -q '"api"' \
+        || die "GITLAB_TOKEN lacks the 'api' scope (${scopes:-scopes unknown}) — it creates the tag and uploads the signatures to the Package Registry. Create a project access token with 'api' (Developer role; Maintainer if 'v*' tags are protected)."
+      log "token: api scope OK (expires $(printf '%s' "$body" | grep -oE '"expires_at":("[^"]*"|null)' | cut -d: -f2 | tr -d '"'))." ;;
+    401) die "GITLAB_TOKEN rejected (HTTP 401) — expired or revoked?" ;;
+    *) warn "cannot read the token's scopes (HTTP $code) — continuing; the api scope is required (tag creation, signature upload)." ;;
+  esac
+}
+check_token_scope
 
 # Lists clean vX.Y.Z tags (sorted -V), with explicit API errors.
 fetch_tags() {
@@ -135,7 +171,7 @@ fetch_tags() {
   code="${resp##*$'\n'}"; body="${resp%$'\n'*}"
   case "$code" in
     200) : ;;
-    401|403) die "API denies access (HTTP $code) — valid write_api token?" ;;
+    401|403) die "API denies access (HTTP $code) — token with the api scope?" ;;
     404) die "project not found (HTTP 404) — PROJECT_ID ($PROJECT_ID)?" ;;
     *) die "tags API: HTTP $code." ;;
   esac
@@ -155,7 +191,7 @@ fetch_file() {
 }
 pkg_version() { sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' | head -n 1; }
 
-# Creates the tag via the API (write_api). 201 = created; explicit error codes.
+# Creates the tag via the API (api scope). 201 = created; explicit error codes.
 create_tag() {
   local tag="$1" ref="$2" resp code body
   resp="$(curl -sS -w $'\n%{http_code}' -X POST "${auth[@]}" \
@@ -169,19 +205,24 @@ create_tag() {
         die "tag $tag already exists (race?) — (re)sign it: $0 approve $tag"
       fi
       die "tag creation refused (HTTP 400) — invalid ref '$ref'? Detail: $body" ;;
-    401|403) die "creation refused (HTTP $code) — does the token have the write_api scope AND a sufficient role? (protected 'v*' tags → Maintainer required; otherwise Developer). Detail: $body" ;;
+    401|403) die "creation refused (HTTP $code) — does the token have the api scope AND a sufficient role? (protected 'v*' tags → Maintainer required; otherwise Developer). Detail: $body" ;;
     404) die "project or ref not found (HTTP 404) — does the ref '$ref' exist? PROJECT_ID ($PROJECT_ID)? Detail: $body" ;;
     *) die "tag creation: HTTP $code — $body" ;;
   esac
 }
 
 # ---- args: [--ref <sha>] [approve] [vX.Y.Z] ----
-REF="$DEFAULT_REF"; ARGS=()
+REF="$DEFAULT_REF"; ARGS=(); NO_REBUILD=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --ref)   REF="${2:-}"; [ -n "$REF" ] || die "--ref requires an argument (sha or branch name)."; shift 2 ;;
     --ref=*) REF="${1#--ref=}"; [ -n "$REF" ] || die "--ref= empty."; shift ;;
     approve) shift ;;                                  # optional keyword
+    # RELEASE-R3: the local rebuild is ON by default; only this explicit flag
+    # disables it (no env/config switch — a deliberate, visible, logged choice).
+    --no-rebuild) NO_REBUILD=1; shift ;;
+    --rebuild-with)   REBUILD_WITH="${2:-}"; shift 2 ;;
+    --rebuild-with=*) REBUILD_WITH="${1#--rebuild-with=}"; shift ;;
     -*)      die "unknown option: $1" ;;
     *)       ARGS+=("$1"); shift ;;
   esac
@@ -191,7 +232,17 @@ MODE="create"; [ "${#ARGS[@]}" -ge 1 ] && { MODE="approve"; VER="${ARGS[0]}"; }
 # ---- signing/publication preflight (BEFORE any tag creation: fail-fast) ----
 [ -f "$RELEASE_KEY" ] || die "minisign private key not found: $RELEASE_KEY (config RELEASE_KEY)."
 [ -f "$NEXUS_RELEASE_SSH_KEY" ] || die "nexus-release SSH key not found: $NEXUS_RELEASE_SSH_KEY."
-for b in minisign rsync ssh sha256sum awk stat; do command -v "$b" >/dev/null || die "required tool missing: $b."; done
+for b in minisign rsync ssh sha256sum awk stat tar gzip cmp; do command -v "$b" >/dev/null || die "required tool missing: $b."; done
+if [ "$NO_REBUILD" = 0 ]; then
+  case "$REBUILD_WITH" in
+    auto) if command -v docker >/dev/null; then REBUILD_WITH=docker
+          elif command -v "$NEXUS_GO" >/dev/null; then REBUILD_WITH=go
+          else die "the local rebuild (default) needs docker or a local Go toolchain at the pinned version (RELEASING.md). To sign WITHOUT verifying the CI build, pass --no-rebuild explicitly."; fi ;;
+    docker) command -v docker >/dev/null || die "--rebuild-with docker: docker is not installed." ;;
+    go) command -v "$NEXUS_GO" >/dev/null || die "--rebuild-with go: no Go toolchain at '$NEXUS_GO' (config NEXUS_GO; install: RELEASING.md)." ;;
+    *) die "--rebuild-with must be docker or go (got '$REBUILD_WITH')." ;;
+  esac
+fi
 # key permissions (SSH ignores an over-open key → password fallback → failure)
 for k in "$RELEASE_KEY" "$NEXUS_RELEASE_SSH_KEY"; do
   perms="$(stat -c '%a' "$k")" || die "cannot read the permissions of $k."
@@ -201,7 +252,7 @@ done
 # ============================ CREATE MODE ============================
 # Propose a number, confirm it, check anti-downgrade BEFORE creating the tag.
 if [ "$MODE" = "create" ]; then
-  log "reading the tags (write_api)…"
+  log "reading the tags…"
   tags="$(fetch_tags)"
   last="$(printf '%s\n' "$tags" | grep -E '^v' | tail -1 || true)"
   if [ -z "$last" ]; then last_disp="(no clean version)"; else last_disp="$last"; fi
@@ -252,82 +303,195 @@ if [ "$MODE" = "approve" ]; then
   [ "$max" = "$VER" ] || die "anti-downgrade: a more recent tag exists ($max) — approving $VER would publish an older version."
 fi
 
-# ============= COMMON FLOW: artifact → approval → signing → publication =============
-# 1. fetch THIS TAG's artifact (chatty poll)
+# ============= COMMON FLOW: package → rebuild → approval → signing → publication =============
 WORKDIR="$(mktemp -d)"
+sha_of() { sha256sum "$1" | awk '{print $1}'; }
+
+# 1. the AGENT version of this tag: release-build's dist/VERSION artifact (chatty
+#    poll — it exists once the build AND the Package Registry upload succeeded).
 art_url() { printf '%s/jobs/artifacts/%s/raw/%s?job=%s' "$API" "$VER" "$1" "$RELEASE_JOB"; }
-log "waiting for the '$RELEASE_JOB' artifact of tag $VER (timeout ${POLL_TIMEOUT}s)…"
+log "waiting for '$RELEASE_JOB' of tag $VER (timeout ${POLL_TIMEOUT}s)…"
 deadline=$(( $(date +%s) + POLL_TIMEOUT ))
 while :; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' "${auth[@]}" "$(art_url nexus-agent.sha256)") || code=000
+  code=$(curl -sS -o "$WORKDIR/AGENT_VERSION" -w '%{http_code}' "${auth[@]}" "$(art_url dist/VERSION)") || code=000
   case "$code" in
-    200) log "artifact available." ; break ;;
-    401|403) die "API denies access (HTTP $code) — write_api token?" ;;
+    200) break ;;
+    401|403) die "API denies access (HTTP $code) — token with the api scope?" ;;
     404) warn "not ready yet (HTTP 404) — release-build not (yet) succeeded for $VER. $(( deadline - $(date +%s) ))s left." ;;
     *) warn "unexpected response HTTP $code, retrying…" ;;
   esac
-  [ "$(date +%s)" -lt "$deadline" ] || die "timeout: no artifact for $VER (release-build finished/succeeded?)."
+  [ "$(date +%s)" -lt "$deadline" ] || die "timeout: no release-build artifact for $VER (job failed? tag older than RELEASE-R3? artifacts expire after 30 days)."
   sleep "$POLL_INTERVAL"
 done
-dl() { curl -fsSL "${auth[@]}" "$(art_url "$1")" -o "$2" || die "download of artifact '$1' failed."; }
-log "downloading…"
-dl nexus-agent "$WORKDIR/nexus-agent"; dl nexus-agent.sha256 "$WORKDIR/nexus-agent.sha256"; dl VERSION "$WORKDIR/VERSION"
+AGENT_VER="$(tr -d '\r\n' < "$WORKDIR/AGENT_VERSION")"
+printf '%s' "$AGENT_VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' \
+  || die "agent version of $VER is '$AGENT_VER', not X.Y.Z — not a release build."
+VERSION_STR="$AGENT_VER"
 
-# 2. verify the sha256
-( cd "$WORKDIR" && sha256sum -c nexus-agent.sha256 >/dev/null 2>&1 ) \
-  || die "sha256 MISMATCH — the artifact does not match the CI sha. ABORT."
-ART_SHA="$(sha256sum "$WORKDIR/nexus-agent" | awk '{print $1}')"
-VERSION_STR="$(tr -d '\r\n' < "$WORKDIR/VERSION")"; [ -n "$VERSION_STR" ] || die "VERSION empty in the artifact."
+# 2. the agent package (generic Package Registry, uploaded by release-build).
+PKG_API="$API/packages/generic/nexus-agent/$AGENT_VER"
+pkg_get() { curl -sS -o "$2" -w '%{http_code}' "${auth[@]}" "$PKG_API/$1" || echo 000; }
+log "downloading agent $AGENT_VER from the Package Registry (nexus-agent/$AGENT_VER)…"
+code="$(pkg_get SHA256SUMS "$WORKDIR/SHA256SUMS")"
+[ "$code" = 200 ] || die "package nexus-agent/$AGENT_VER incomplete or missing (SHA256SUMS: HTTP $code) — did release-build's upload succeed?"
+for f in VERSION nexus-agent-linux-amd64 nexus-agent-linux-arm64; do
+  code="$(pkg_get "$f" "$WORKDIR/$f")"
+  [ "$code" = 200 ] || die "cannot download nexus-agent/$AGENT_VER/$f (HTTP $code)."
+done
+[ "$(tr -d '\r\n' < "$WORKDIR/VERSION")" = "$AGENT_VER" ] || die "package VERSION ≠ $AGENT_VER — inconsistent package, NOT signed."
+[ "$(wc -l < "$WORKDIR/SHA256SUMS" | tr -d ' ')" = 2 ] || die "SHA256SUMS must list exactly the two binaries."
+( cd "$WORKDIR" && sha256sum -c SHA256SUMS >/dev/null 2>&1 ) \
+  || die "sha256 MISMATCH — the downloaded binaries do not match the package's SHA256SUMS. ABORT."
+SHA_AMD64="$(sha_of "$WORKDIR/nexus-agent-linux-amd64")"; SHA_ARM64="$(sha_of "$WORKDIR/nexus-agent-linux-arm64")"
+ART_SHA="amd64:$SHA_AMD64,arm64:$SHA_ARM64"
 
-# 3. INFORMED APPROVAL
-size=$(wc -c < "$WORKDIR/nexus-agent" | tr -d ' ')
-printf '\n%s──────── RELEASE APPROVAL ────────%s\n' "$c_bld" "$c_rst"
-printf '  Tag            : %s\n' "$VER"
-printf '  Version (CI)   : %s\n' "$VERSION_STR"
-printf '  Artifact       : nexus-agent (%s bytes)\n' "$size"
-printf '  SHA256         : %s%s%s\n' "$c_bld" "$ART_SHA" "$c_rst"
-printf '  Published to   : %s@%s:/release/\n' "$PROD_RELEASE_USER" "$PROD_HOST"
-printf '%s────────────────────────────────────────%s\n' "$c_bld" "$c_rst"
-printf 'Verify that this version + this SHA256 match the expected release.\n'
-reply=""; read -r -p "Approve and sign this release? (y/N) " reply < /dev/tty || true
-case "$reply" in y|Y|yes|YES|oui|OUI) : ;; *) audit REFUSED "not approved"; die "release NOT approved — nothing signed or published." ;; esac
+# 3. the PROJECT public key at this tag (keys/nexus-release.pub): every signature
+#    is checked against it — the key agents and backends trust by default.
+fetch_file keys/nexus-release.pub "$VER" > "$WORKDIR/project.pub"
+grep -Eq '^RW[A-Za-z0-9+/]{54}$' "$WORKDIR/project.pub" || die "keys/nexus-release.pub at $VER is not a minisign public key."
 
-# 4. local signing (distinguish OOM 137 from wrong password)
-log "local signing (minisign) — enter your key password:"
-set +e; minisign -S -s "$RELEASE_KEY" -m "$WORKDIR/nexus-agent"; rc=$?; set -e
-case "$rc" in
-  0) : ;;
-  137) die "minisign KILLED (signal 9 / OOM). scrypt needs ~1–2 GB RAM — increase the LXC RAM." ;;
-  *)   die "signing failed (code $rc) — wrong password?" ;;
-esac
-[ -f "$WORKDIR/nexus-agent.minisig" ] || die "signature missing after minisign -S."
-# local self-check if the public key sits next to the private one
-if [ -f "${RELEASE_KEY%.key}.pub" ]; then
-  if minisign -Vm "$WORKDIR/nexus-agent" -p "${RELEASE_KEY%.key}.pub" >/dev/null 2>&1; then
-    log "signature self-check: OK."
+# 4. signatures already in the package? (a release whose agent did not change
+#    reuses the agent signed by an earlier release: nothing to sign.)
+TO_SIGN=()
+for arch in amd64 arm64; do
+  bin="$WORKDIR/nexus-agent-linux-$arch"
+  code="$(pkg_get "nexus-agent-linux-$arch.minisig" "$bin.minisig")"
+  case "$code" in
+    200)
+      minisign -Vm "$bin" -p "$WORKDIR/project.pub" >/dev/null 2>&1 \
+        || die "nexus-agent/$AGENT_VER/nexus-agent-linux-$arch.minisig exists but does NOT verify with the project key — remove it from the Package Registry by hand, then re-run."
+      log "$arch: already signed (valid signature in the package) — reused." ;;
+    404) rm -f "$bin.minisig"; TO_SIGN+=("$arch") ;;
+    *) die "cannot read nexus-agent/$AGENT_VER/nexus-agent-linux-$arch.minisig (HTTP $code)." ;;
+  esac
+done
+
+# 5. LOCAL REBUILD (default; disabled only by --no-rebuild): the tag's sources,
+#    built by the tag's own scripts/build-agent-release.sh in the tag's pinned Go
+#    image, must give the SAME sha256 as the CI — we verify the CI, we do not trust
+#    it. Only needed when something is about to be signed.
+REBUILD_STATUS="not needed (nothing to sign)"
+if [ "${#TO_SIGN[@]}" -gt 0 ]; then
+  if [ "$NO_REBUILD" = 1 ]; then
+    REBUILD_STATUS="${c_red}SKIPPED (--no-rebuild): the CI build is NOT independently verified${c_rst}"
+    warn "--no-rebuild: signing the CI's bytes WITHOUT rebuilding them locally."
   else
-    die "signature self-check failed (inconsistent pub/priv keys?)."
+    src="$WORKDIR/src"; mkdir -p "$src"
+    log "local rebuild of $VER (tag sources, its build script, its pinned Go version; with $REBUILD_WITH)…"
+    curl -fsS "${auth[@]}" "$API/repository/archive.tar.gz?sha=$VER" -o "$WORKDIR/src.tar.gz" \
+      || die "cannot download the sources of $VER (curl error above)."
+    tar -xzf "$WORKDIR/src.tar.gz" -C "$src" --strip-components=1 || die "cannot extract the sources of $VER."
+    [ -f "$src/scripts/build-agent-release.sh" ] \
+      || die "$VER has no scripts/build-agent-release.sh (tag older than RELEASE-R3): cannot rebuild it the CI's way. Sign without the check only on purpose: --no-rebuild."
+    img="$(awk '/^release-build:/{f=1;next} f&&/^[^ #]/{f=0} f&&/^  image: /{print $2; exit}' "$src/.gitlab-ci.yml")"
+    printf '%s' "$img" | grep -Eq '^golang:[^@ ]+@sha256:[0-9a-f]{64}$' \
+      || die "release-build image at $VER is not pinned by digest ('$img') — refusing to rebuild with a floating image."
+    if [ "$REBUILD_WITH" = go ]; then
+      # Same toolchain as the image: the version in "golang:<X.Y.Z>-alpine@sha256:…".
+      want="go$(printf '%s' "$img" | sed -E 's/^golang:([0-9]+\.[0-9]+(\.[0-9]+)?).*/\1/')"
+      gobin="$(command -v "$NEXUS_GO")"
+      # Clean environment: nothing from the caller (GOFLAGS, GOAMD64, GOEXPERIMENT,
+      # CGO_*…) may change the bytes; GOTOOLCHAIN=local forbids a toolchain switch.
+      goenv=(env -i PATH="$(dirname "$gobin"):/usr/bin:/bin" HOME="$HOME" GOTOOLCHAIN=local GOFLAGS=)
+      if [ -n "${GOPROXY:-}" ]; then goenv+=(GOPROXY="$GOPROXY"); fi
+      have="$("${goenv[@]}" go version | awk '{print $3}')" || die "cannot run '$gobin version'."
+      [ "$have" = "$want" ] \
+        || die "local Go is $have but $VER is built with $want (release-build image $img) — install $want (RELEASING.md) or --rebuild-with docker. NOTHING signed."
+      log "rebuilding with the local toolchain $gobin ($have)…"
+      "${goenv[@]}" AGENT_VERSION="$AGENT_VER" sh "$src/scripts/build-agent-release.sh" "$src/rebuild" >/dev/null \
+        || die "local rebuild failed ($gobin)."
+      rebuilt_with="local $have"
+    else
+      docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e GOCACHE=/tmp/gocache -e GOPATH=/tmp/go \
+        -e GOTOOLCHAIN=local -e AGENT_VERSION="$AGENT_VER" -v "$src:/src" -w /src "$img" \
+        sh scripts/build-agent-release.sh /src/rebuild >/dev/null \
+        || die "local rebuild failed (docker run $img)."
+      rebuilt_with="$img"
+    fi
+    for arch in amd64 arm64; do
+      mine="$(sha_of "$src/rebuild/$arch/nexus-agent")"; ci="$(sha_of "$WORKDIR/nexus-agent-linux-$arch")"
+      [ "$mine" = "$ci" ] || die "REBUILD MISMATCH ($arch): CI $ci, local $mine — the published binary is not what the sources of $VER build. NOTHING signed."
+    done
+    REBUILD_STATUS="${c_grn}identical${c_rst} (amd64 + arm64, $rebuilt_with)"
+    log "local rebuild: identical sha256 for amd64 and arm64."
   fi
 fi
 
-# 5. atomic publication (rsync --delay-updates; cleanly overwrites a republication)
+# 6. INFORMED APPROVAL
+printf '\n%s──────── RELEASE APPROVAL ────────%s\n' "$c_bld" "$c_rst"
+printf '  Tag            : %s\n' "$VER"
+printf '  Agent version  : %s%s\n' "$AGENT_VER" "$([ "v$AGENT_VER" = "$VER" ] || printf '  (agent unchanged since v%s)' "$AGENT_VER")"
+printf '  amd64 SHA256   : %s%s%s\n' "$c_bld" "$SHA_AMD64" "$c_rst"
+printf '  arm64 SHA256   : %s%s%s\n' "$c_bld" "$SHA_ARM64" "$c_rst"
+printf '  Local rebuild  : %s\n' "$REBUILD_STATUS"
+if [ "${#TO_SIGN[@]}" -gt 0 ]; then printf '  To sign        : %s\n' "${TO_SIGN[*]}"; else printf '  To sign        : nothing (already signed)\n'; fi
+printf '  Signatures to  : Package Registry nexus-agent/%s\n' "$AGENT_VER"
+printf '  Published to   : %s@%s:/release/ (until R4)\n' "$PROD_RELEASE_USER" "$PROD_HOST"
+printf '%s────────────────────────────────────────%s\n' "$c_bld" "$c_rst"
+printf 'Verify that this version + these SHA256 match the expected release.\n'
+reply=""; read -r -p "Approve this release? (y/N) " reply < /dev/tty || true
+case "$reply" in y|Y|yes|YES|oui|OUI) : ;; *) audit REFUSED "not approved"; die "release NOT approved — nothing signed or published." ;; esac
+
+# 7. local signing — ONE minisign call (one password) for the binaries to sign;
+#    each signature must verify with the PROJECT key (else: wrong key, nothing sent).
+if [ "${#TO_SIGN[@]}" -gt 0 ]; then
+  files=(); for arch in "${TO_SIGN[@]}"; do files+=("$WORKDIR/nexus-agent-linux-$arch"); done
+  log "local signing (minisign) — enter your key password:"
+  set +e; minisign -S -s "$RELEASE_KEY" -m "${files[@]}"; rc=$?; set -e
+  case "$rc" in
+    0) : ;;
+    137) die "minisign KILLED (signal 9 / OOM). scrypt needs ~1–2 GB RAM — increase the LXC RAM." ;;
+    *)   die "signing failed (code $rc) — wrong password?" ;;
+  esac
+  for f in "${files[@]}"; do
+    [ -f "$f.minisig" ] || die "signature missing after minisign -S: $f.minisig"
+    minisign -Vm "$f" -p "$WORKDIR/project.pub" >/dev/null 2>&1 \
+      || die "the new signature of $(basename "$f") does NOT verify with the project key (keys/nexus-release.pub at $VER) — wrong private key? Nothing uploaded."
+  done
+  log "signature check against the project key: OK."
+
+  # 8. upload the signatures to the package (needs the api scope), read back.
+  for arch in "${TO_SIGN[@]}"; do
+    name="nexus-agent-linux-$arch.minisig"; f="$WORKDIR/$name"
+    curl -sS --fail-with-body -o /dev/null "${auth[@]}" --upload-file "$f" "$PKG_API/$name" \
+      || die "upload of $name to the Package Registry failed (curl error above) — the api scope and a Developer role are required."
+    code="$(pkg_get "$name" "$WORKDIR/check")"
+    [ "$code" = 200 ] && cmp -s "$f" "$WORKDIR/check" || die "the Package Registry does not serve the uploaded $name back."
+    log "$name uploaded and verified."
+  done
+fi
+
+# 9. publication into the production /release (TRANSITIONAL — until the public
+#    image embeds the signed binaries, R4). Multi-arch layout read by the backend
+#    (agent-binaries.ts); rsync --delay-updates: all files switch at the end.
+pub="$WORKDIR/publish"; mkdir -p "$pub/amd64" "$pub/arm64"
+for arch in amd64 arm64; do
+  cp "$WORKDIR/nexus-agent-linux-$arch" "$pub/$arch/nexus-agent"
+  cp "$WORKDIR/nexus-agent-linux-$arch.minisig" "$pub/$arch/nexus-agent.minisig"
+done
+printf '%s\n' "$AGENT_VER" > "$pub/VERSION"
+# + the amd64 pair at the top (the pre-R2 flat layout): a backend older than R2
+# still in production reads only these, and must not serve the old binary under
+# the new VERSION. An R2+ backend reads <arch>/ first and ignores them.
+cp "$pub/amd64/nexus-agent" "$pub/amd64/nexus-agent.minisig" "$pub/"
 log "publishing into /release on $PROD_HOST via $PROD_RELEASE_USER (atomic)…"
 rsync -a --delay-updates -e "ssh -i $NEXUS_RELEASE_SSH_KEY -o StrictHostKeyChecking=$SSH_STRICT" \
-  "$WORKDIR/nexus-agent" "$WORKDIR/nexus-agent.minisig" "$WORKDIR/VERSION" \
-  "$PROD_RELEASE_USER@$PROD_HOST:/" \
-  || die "rsync to $PROD_RELEASE_USER@$PROD_HOST failed — NOTHING published (atomic switch not performed)."
+  "$pub/" "$PROD_RELEASE_USER@$PROD_HOST:/" \
+  || die "rsync to $PROD_RELEASE_USER@$PROD_HOST failed — NOTHING published to /release (atomic switch not performed). The signatures ARE in the Package Registry: re-run \"$0 approve $VER\" (it reuses them)."
 
-# 5b. Keep a LOCAL copy of the signed artifacts (binary + detached signature + VERSION,
-# + public key if available) under $LOG_DIR/artifacts/<tag>/. Lets you re-distribute the
-# EXACT same signed binary later (audit, manual upload) WITHOUT re-signing — the same
-# signed bytes served from /release can be published elsewhere.
+# 10. LOCAL copy of the signed artifacts ($LOG_DIR/artifacts/<tag>/): re-distribute
+#     the EXACT signed bytes later without re-signing.
 ARTIFACT_DIR="$LOG_DIR/artifacts/$VER"
 mkdir -p "$ARTIFACT_DIR"
-cp -f "$WORKDIR/nexus-agent" "$WORKDIR/nexus-agent.minisig" "$WORKDIR/VERSION" "$ARTIFACT_DIR/"
-[ -f "${RELEASE_KEY%.key}.pub" ] && cp -f "${RELEASE_KEY%.key}.pub" "$ARTIFACT_DIR/nexus-release.pub"
+cp -rf "$pub/." "$ARTIFACT_DIR/"
+cp -f "$WORKDIR/SHA256SUMS" "$WORKDIR/project.pub" "$ARTIFACT_DIR/"
 log "signed artifacts kept locally: $ARTIFACT_DIR"
 
-# 6. log
-audit OK "published"
-log "${c_grn}Release $VER published (version $VERSION_STR).${c_rst}"
+# 11. log
+if [ "$NO_REBUILD" = 1 ] && [ "${#TO_SIGN[@]}" -gt 0 ]; then
+  audit OK "published — signed with --no-rebuild (CI build NOT verified locally)"
+else
+  audit OK "published"
+fi
+log "${c_grn}Release $VER published (agent $AGENT_VER, amd64 + arm64).${c_rst}"
 log "Log: $LOG_FILE"

@@ -195,12 +195,70 @@ The tag pipeline refuses a `vX.Y.Z` tag that disagrees with them
 (`release-version-check`), and `nexus-release.sh` proposes exactly that version
 and checks it before creating the tag.
 
-`scripts/nexus-release.sh` does all of the above **for a GitLab CI setup**: it
-creates the tag, waits for the `release-build` job artifact, shows the `sha256`
-for approval, signs offline, and rsyncs the trio to a prod host. It is specific to
-the maintainer's GitLab + prod host; use this manual guide otherwise. Until R3 it
-signs and publishes the **amd64** binary only (flat `release/` layout); the
-`release-build` job already builds both architectures (`dist/<arch>/`).
+`scripts/nexus-release.sh` does all of the above **for a GitLab CI setup**
+(RELEASE-R3). It is specific to the maintainer's GitLab + prod host; use this
+manual guide otherwise.
+
+1. **Tag** — it proposes the code's version, you confirm, it creates `vX.Y.Z`.
+2. **CI `release-build`** — builds amd64 + arm64 with
+   `scripts/build-agent-release.sh` (the one release build) and publishes them to
+   the project's **generic Package Registry**, `nexus-agent/<agent version>/`:
+   `nexus-agent-linux-amd64`, `nexus-agent-linux-arm64`, `VERSION`, `SHA256SUMS`.
+   The package is keyed by the **agent** version: a release whose agent did not
+   change finds it already there (same sha256) and reuses it; different bytes for
+   a published version are refused.
+3. **Signing machine** — downloads the package and checks `SHA256SUMS`, then
+   **rebuilds locally by default**: the tag's sources, built by the tag's own
+   `build-agent-release.sh` in the tag's digest-pinned Go image (Docker required),
+   must give the same sha256 as the CI for both architectures, or nothing is
+   signed. Only `--no-rebuild`, explicit, skips it (shown on the approval screen
+   and written in the audit log). The rebuild runs **with Docker or without**
+   (`--rebuild-with docker|go`, or `REBUILD_WITH` in the config; default: Docker if
+   installed, else Go): without Docker, a local Go toolchain at **exactly** the
+   version of the tag's `release-build` image — checked with `go version` before
+   compiling, refused otherwise — runs the same script in a clean environment
+   (no `GOFLAGS`, `GOAMD64`… from your shell). Both give the same bytes.
+4. **Approval** (both sha256, rebuild result), then **one** `minisign` call signs
+   both binaries (minisign ≥ 0.10, one password). Each signature must verify with
+   the **project key** at the tag (`keys/nexus-release.pub`), or nothing is sent.
+5. **Signatures** `nexus-agent-linux-<arch>.minisig` are uploaded to the same
+   package and read back. Signatures already there and valid are reused: a
+   server-only release signs nothing.
+6. **Until R4**, the multi-arch layout is also rsynced into the production
+   `/release` (what production serves today); R4 replaces this with the public
+   image embedding the signed binaries.
+
+Requirements on the GitLab side: the token needs the **`api`** scope (tag
+creation, signature upload — checked at start: `read_api` is refused), Developer
+role (Maintainer if `v*` tags are protected). Recommended project settings:
+protect `v*` tags; **Packages and registries → Duplicate packages: generic → do
+not allow duplicates**, so a published file can never be replaced (the scripts
+already upload each file at most once and check what the registry serves).
+
+### Installing Go 1.26.11 for a rebuild without Docker
+
+Use the official archive and check it against the checksum published by the Go
+project (<https://go.dev/dl/>, or `curl -s 'https://go.dev/dl/?mode=json&include=all'`):
+
+| Archive | SHA256 |
+|---|---|
+| `go1.26.11.linux-amd64.tar.gz` | `9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec` |
+| `go1.26.11.linux-arm64.tar.gz` | `6c2f29b458b5add0835f18b776f69c8881a6d88428f1484a6da55755e620757e` |
+
+```sh
+curl -fsSLO https://go.dev/dl/go1.26.11.linux-amd64.tar.gz
+echo "9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec  go1.26.11.linux-amd64.tar.gz" | sha256sum -c
+# → go1.26.11.linux-amd64.tar.gz: OK   (anything else: delete it, do not install)
+sudo mkdir -p /usr/local/go1.26.11
+sudo tar -C /usr/local/go1.26.11 --strip-components=1 -xzf go1.26.11.linux-amd64.tar.gz
+/usr/local/go1.26.11/bin/go version   # → go version go1.26.11 linux/amd64
+```
+
+A dedicated directory leaves any other Go on the machine untouched. Point the
+script at it in `~/.config/nexus-release.env`: `NEXUS_GO=/usr/local/go1.26.11/bin/go`
+(and `REBUILD_WITH=go` to prefer it even when Docker is installed). When a release
+moves to a newer Go (the `release-build` image changes), install that version the
+same way — the script names the version it expects.
 
 Its configuration lives in `~/.config/nexus-release.env` (template:
 `scripts/nexus-release.env.example`). **Required** — the script refuses to start,
@@ -212,9 +270,9 @@ naming the variable, if one is empty or still holds a template value
 | `GITLAB_URL` | GitLab instance, e.g. `https://gitlab.mycompany.net` |
 | `PROJECT_ID` | project path URL-encoded (`group%2Fnexus`) or numeric ID |
 | `GITLAB_PROJECT_PATH` | project path, plain (`group/nexus`) — UI links |
-| `GITLAB_TOKEN` | project access token, `write_api` on this project only |
-| `PROD_HOST` | release host serving `/release` |
+| `GITLAB_TOKEN` | project access token, **`api`** scope, on this project only |
+| `PROD_HOST` | release host serving `/release` (until R4) |
 | `PROD_RELEASE_USER` | its confined rsync user (default `nexus-release`) |
 
-Optional, with defaults: `RELEASE_KEY`, `NEXUS_RELEASE_SSH_KEY`, `DEFAULT_REF`,
+Optional, with defaults: `REBUILD_WITH` (`auto`), `NEXUS_GO` (`go`), `RELEASE_KEY`, `NEXUS_RELEASE_SSH_KEY`, `DEFAULT_REF`,
 `RELEASE_JOB`, `SSH_STRICT`, `POLL_TIMEOUT`, `POLL_INTERVAL`, `LOG_DIR`.

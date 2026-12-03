@@ -10,6 +10,29 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Release signing — both architectures, verified rebuild (RELEASE-R3)
+- **One release build**: `scripts/build-agent-release.sh`, run by the CI
+  (`release-build`) and by the signing machine's rebuild. The agent version now
+  also moves when this script changes (its flags decide the bytes).
+- **Package Registry**: `release-build` publishes the agent (amd64, arm64,
+  `VERSION`, `SHA256SUMS`) to the GitLab generic Package Registry,
+  `nexus-agent/<agent version>/`, with the job token — no more 30-day job
+  artifacts as the source of a release. Keyed by agent version: a release without
+  agent change reuses it; different bytes for a published version are refused;
+  every upload is read back.
+- **`nexus-release.sh`** signs **both** architectures in one minisign call,
+  checks each signature against the project key of the tag, and uploads the
+  `.minisig` files to the package; valid signatures already there are reused
+  (nothing to sign for a server-only release). **Local rebuild by default**: the
+  tag's sources must rebuild to the same sha256 as the CI, or nothing is signed;
+  only `--no-rebuild` (explicit, audited) skips it. The rebuild runs with Docker
+  (the tag's pinned image) or without it, with a local Go of exactly the pinned
+  version (`go version` checked, refused otherwise; `--rebuild-with go|docker`) —
+  same script, same bytes. The token must have the `api`
+  scope (checked at start; the old docs said `write_api`, which GitLab does not
+  have). Until R4 it still rsyncs the release to the production `/release`, now in
+  the multi-arch layout.
+
 ### Agent — amd64 and arm64 (RELEASE-R2)
 - **arm64 agent**: `release-build` builds the agent for amd64 **and** arm64 with
   the same reproducible flags (`-trimpath -buildvcs=false`, static, pinned Go

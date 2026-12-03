@@ -364,24 +364,7 @@ describe("install: bootstrap command and install-agent.sh pick the architecture"
   });
 });
 
-describe("CI release-build: amd64 + arm64, reproducible, one sha256 each", () => {
-  const ci = read(".gitlab-ci.yml");
-  const job = ci.slice(ci.indexOf("\nrelease-build:\n"), ci.indexOf("\n# ===", ci.indexOf("\nrelease-build:\n")));
-
-  it("both architectures with the same flags", () => {
-    expect(job).toContain("for arch in amd64 arm64; do");
-    expect(job).toContain('CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -buildvcs=false -ldflags "-w -s -X main.Version=$AGENT_VERSION"');
-    expect(job).toContain('go version -m "dist/$arch/nexus-agent" | grep -q "GOARCH=$arch"');
-    expect(job).toContain("sha256sum nexus-agent | tee nexus-agent.sha256");
-    expect(job).toMatch(/artifacts:\n\s+paths:\n\s+- dist\//);
-  });
-
-  it("keeps the amd64 trio nexus-release.sh signs until R3", () => {
-    expect(job).toContain("cp dist/amd64/nexus-agent dist/amd64/nexus-agent.sha256 dist/VERSION .");
-    for (const f of ["- nexus-agent\n", "- nexus-agent.sha256\n", "- VERSION\n"]) expect(job).toContain(f);
-    expect(read("scripts/nexus-release.sh")).toContain("dl nexus-agent \"$WORKDIR/nexus-agent\"");
-  });
-});
+// The release-build job and its build script: see release-signing.test.ts (RELEASE-R3).
 
 describe("project release key + nexus-release.sh configuration", () => {
   it("keys/nexus-release.pub is the production key, copied into the image", () => {

@@ -41,8 +41,9 @@ variables:
 #   - any other pipeline   -> "<backend/package.json version>-dev+<short sha>"
 #
 # AGENT_VERSION (stamped into the agent binary; "update available" = string
-# inequality with the served version): moves ONLY when agent/ changes.
-#   - the last commit touching agent/ is in a vX.Y.Z tag -> the FIRST such tag
+# inequality with the served version): moves ONLY when the agent's bytes can
+# change — agent/ or scripts/build-agent-release.sh (its build flags, RELEASE-R3).
+#   - the last commit touching them is in a vX.Y.Z tag -> the FIRST such tag
 #     ("X.Y.Z" = the release that shipped this agent code). A later server
 #     release without agent change keeps that version: no new binary, no new
 #     signature, no fleet-wide upgrade.
@@ -64,7 +65,7 @@ version:
       semver_tags() { git tag --merged HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V || true; }
       LAST_TAG="$(semver_tags | tail -n 1)"
       BASE="${LAST_TAG#v}"; [ -n "$BASE" ] || BASE="0.0.0-dev"
-      AGENT_COMMIT="$(git rev-list -1 HEAD -- agent/)"
+      AGENT_COMMIT="$(git rev-list -1 HEAD -- agent/ scripts/build-agent-release.sh)"
       AGENT_TAG=""
       if [ -n "$AGENT_COMMIT" ]; then
         AGENT_TAG="$(git tag --merged HEAD --contains "$AGENT_COMMIT" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | head -n 1 || true)"
@@ -124,8 +125,8 @@ test-backend:
   stage: test
   image: node:22-alpine
   before_script:
-    # bash: the tests run scripts/nexus-release.sh (a bash script) for real.
-    - apk add --no-cache bash
+    # bash + curl: the tests run scripts/nexus-release.sh and ci-publish-agent-package.sh for real.
+    - apk add --no-cache bash curl
     - cd backend
     - npm ci
     - npx prisma generate
@@ -378,17 +379,18 @@ build-agent:
 # ===========================================
 # Release agent — build + sha256 + VERSION (signing & publishing = local script)
 # ===========================================
-# release-build (AUTO on tag vX.Y.Z, ANCHORED to tag): compiles the canonical
-# agent binaries — amd64 AND arm64 (RELEASE-R2), same reproducible flags —,
-# one sha256 per architecture, and VERSION (= AGENT_VERSION from the `version`
-# job, derived from the tag + the agent sha). ARTIFACTS only. The SIGNATURE
-# (offline minisign key) and the PUBLICATION are done by scripts/nexus-release.sh
-# on the signing machine (project-scoped write_api token) — the private key NEVER
-# touches the CI.
-# Artifacts: dist/<arch>/nexus-agent + .sha256, dist/VERSION — the layout the
-# backend serves (agent-binaries.ts). The root nexus-agent, nexus-agent.sha256
-# and VERSION are the amd64 copies nexus-release.sh still signs and rsyncs to
-# /release; they go away when it signs both architectures (R3).
+# release-build (AUTO on tag vX.Y.Z, ANCHORED to tag): builds the agent for amd64
+# AND arm64 with scripts/build-agent-release.sh (the ONE release build, also run
+# by nexus-release.sh for its local rebuild), then publishes them to the GitLab
+# generic Package Registry, nexus-agent/<AGENT_VERSION>/, with the job token
+# (scripts/ci-publish-agent-package.sh, RELEASE-R3): binaries + VERSION +
+# SHA256SUMS, every upload read back and compared. Keyed by the AGENT version: a
+# release whose agent did not change reuses the package (same sha256, nothing to
+# sign); a different build of an already-published version is refused.
+# The SIGNATURE (offline minisign key) is done by scripts/nexus-release.sh on the
+# signing machine, which adds the .minisig files to the package — the private key
+# NEVER touches the CI. dist/ also stays as a job artifact (nexus-release.sh reads
+# dist/VERSION to find the tag's agent version).
 release-build:
   stage: release
   image: golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab
@@ -399,31 +401,14 @@ release-build:
     - job: release-version-check  # RELEASE-R1: no binary from a tag that disagrees with the code
       optional: true
   script:
-    # Reproducible build: -trimpath drops runner-absolute paths, -buildvcs=false
-    # drops the git state Go stamps when a git binary is around (absent from
-    # this image, present on a maintainer's machine), CGO_ENABLED=0 makes a
-    # static binary, and the Go image is pinned by digest above. Together they
-    # let anyone rebuild the exact same bytes (same sha256) from source — the
-    # basis for third-party verification and for the local rebuild before signing.
-    - |
-      set -eu
-      for arch in amd64 arm64; do
-        mkdir -p "dist/$arch"
-        (cd agent && CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -buildvcs=false -ldflags "-w -s -X main.Version=$AGENT_VERSION" -o "../dist/$arch/nexus-agent" ./cmd/nexus-agent)
-        # The binary is the one asked for (an arm64 binary cannot run here).
-        go version -m "dist/$arch/nexus-agent" | grep -q "GOARCH=$arch"
-        (cd "dist/$arch" && sha256sum nexus-agent | tee nexus-agent.sha256)
-      done
-      printf '%s\n' "$AGENT_VERSION" > dist/VERSION
-      ./dist/amd64/nexus-agent --version
-      cp dist/amd64/nexus-agent dist/amd64/nexus-agent.sha256 dist/VERSION .
-      echo "Artifacts ready - amd64 + arm64 binaries, sha256, VERSION=$AGENT_VERSION - locally run scripts/nexus-release.sh approve $CI_COMMIT_TAG"
+    - sh scripts/build-agent-release.sh dist
+    - ./dist/amd64/nexus-agent --version
+    - apk add --no-cache curl
+    - sh scripts/ci-publish-agent-package.sh dist
+    - echo "Agent $AGENT_VERSION in the Package Registry - on the signing machine run scripts/nexus-release.sh approve $CI_COMMIT_TAG"
   artifacts:
     paths:
       - dist/
-      - nexus-agent
-      - nexus-agent.sha256
-      - VERSION
     expire_in: 30 days
   rules:
     # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
