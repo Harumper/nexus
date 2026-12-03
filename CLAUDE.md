@@ -84,6 +84,7 @@ When adding a new alert condition type, update:
 
 ## What NOT to do
 
+- **The CI NEVER writes the production `.env`, nor any server configuration file other than `docker-compose.yml`** (permanent rule, see DEPLOYING.md). `deploy-prod` only copies `docker-compose.yml`, pulls `:<commit sha>`, retags `nexus-{backend,frontend}:latest`, compose down/up. No deploy script/step that edits `.env`, overrides or other server config.
 - Don't add terminal/VNC/Guacamole integration — user chose the `ssh://` + clipboard approach (commit `896fd76`). The docs page explains OS-specific setup.
 - Don't add Docker management — user has Nautilus for that.
 - Don't re-introduce capabilities.

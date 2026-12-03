@@ -19,7 +19,10 @@ ships as a signed release (see [RELEASING.md](RELEASING.md)).
   3. `docker compose down` + `up -d`;
   4. waits until the backend is healthy (the migrations run in its entrypoint)
      and checks that each container runs the image of that commit.
-- The server's `.env` is **never written** by the CI.
+- **Permanent rule: the CI NEVER writes the production `.env`, nor any server
+  configuration file other than `docker-compose.yml`.** Deployment state lives in
+  Docker images and tags only; `.env` and any other server config are managed by
+  hand by the operator. Do not add a deploy step that writes them.
 - The registry login uses the job token on ssh's **stdin** (never in a remote
   command line) and is logged out at the end of the job.
 - The server's SSH host key is **pinned** (no `ssh-keyscan`).
