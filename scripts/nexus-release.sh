@@ -42,8 +42,8 @@
 #      (keys/nexus-release.pub at the tag)
 #   6. .minisig uploaded to the package (read back), local copy, audit log
 #   7. then (RELEASING.md): tag pipeline assemble-backend (embeds the signed agent)
-#      and deploy-prod; master pipeline publish-github and publish-ghcr; tag
-#      pipeline github-release (PUBLISH-BUTTONS)
+#      and deploy-prod; master pipeline publish-github, then publish-ghcr (images
+#      + GitHub Release) (PUBLISH-BUTTONS)
 #
 # Safeguards: strict vX.Y.Z format; anti-downgrade (refuse if a tag >= exists, checked
 # BEFORE creation); tag already existing → clear message + switch to 'approve'; key
@@ -462,7 +462,7 @@ printf '  arm64 SHA256   : %s%s%s\n' "$c_bld" "$SHA_ARM64" "$c_rst"
 printf '  Local rebuild  : %s\n' "$REBUILD_STATUS"
 if [ "${#TO_SIGN[@]}" -gt 0 ]; then printf '  To sign        : %s\n' "${TO_SIGN[*]}"; else printf '  To sign        : nothing (already signed)\n'; fi
 printf '  Signatures to  : Package Registry nexus-agent/%s\n' "$AGENT_VER"
-printf '  Then           : tag pipeline assemble-backend, deploy-prod → master publish-github, publish-ghcr → tag github-release\n'
+printf '  Then           : tag pipeline assemble-backend, deploy-prod → master publish-github, publish-ghcr\n'
 printf '%s────────────────────────────────────────%s\n' "$c_bld" "$c_rst"
 printf 'Verify that this version + these SHA256 match the expected release.\n'
 reply=""; read -r -p "Approve this release? (y/N) " reply < /dev/tty || true
@@ -523,5 +523,5 @@ fi
 log "${c_grn}Agent $AGENT_VER signed (amd64 + arm64) for release $VER.${c_rst}"
 log "Next, in the pipeline of $VER: assemble-backend, then deploy-prod."
 log "  $GITLAB_URL/$GITLAB_PROJECT_PATH/-/pipelines?scope=tags&ref=$VER"
-log "Then, in the master pipeline of this commit: publish-github, publish-ghcr; last, github-release in the pipeline of $VER."
+log "Then, in the master pipeline of this commit: publish-github, then publish-ghcr (images + GitHub Release)."
 log "Log: $LOG_FILE"

@@ -11,11 +11,12 @@ import { promisify } from "node:util";
 //   assemble-backend: backend-signed:<key> = FROM tested backend:<key> + the
 //     agent verified (SHA256SUMS + minisign, project key) in /app/agent/<arch>/;
 //   deploy-prod runs backend-signed:<key>; no /release, no rsync any more.
-// PUBLISH-BUTTONS — one way to publish each thing:
-//   publish-github (master): this commit + its tags, fast-forward only, never forced;
-//   publish-ghcr (master): the TAG pipeline's images of this commit's release,
-//     X.Y.Z never rewritten, X.Y/latest only when highest;
-//   github-release (tag): draft → assets → published, after the two above.
+// PUBLISH-BUTTONS — one way to publish each thing, two buttons on master:
+//   publish-github: this commit + its tags, fast-forward only, never forced;
+//   publish-ghcr: the release of this commit (vX.Y.Z, else the highest rc) in one
+//     click — the TAG pipeline's images on ghcr.io (version never rewritten,
+//     X.Y/latest only for the highest final) + the GitHub Release (draft →
+//     assets → published, rc = prerelease). The tag pipeline publishes nothing.
 // The shell functions are the real ones (scripts/ci-release-lib.sh), run with sh.
 
 const ROOT = join(__dirname, "../../..");
@@ -377,7 +378,10 @@ async function releaseRepo(v: string, opts: { tag?: string; frontend?: string } 
 }
 
 describe("publish_ghcr — refusals before anything is pulled or pushed", () => {
-  const env = (head: string) => ({ CI_COMMIT_SHA: head, GHCR_USER: "u", GHCR_TOKEN: "t", GHCR_NAMESPACE: "h", HOME: tmpdir() });
+  const env = (head: string) => ({
+    CI_COMMIT_SHA: head, GHCR_USER: "u", GHCR_TOKEN: "t", GHCR_NAMESPACE: "h", GITHUB_RELEASE_TOKEN: "g", GITHUB_REPO: "H/n",
+    CI_REGISTRY_IMAGE: "reg.test/nexus", CI_PROJECT_DIR: mkd("nexus-proj-"), HOME: tmpdir(),
+  });
   it("a -dev version, versions that differ, no CHANGELOG section", async () => {
     let { d, head } = await releaseRepo("1.1.0-dev");
     expect((await sh(`publish_ghcr`, env(head), d)).out).toContain("version '1.1.0-dev' is not X.Y.Z — a dev or pre-release version is never published.");
@@ -386,19 +390,39 @@ describe("publish_ghcr — refusals before anything is pulled or pushed", () => 
   });
   it("the release is not tagged yet, or its tag is on another commit", async () => {
     let { d, head } = await releaseRepo("1.1.0");
-    expect((await sh(`publish_ghcr`, env(head), d)).out).toContain("no tag v1.1.0 yet");
+    expect((await sh(`publish_ghcr`, env(head), d)).out).toContain("no tag v1.1.0 (nor v1.1.0-rc.N) on this commit yet");
     ({ d, head } = await releaseRepo("1.1.0"));
     await git(d, "tag", "v1.1.0", "HEAD~1");
     const r = await sh(`publish_ghcr`, env(head), d);
     expect(r.rc).not.toBe(0);
     expect(r.out).toContain(`v1.1.0 is on ${await git(d, "rev-parse", "HEAD~1")}, not on this commit ${head}`);
   });
+  it("the release tag on this commit: vX.Y.Z, else the highest vX.Y.Z-rc.N; its tag-pipeline images", async () => {
+    let { d, head } = await releaseRepo("1.1.0");
+    await git(d, "tag", "v1.1.0-rc.2"); await git(d, "tag", "v1.1.0-rc.10"); await git(d, "tag", "v1.1.0-rc.9");
+    let r = await sh(`publish_ghcr`, env(head), d); // no docker here: stops at the first pull
+    expect(r.out).toContain("Release 1.1.0-rc.10 (tag v1.1.0-rc.10, release candidate, agent 1.0.0)");
+    expect(r.out).toContain("REFUSED: reg.test/nexus/backend-signed:v1.1.0-rc.10 is not in the registry");
+    await git(d, "tag", "v1.1.0");
+    r = await sh(`publish_ghcr`, env(head), d);
+    expect(r.out).toContain("Release 1.1.0 (tag v1.1.0, agent 1.0.0)");
+    expect(r.out).toContain("reg.test/nexus/backend-signed:v1.1.0 is not in the registry");
+    // an rc of ANOTHER version on this commit does not count
+    ({ d, head } = await releaseRepo("1.1.0"));
+    await git(d, "tag", "v1.2.0-rc.1");
+    expect((await sh(`publish_ghcr`, env(head), d)).out).toContain("no tag v1.1.0 (nor v1.1.0-rc.N) on this commit yet");
+  });
+
   it("release_agent_of: the first release containing the last agent change", async () => {
     const { d } = await releaseRepo("1.1.0", { tag: "v1.1.0" });
     expect((await sh(`release_agent_of v1.1.0`, {}, d)).out.trim()).toBe("1.0.0"); // agent unchanged since 1.0.0
     writeFileSync(join(d, "agent/main.go"), "package main // changed\n");
     await git(d, "commit", "-qam", "agent change"); await git(d, "tag", "v1.2.0");
     expect((await sh(`release_agent_of v1.2.0`, {}, d)).out.trim()).toBe("1.2.0");
+    // an rc with an agent change ships the last FINAL release's agent (only finals sign one)
+    writeFileSync(join(d, "agent/main.go"), "package main // changed again\n");
+    await git(d, "commit", "-qam", "agent change 2"); await git(d, "tag", "v1.3.0-rc.1");
+    expect((await sh(`release_agent_of v1.3.0-rc.1`, {}, d)).out.trim()).toBe("1.2.0");
   });
 });
 
@@ -466,8 +490,8 @@ describe("CI wiring", () => {
     expect(lib).toContain("fetch_signed_agent \"$av\" \"$w/ctx/agent\" keys/nexus-release.pub");
   });
 
-  it("three manual buttons: publish-github + publish-ghcr on master, github-release on tags; no other publication", () => {
-    const pg = job("publish-github"), pc = job("publish-ghcr"), gr = job("github-release");
+  it("two manual buttons on master; the tag pipeline publishes nothing", () => {
+    const pg = job("publish-github"), pc = job("publish-ghcr");
     for (const j of [pg, pc]) {
       expect(j).toContain("stage: publish");
       expect(j).toMatch(/- if: '\$CI_COMMIT_BRANCH == "master"'\n\s+when: manual\n\s+allow_failure: true/);
@@ -477,17 +501,24 @@ describe("CI wiring", () => {
     }
     expect(pg).toContain("publish_github");
     expect(pc).toContain("publish_ghcr");
-    expect(gr).toContain("github_release_job");
-    expect(gr).toContain("if: '$CI_COMMIT_TAG =~ /^v[0-9]+\\.[0-9]+\\.[0-9]+(-rc\\.[0-9]+)?$/'");
-    expect(gr).toMatch(/needs:\n\s+- version\n\s+- assemble-backend/);
-    expect(ci).not.toMatch(/\npublish-release:\n/);
-    // only publish-ghcr pushes images to ghcr; only github-release creates Releases
+    expect(ci).not.toMatch(/\n(publish-release|github-release):\n/);
+    // in a tag pipeline, the only manual jobs are assemble-backend and deploy-prod
+    const manualOnTags = Object.keys(Object.fromEntries(
+      [...ci.matchAll(/\n([a-z][a-z0-9-]*):\n/g)].map((m) => [m[1], 1]),
+    )).filter((n) => {
+      const j = job(n);
+      return /CI_COMMIT_TAG/.test(j) && /when: manual/.test(j) && !/CI_COMMIT_BRANCH == "master"'\n\s+when: manual/.test(j);
+    });
+    expect(manualOnTags.sort()).toEqual(["assemble-backend", "deploy-prod"]);
+    // one click = images + Release; the GitHub tag is checked before anything is pushed
     const lib = read("scripts/ci-release-lib.sh");
-    const body = (fn: string) => lib.slice(lib.indexOf(`\n${fn}() (`), lib.indexOf("\n)\n", lib.indexOf(`\n${fn}() (`)));
-    expect(body("github_release_job")).not.toContain("publish_image");
-    expect(body("publish_ghcr")).not.toContain("github_release");
-    expect(body("publish_ghcr")).toContain('src_b="$CI_REGISTRY_IMAGE/backend-signed:$tag"; src_f="$CI_REGISTRY_IMAGE/frontend:$tag"');
-    expect(body("publish_ghcr")).toContain("verify_embedded_agent");
+    const body = lib.slice(lib.indexOf("\npublish_ghcr() ("), lib.indexOf("\n)\n", lib.indexOf("\npublish_ghcr() (")));
+    expect(body).toContain('src_b="$CI_REGISTRY_IMAGE/backend-signed:$tag"; src_f="$CI_REGISTRY_IMAGE/frontend:$tag"');
+    expect(body).toContain("verify_embedded_agent");
+    const at = (x: string) => { const i = body.indexOf(x); expect(i, x).toBeGreaterThan(-1); return i; };
+    expect(at('gh_tag_on_commit "$tag"')).toBeLessThan(at('publish_image "$src_b"'));
+    expect(at('publish_image "$src_f"')).toBeLessThan(at('github_release "$tag"'));
+    expect(lib).not.toContain("github_release_job");
     expect(ci).toMatch(/stages:\n\s+- test\n\s+- build\n\s+- release\n\s+- publish\n\s+- deploy/);
   });
 

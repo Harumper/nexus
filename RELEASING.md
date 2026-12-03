@@ -239,59 +239,63 @@ mirror and production; use this manual guide otherwise.
 7. **`deploy-prod`** (tag pipeline) deploys `backend-signed:vX.Y.Z` and checks the
    running backend embeds the expected agent for both architectures, with no
    `/release` override.
-8. **Publication — three manual buttons**, one way to publish each thing (below).
+8. **Publication — two manual buttons on `master`**, one way to publish each
+   thing (below). The tag pipeline publishes nothing: its only manual jobs are
+   `assemble-backend` and `deploy-prod`.
 
-### Publication — three buttons
+### Publication — two buttons on master
 
-| What | Button | Pipeline |
-|---|---|---|
-| Code + tags → `github.com/Harumper/nexus` | **`publish-github`** | `master` |
-| Images → `ghcr.io/harumper/nexus-{backend,frontend}` | **`publish-ghcr`** | `master` |
-| GitHub Release (binaries, `.minisig`, `SHA256SUMS`, notes) | **`github-release`** | the tag `vX.Y.Z` |
+| What | Button |
+|---|---|
+| Code + tags → `github.com/Harumper/nexus` | **`publish-github`** |
+| Images → `ghcr.io/harumper/nexus-{backend,frontend}` **and** the GitHub Release (binaries, `.minisig`, `SHA256SUMS`, notes) | **`publish-ghcr`** |
 
-Nothing else publishes: no automatic mirror, no image push from a tag pipeline, no
-Release from master. For a release `vX.Y.Z`, in this order — after
-`assemble-backend` (and `deploy-prod`) in the tag pipeline:
+Nothing else publishes: no automatic mirror, nothing from a tag pipeline. For a
+release `vX.Y.Z` (or `vX.Y.Z-rc.N`), after `assemble-backend` (and `deploy-prod`) in
+the tag pipeline, in the `master` pipeline **of the release commit**:
 
-1. **`publish-github`** — in the `master` pipeline of the release commit (or any
-   later one): pushes that commit as GitHub `master` and every tag it contains.
-   Fast-forward only, **never `--force`**: if GitHub `master` has commits GitLab
-   does not, the job fails and lists them — merge them into GitLab `master`, then
-   use the new pipeline. A tag already on GitHub on another object is refused (a
-   published tag never moves). GitHub already ahead (published from a newer
-   pipeline) is fine. The token reaches git through `GIT_ASKPASS` — never in a URL,
-   a command line or the log. The log lists the tracked files that look sensitive
-   (`CLAUDE.md`, `.claude/`, `pentest/`, `.env`, keys, dumps…) — informative, not
-   blocking yet: review it before the first publication.
-2. **`publish-ghcr`** — in the `master` pipeline **of the release commit**: the
-   version is both `package.json` (they must agree, with a `## [X.Y.Z]` CHANGELOG
-   section; a `-dev` or pre-release version is refused); the tag `vX.Y.Z` must
-   point at this commit; the images are the **tag pipeline's**
-   `backend-signed:vX.Y.Z` and `frontend:vX.Y.Z` — both labelled `X.Y.Z` and built
-   from this commit (a `-dev` build is refused), the backend's agent verified
-   again (Package Registry, `SHA256SUMS`, signature, served by the backend in the
-   image). `X.Y.Z` already on ghcr.io → **refused**, never rewritten (a publication
-   interrupted between the two images is completed, the existing one must be the
-   very same image). `X.Y` if it is the highest `X.Y.*` (a backport moves its
-   `X.Y`), `latest` if it is the highest version. Every push is verified by digest.
-   Pressed too early (tag absent, `assemble-backend` not run) it refuses: retry
-   it later.
-3. **`github-release`** — in the tag pipeline: needs the tag on GitHub (step 1)
-   and, for a final version, its images on ghcr.io identical to the tag's (step 2;
-   their digests go into the notes). Created as a draft, assets uploaded or
-   checked identical, then published (`latest` per the same rule). Assets:
-   `nexus-agent-linux-{amd64,arm64}`, their `.minisig`, `SHA256SUMS`,
-   `nexus-release.pub`; notes = the CHANGELOG section + image digests + how to
-   verify. Safe to re-run.
+1. **`publish-github`** — pushes that commit as GitHub `master` and every tag it
+   contains (it also works from any later pipeline). Fast-forward only, **never
+   `--force`**: if GitHub `master` has commits GitLab does not, the job fails and
+   lists them — merge them into GitLab `master`, then use the new pipeline. A tag
+   already on GitHub on another object is refused (a published tag never moves).
+   GitHub already ahead (published from a newer pipeline) is fine. The token
+   reaches git through `GIT_ASKPASS` — never in a URL, a command line or the log.
+   The log lists the tracked files that look sensitive (`CLAUDE.md`, `.claude/`,
+   `pentest/`, `.env`, keys, dumps…) — informative, not blocking yet: review it
+   before the first publication.
+2. **`publish-ghcr`** — one click, images **and** GitHub Release:
+   - the version is both `package.json` (they must agree, with a `## [X.Y.Z]`
+     CHANGELOG section; a `-dev` version is refused);
+   - the release tag on this commit: `vX.Y.Z`, else the highest `vX.Y.Z-rc.N`
+     (a release candidate); none → refused (retry once tagged);
+   - the images are the **tag pipeline's** `backend-signed:<tag>` and
+     `frontend:<tag>`, labelled with the release version and built from this
+     commit (a `-dev` build is refused); the backend's agent is verified again
+     (Package Registry, `SHA256SUMS`, signature, served by the backend in the
+     image) — `assemble-backend` not run yet → refused, retry later;
+   - the tag must already be on GitHub at this commit (`publish-github`) —
+     checked **before** anything is pushed;
+   - **ghcr.io**: the version tag is never rewritten; `X.Y` if it is the highest
+     `X.Y.*` final (a backport moves its `X.Y`), `latest` if it is the highest final
+     version; an rc gets `X.Y.Z-rc.N` only. Every push is verified by digest;
+   - **GitHub Release**: created as a draft, assets uploaded or checked identical,
+     then published — `latest` per the same rule, an rc is a **prerelease**.
+     Assets: `nexus-agent-linux-{amd64,arm64}`, their `.minisig`, `SHA256SUMS`,
+     `nexus-release.pub`; notes = the CHANGELOG section + the ghcr.io digests +
+     how to verify;
+   - already published (images **and** Release) → **refused**; images there (the
+     very same) but the Release not published (a failure in between) → the click
+     completes it.
 
 Between releases, `publish-github` alone publishes `master` (the code moves on,
 `latest` images stay those of the last release).
 
 A release candidate `vX.Y.Z-rc.N` (package.json and CHANGELOG at `X.Y.Z`) ships
 the agent of the last **final** release: `nexus-release.sh` only handles final
-tags, and an agent change has to go through a final release to be signed. An rc
-gets a GitHub **prerelease** (`github-release`), without images: `publish-ghcr`
-publishes final versions only.
+tags (tag an rc by hand: `git tag vX.Y.Z-rc.N <commit>`), and an agent change has
+to go through a final release to be signed. `publish-ghcr` publishes it like a
+final version, as `X.Y.Z-rc.N` images and a GitHub prerelease.
 
 Requirements on the GitLab side: the token needs the **`api`** scope (tag
 creation, signature upload — checked at start: `read_api` is refused), Developer
@@ -348,14 +352,14 @@ are no longer read (no more rsync to production): remove them.
 |---|---|---|
 | `GHCR_TOKEN` | GitLab CI/CD variable — **masked and hidden, protected** | GitHub **classic** personal access token, scope **`write:packages`** only (it implies `read:packages`; nothing else — no `repo`, no `delete:packages`), with an expiration date. ghcr.io does not accept fine-grained tokens for pushing. |
 | `GHCR_USER` | GitLab CI/CD variable — protected | the GitHub login owning `GHCR_TOKEN` (`Harumper`) |
-| `GITHUB_RELEASE_TOKEN` | GitLab CI/CD variable — **masked and hidden, protected** | GitHub **fine-grained** personal access token: resource owner `Harumper`, repository access **only `Harumper/nexus`**, repository permissions **Contents: Read and write** (Metadata: read-only is added automatically), nothing else, with an expiration date. Used by `github-release` (API) **and** `publish-github` (git push over HTTPS — Contents: write is what a push needs). If a `.github/workflows/` file is ever committed, GitHub refuses the push unless the token also has **Workflows: Read and write**. |
+| `GITHUB_RELEASE_TOKEN` | GitLab CI/CD variable — **masked and hidden, protected** | GitHub **fine-grained** personal access token: resource owner `Harumper`, repository access **only `Harumper/nexus`**, repository permissions **Contents: Read and write** (Metadata: read-only is added automatically), nothing else, with an expiration date. Used by `publish-ghcr` (Releases API) **and** `publish-github` (git push over HTTPS — Contents: write is what a push needs). If a `.github/workflows/` file is ever committed, GitHub refuses the push unless the token also has **Workflows: Read and write**. |
 | `GITLAB_TOKEN` (signing machine) | `~/.config/nexus-release.env` | unchanged: project access token, `api` scope, Developer (Maintainer if `v*` tags are protected) |
 | `CI_JOB_TOKEN` | built in | reads the Package Registry and the project registry — nothing to create |
 
 GitLab settings: **protect `v*` tags** (Settings → Repository → Protected tags)
 **and keep `master` protected** — protected variables are only given to protected
-refs: without it the tag pipeline (`github-release`) and the master buttons
-(`publish-github`, `publish-ghcr`) cannot publish; keep **generic duplicate
+refs: without it the master buttons (`publish-github`, `publish-ghcr`) cannot
+publish; keep **generic duplicate
 packages disallowed**.
 
 **The GitLab push mirror to GitHub goes away** (Settings → Repository → Mirroring

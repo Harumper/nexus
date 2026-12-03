@@ -26,7 +26,7 @@ variables:
   # RELEASE-R4 — public distribution (override in CI/CD variables if needed).
   PUBLIC_SOURCE_URL: "https://github.com/Harumper/nexus"
   GHCR_NAMESPACE: "harumper"         # ghcr.io/<namespace>/nexus-{backend,frontend} (lowercase)
-  GITHUB_REPO: "Harumper/nexus"      # the public repository: publish-github pushes it, github-release attaches the Releases
+  GITHUB_REPO: "Harumper/nexus"      # the public repository: publish-github pushes it, publish-ghcr attaches the Releases
   # Targeted Secret Detection exclusion (GitLab CE: custom rulesets are an Ultimate
   # feature and would be ignored). Only this file, which holds the deliberately
   # committed TEST key material of the cross-language crypto interop vectors (no
@@ -474,17 +474,19 @@ assemble-backend:
       when: never
     - if: '$CI_COMMIT_TAG'
       when: manual
-      allow_failure: false   # blocks the tag pipeline until run: deploy-prod / github-release need it
+      allow_failure: false   # blocks the tag pipeline until run: deploy-prod needs it
     - if: '$CI_COMMIT_BRANCH == "master"'
 
 # ===========================================
-# Publication — three MANUAL buttons, one way to publish each thing (PUBLISH-BUTTONS)
+# Publication — two MANUAL buttons on master, one way to publish each thing (PUBLISH-BUTTONS)
 # ===========================================
-#   publish-github  (master) code + tags      → github.com/$GITHUB_REPO
-#   publish-ghcr    (master) images           → ghcr.io/$GHCR_NAMESPACE/nexus-{backend,frontend}
-#   github-release  (tag)    Release page     → binaries, .minisig, SHA256SUMS, notes
-# Order for a release vX.Y.Z (RELEASING.md): tag + sign (nexus-release.sh) →
-# assemble-backend (tag) → deploy-prod → publish-github → publish-ghcr → github-release.
+#   publish-github (master) code + tags              → github.com/$GITHUB_REPO
+#   publish-ghcr   (master) images + GitHub Release  → ghcr.io/$GHCR_NAMESPACE/nexus-{backend,frontend},
+#                                                      binaries, .minisig, SHA256SUMS, notes
+# The tag pipeline publishes nothing: its only manual jobs are assemble-backend and
+# deploy-prod. Order for a release vX.Y.Z (or vX.Y.Z-rc.N) (RELEASING.md): tag + sign
+# (nexus-release.sh) → assemble-backend (tag) → deploy-prod → publish-github →
+# publish-ghcr, both in the master pipeline of the release commit.
 # allow_failure: a master pipeline whose buttons were not pressed stays green.
 # Logic: scripts/ci-release-lib.sh. Tokens: protected + masked CI/CD variables,
 # so master must be a protected branch and v* protected tags.
@@ -513,12 +515,17 @@ publish-github:
       when: manual
       allow_failure: true
 
-# publish-ghcr: the release of THIS commit — version = both package.json (and a
-# CHANGELOG section), tag vX.Y.Z on this commit — from the TAG pipeline's images
-# (backend-signed:vX.Y.Z with its signed agent verified again, frontend:vX.Y.Z,
-# both labelled X.Y.Z: never a -dev image). X.Y.Z already published → refused,
-# never rewritten; X.Y and latest only for the highest version; every push
-# verified by digest. Retry it once the tag pipeline's assemble-backend ran.
+# publish-ghcr: the release of THIS commit, in one click — version = both
+# package.json (and a CHANGELOG section); release tag on this commit: vX.Y.Z, else
+# the highest vX.Y.Z-rc.N; the TAG pipeline's images (backend-signed:<tag> with its
+# signed agent verified again, frontend:<tag>), labelled with the release version:
+# never a -dev image. The tag must already be on GitHub (checked before any push).
+#   ghcr.io: <version> never rewritten; X.Y / latest only for the highest final
+#   version, never for an rc; every push verified by digest.
+#   GitHub Release: binaries, .minisig, SHA256SUMS, public key, CHANGELOG notes +
+#   image digests; an rc is a prerelease. Already published (images + Release) →
+#   refused; images there but Release not published → completed.
+# Retry it once the tag pipeline's assemble-backend ran.
 publish-ghcr:
   extends: .docker-build
   stage: publish
@@ -537,29 +544,6 @@ publish-ghcr:
     - if: '$CI_COMMIT_BRANCH == "master"'
       when: manual
       allow_failure: true
-
-# github-release (release tags vX.Y.Z / vX.Y.Z-rc.N): the GitHub Release —
-# signed binaries, .minisig, SHA256SUMS, public key, CHANGELOG notes. The tag must
-# be on GitHub (publish-github) and, for a final version, its images on ghcr.io
-# (publish-ghcr), identical to this tag's (digests in the notes). An -rc is a
-# prerelease without images. Re-runnable after a partial failure.
-github-release:
-  extends: .docker-build
-  stage: publish
-  script:
-    - |
-      set -euo pipefail
-      apk add --no-cache curl minisign jq >/dev/null
-      . scripts/ci-release-lib.sh
-      github_release_job
-  needs:
-    - version
-    - assemble-backend
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'
-      when: never
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$/'
-      when: manual
 
 # ===========================================
 # Deploy Production (Nexus server)

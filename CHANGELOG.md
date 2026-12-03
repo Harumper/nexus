@@ -10,22 +10,25 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
-### Publication — three manual buttons, one way to publish each thing (PUBLISH-BUTTONS)
+### Publication — two manual buttons on master, one way to publish each thing (PUBLISH-BUTTONS)
 - **`publish-github`** (master): pushes the pipeline's commit as GitHub `master`
   and the tags it contains — fast-forward only, never `--force` (a diverged GitHub
   `master` or a tag published elsewhere fails the job, saying what to do); the
   token goes through `GIT_ASKPASS`, never a URL or a command line; the log lists
   tracked files that look sensitive (not blocking yet). Replaces the GitLab push
   mirror.
-- **`publish-ghcr`** (master): publishes the release of the pipeline's commit —
-  version from both `package.json` (and the CHANGELOG), tag `vX.Y.Z` on that
-  commit, the **tag pipeline's** images (`backend-signed:vX.Y.Z` with its signed
-  agent verified again, `frontend:vX.Y.Z`), never a `-dev` build. An `X.Y.Z`
-  already on ghcr.io is refused, never rewritten; `X.Y` / `latest` as in R4.
-- **`github-release`** (tag) replaces `publish-release`: the GitHub Release only
-  (binaries, signatures, `SHA256SUMS`, key, notes with the ghcr.io digests), once
-  the tag is on GitHub and, for a final version, its images on ghcr.io. An `-rc`
-  is a prerelease without images.
+- **`publish-ghcr`** (master) replaces `publish-release`: one click publishes the
+  release of the pipeline's commit — images on ghcr.io **and** the GitHub
+  Release. Version from both `package.json` (and the CHANGELOG); release tag on
+  that commit (`vX.Y.Z`, else the highest `vX.Y.Z-rc.N`); the **tag pipeline's**
+  images (`backend-signed:<tag>` with its signed agent verified again,
+  `frontend:<tag>`), never a `-dev` build; the tag must be on GitHub before
+  anything is pushed. The version tag is never rewritten, `X.Y` / `latest` as in
+  R4 (never for an rc); Release with binaries, signatures, `SHA256SUMS`, key,
+  notes + ghcr.io digests, an rc as a prerelease. Already published → refused; a
+  publication interrupted before the Release is completed.
+- The tag pipeline publishes nothing: its manual jobs are `assemble-backend` and
+  `deploy-prod`.
 - Images are keyed by **tag** in a tag pipeline (`backend:vX.Y.Z`) and by commit
   otherwise: the master and tag pipelines of one commit no longer overwrite each
   other's `backend:<sha>` / `backend-signed:<sha>` / `frontend:<sha>`.
