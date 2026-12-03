@@ -41,9 +41,10 @@
 #      both binaries; each signature must verify with the PROJECT key
 #      (keys/nexus-release.pub at the tag)
 #   6. .minisig uploaded to the package (read back), local copy, audit log
-#   7. then (RELEASING.md): tag pipeline assemble-backend (embeds the signed agent)
-#      and deploy-prod; master pipeline publish-github, then publish-ghcr (images
-#      + GitHub Release) (PUBLISH-BUTTONS)
+#   7. starts assemble-backend in the tag pipeline (API "play"; best effort, never
+#      fatal) and prints the pipeline link; then (RELEASING.md): deploy-prod
+#      (manual), and in the master pipeline publish-github, then publish-ghcr
+#      (images + GitHub Release) (PUBLISH-BUTTONS)
 #
 # Safeguards: strict vX.Y.Z format; anti-downgrade (refuse if a tag >= exists, checked
 # BEFORE creation); tag already existing → clear message + switch to 'approve'; key
@@ -462,7 +463,7 @@ printf '  arm64 SHA256   : %s%s%s\n' "$c_bld" "$SHA_ARM64" "$c_rst"
 printf '  Local rebuild  : %s\n' "$REBUILD_STATUS"
 if [ "${#TO_SIGN[@]}" -gt 0 ]; then printf '  To sign        : %s\n' "${TO_SIGN[*]}"; else printf '  To sign        : nothing (already signed)\n'; fi
 printf '  Signatures to  : Package Registry nexus-agent/%s\n' "$AGENT_VER"
-printf '  Then           : tag pipeline assemble-backend, deploy-prod → master publish-github, publish-ghcr\n'
+printf '  Then           : this script starts assemble-backend → deploy-prod (click) → master publish-github, publish-ghcr\n'
 printf '%s────────────────────────────────────────%s\n' "$c_bld" "$c_rst"
 printf 'Verify that this version + these SHA256 match the expected release.\n'
 reply=""; read -r -p "Approve this release? (y/N) " reply < /dev/tty || true
@@ -521,7 +522,40 @@ else
   audit OK "signed"
 fi
 log "${c_grn}Agent $AGENT_VER signed (amd64 + arm64) for release $VER.${c_rst}"
-log "Next, in the pipeline of $VER: assemble-backend, then deploy-prod."
-log "  $GITLAB_URL/$GITLAB_PROJECT_PATH/-/pipelines?scope=tags&ref=$VER"
+
+# 12. start assemble-backend in the tag pipeline (it embeds the agent just signed).
+#     Best effort, NEVER fatal: the signatures are published whatever happens here;
+#     anything unexpected (job already started, pipeline or job not found, no right
+#     to run it) is reported and left to a click. deploy-prod stays a manual click.
+start_assemble() {
+  local code jid="" st=""
+  if [ -z "${PIPELINE_ID:-}" ]; then
+    warn "assemble-backend not started: the pipeline of $VER is unknown — start it by hand."; return 0
+  fi
+  code="$(api_json "$API/pipelines/$PIPELINE_ID/jobs?per_page=100" "$WORKDIR/jobs-now.json")"
+  if [ "$code" != 200 ]; then
+    warn "assemble-backend not started: cannot list the jobs of pipeline $PIPELINE_ID (HTTP $code) — start it by hand."; return 0
+  fi
+  read -r jid st < <(jq -r '[.[] | select(.name == "assemble-backend")] | max_by(.id) // empty | "\(.id) \(.status)"' \
+    "$WORKDIR/jobs-now.json" 2>/dev/null || true) || true
+  case "$st" in
+    "") warn "assemble-backend not started: no such job in pipeline $PIPELINE_ID — start it by hand." ;;
+    manual)
+      code="$(curl -sS -o "$WORKDIR/play.json" -w '%{http_code}' -X POST "${auth[@]}" "$API/jobs/$jid/play" || echo 000)"
+      case "$code" in
+        200|201) log "assemble-backend #$jid started (it embeds agent $AGENT_VER)." ;;
+        403) warn "assemble-backend #$jid not started (HTTP 403): the token's role cannot run jobs on the protected tag $VER — start it by hand." ;;
+        *) warn "assemble-backend #$jid not started (HTTP $code) — start it by hand." ;;
+      esac ;;
+    *) warn "assemble-backend #$jid is already '$st': not started again." ;;
+  esac
+}
+start_assemble
+if [ -n "${PIPELINE_ID:-}" ]; then
+  log "Pipeline of $VER: $GITLAB_URL/$GITLAB_PROJECT_PATH/-/pipelines/$PIPELINE_ID"
+else
+  log "Pipelines of $VER: $GITLAB_URL/$GITLAB_PROJECT_PATH/-/pipelines?scope=tags&ref=$VER"
+fi
+log "Next: deploy-prod there (manual) once assemble-backend has passed."
 log "Then, in the master pipeline of this commit: publish-github, then publish-ghcr (images + GitHub Release)."
 log "Log: $LOG_FILE"

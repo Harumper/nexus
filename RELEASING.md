@@ -225,8 +225,11 @@ mirror and production; use this manual guide otherwise.
 5. **Signatures** `nexus-agent-linux-<arch>.minisig` are uploaded to the same
    package and read back. Signatures already there and valid are reused: a
    server-only release signs nothing.
-6. **`assemble-backend`** (tag pipeline, manual — run it once the script has
-   signed) builds `backend-signed:vX.Y.Z` = `FROM` the **tested**
+6. **`assemble-backend`** (tag pipeline, manual — **the script starts it** once
+   the signatures are uploaded and verified, through the API, and prints the
+   pipeline link; if it cannot — job already started, pipeline or job not found,
+   token not allowed to run jobs on the protected tag — it says so and ends
+   normally: start it by hand) builds `backend-signed:vX.Y.Z` = `FROM` the **tested**
    `backend:vX.Y.Z` (not rebuilt) + the signed agent in `/app/agent/<arch>/`. The
    agent is embedded only if each binary matches `SHA256SUMS` and its `.minisig`
    verifies with `keys/nexus-release.pub`; the backend inside the image must then

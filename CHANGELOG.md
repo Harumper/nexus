@@ -33,6 +33,13 @@ the "Supply chain & agent integrity" section of the README.
   otherwise: the master and tag pipelines of one commit no longer overwrite each
   other's `backend:<sha>` / `backend-signed:<sha>` / `frontend:<sha>`.
 
+### Changed
+- **`nexus-release.sh` starts `assemble-backend`** of the tag pipeline once the
+  signatures are uploaded and verified (GitLab API `jobs/:id/play`), then prints
+  the pipeline link. Best effort: a job already started, a pipeline or job not
+  found, or a token not allowed to run it is reported, never an error.
+  `deploy-prod` stays a manual click.
+
 ### Fixed
 - **`nexus-release.sh` waited forever on a release tag** (v0.2.0): it read
   release-build's `dist/VERSION` through GitLab's "latest successful pipeline of

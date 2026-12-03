@@ -61,7 +61,7 @@ let base = "";
 const store = new Map<string, Buffer>();
 const tokens: Record<string, string[]> = { job: [], good: ["api", "read_api"], readonly: ["read_api"] };
 const TAG_SHA = "efd2c7fc3734c54c9c0315f7285f423e2f4261fe";
-const tagPipeline = { sha: TAG_SHA, build: "success" };
+const tagPipeline = { sha: TAG_SHA, build: "success", assemble: "manual", playCode: 200, played: [] as string[] };
 
 beforeAll(async () => {
   server = createServer((req, res) => {
@@ -88,8 +88,16 @@ beforeAll(async () => {
       return void json([
         { id: 500, status: "success", name: "version", user: { name: "release-build" }, pipeline: { id: 77, status: "manual" } },
         { id: 501, status: tagPipeline.build, name: "release-build", pipeline: { id: 77, status: "manual" } },
-        { id: 502, status: "manual", name: "assemble-backend", pipeline: { id: 77, status: "manual" } },
+        ...(tagPipeline.assemble ? [{ id: 502, status: tagPipeline.assemble, name: "assemble-backend", pipeline: { id: 77, status: "manual" } }] : []),
+        { id: 503, status: "manual", name: "deploy-prod", pipeline: { id: 77, status: "manual" } },
       ]);
+    const play = new RegExp(`^${P}/jobs/(\\d+)/play$`).exec(url.pathname);
+    if (play && req.method === "POST") {
+      tagPipeline.played.push(play[1]);
+      if (tagPipeline.playCode !== 200) { res.writeHead(tagPipeline.playCode).end("{}"); return; }
+      tagPipeline.assemble = "pending";
+      return void json({ id: +play[1], status: "pending" });
+    }
     if (url.pathname === `${P}/jobs/501/artifacts/dist/VERSION`) { res.writeHead(200).end("7.7.7\n"); return; }
     if (url.pathname.startsWith(`${P}/jobs/artifacts/`)) { res.writeHead(404).end('{"message":"404 Not found"}'); return; }
     const m = /^\/api\/v4\/projects\/7\/packages\/generic\/(.+)$/.exec(url.pathname);
@@ -330,6 +338,50 @@ describe("nexus-release.sh — signing both architectures", () => {
     } finally {
       tagPipeline.sha = TAG_SHA;
       rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it("after signing, starts assemble-backend of the tag pipeline — best effort, never fatal (real function, fake GitLab)", async () => {
+    const s = read("scripts/nexus-release.sh");
+    const fn = s.slice(s.indexOf("start_assemble() {"), s.indexOf("\n}\n", s.indexOf("start_assemble() {")) + 3);
+    const apiJson = s.slice(s.indexOf("api_json() {"), s.indexOf("\n}\n", s.indexOf("api_json() {")) + 3);
+    // after the uploads and the audit, before the final messages
+    expect(s.indexOf("start_assemble\n")).toBeGreaterThan(s.indexOf('audit OK "signed"'));
+    expect(s.indexOf("start_assemble\n")).toBeGreaterThan(s.indexOf('--upload-file "$f" "$PKG_API/$name"'));
+    expect(s).toContain('log "Pipeline of $VER: $GITLAB_URL/$GITLAB_PROJECT_PATH/-/pipelines/$PIPELINE_ID"');
+    expect(s).not.toMatch(/deploy-prod[^\n]*\/play|play[^\n]*deploy-prod/);
+    const w = mkdtempSync(join(tmpdir(), "nexus-play-"));
+    const go = async (pid: string) => {
+      const r = await run("bash", ["-c", `set -Eeuo pipefail; log() { echo "LOG $*"; }; warn() { echo "WARN $*"; }
+        API="${base}/api/v4/projects/7"; auth=(--header "PRIVATE-TOKEN: good"); WORKDIR="${w}"; PIPELINE_ID="${pid}"
+        AGENT_VER=7.7.7; VER=v7.7.7
+        ${apiJson}
+        ${fn}
+        start_assemble; echo "RC=$?"`], { env: { PATH: process.env.PATH } });
+      return r.stdout;
+    };
+    try {
+      tagPipeline.assemble = "manual"; tagPipeline.playCode = 200; tagPipeline.played = [];
+      let out = await go("77");
+      expect(out).toContain("LOG assemble-backend #502 started (it embeds agent 7.7.7).");
+      expect(tagPipeline.played).toEqual(["502"]); // never deploy-prod (503)
+      out = await go("77"); // already running now
+      expect(out).toContain("WARN assemble-backend #502 is already 'pending': not started again.");
+      expect(tagPipeline.played).toEqual(["502"]);
+      tagPipeline.assemble = "manual"; tagPipeline.playCode = 403;
+      out = await go("77");
+      expect(out).toContain("WARN assemble-backend #502 not started (HTTP 403)");
+      tagPipeline.assemble = "";
+      out = await go("77");
+      expect(out).toContain("WARN assemble-backend not started: no such job in pipeline 77");
+      out = await go("999"); // pipeline not found
+      expect(out).toContain("WARN assemble-backend not started: cannot list the jobs of pipeline 999 (HTTP 404)");
+      out = await go("");
+      expect(out).toContain("WARN assemble-backend not started: the pipeline of v7.7.7 is unknown");
+      expect(out.match(/RC=0/g)).toHaveLength(1);
+    } finally {
+      tagPipeline.assemble = "manual"; tagPipeline.playCode = 200;
+      rmSync(w, { recursive: true, force: true });
     }
   });
 });
