@@ -229,7 +229,7 @@ MODE="create"; [ "${#ARGS[@]}" -ge 1 ] && { MODE="approve"; VER="${ARGS[0]}"; }
 
 # ---- signing/publication preflight (BEFORE any tag creation: fail-fast) ----
 [ -f "$RELEASE_KEY" ] || die "minisign private key not found: $RELEASE_KEY (config RELEASE_KEY)."
-for b in minisign sha256sum awk stat tar gzip cmp; do command -v "$b" >/dev/null || die "required tool missing: $b."; done
+for b in minisign sha256sum awk stat tar gzip cmp jq; do command -v "$b" >/dev/null || die "required tool missing: $b."; done
 if [ "$NO_REBUILD" = 0 ]; then
   case "$REBUILD_WITH" in
     auto) if command -v docker >/dev/null; then REBUILD_WITH=docker
@@ -304,18 +304,58 @@ sha_of() { sha256sum "$1" | awk '{print $1}'; }
 
 # 1. the AGENT version of this tag: release-build's dist/VERSION artifact (chatty
 #    poll — it exists once the build AND the Package Registry upload succeeded).
-art_url() { printf '%s/jobs/artifacts/%s/raw/%s?job=%s' "$API" "$VER" "$1" "$RELEASE_JOB"; }
-log "waiting for '$RELEASE_JOB' of tag $VER (timeout ${POLL_TIMEOUT}s)…"
+#    The job is located EXPLICITLY: tag → its commit → the newest pipeline of the
+#    tag on that commit → its release-build job → that job's artifact. NOT the
+#    "jobs/artifacts/<ref>/raw" endpoint: it only serves the latest SUCCESSFUL
+#    pipeline of the ref, and a tag pipeline stays "blocked" (assemble-backend is a
+#    blocking manual job, RELEASE-R4) until AFTER this script — it would 404 forever.
+api_json() { # <url> <out file>; prints the HTTP code (000 = network error)
+  curl -sS -o "$2" -w '%{http_code}' "${auth[@]}" "$1" || echo 000
+}
+api_ok() { # <code> <what>: dies on an access error, returns 1 on anything but 200
+  case "$1" in
+    200) return 0 ;;
+    401|403) die "API denies access to $2 (HTTP $1) — token with the api scope?" ;;
+    *) warn "$2: HTTP $1, retrying…"; return 1 ;;
+  esac
+}
+enc_ver="$(printf '%s' "$VER" | jq -sRr @uri)"
+code="$(api_json "$API/repository/tags/$enc_ver" "$WORKDIR/tag.json")"
+[ "$code" = 200 ] || die "cannot read tag $VER (HTTP $code)."
+TAG_SHA="$(jq -r '.commit.id // empty' "$WORKDIR/tag.json")"
+printf '%s' "$TAG_SHA" | grep -Eq '^[0-9a-f]{40}$' || die "tag $VER: no commit id in the API answer."
+log "waiting for '$RELEASE_JOB' of tag $VER (commit ${TAG_SHA:0:12}, timeout ${POLL_TIMEOUT}s)…"
 deadline=$(( $(date +%s) + POLL_TIMEOUT ))
 while :; do
-  code=$(curl -sS -o "$WORKDIR/AGENT_VERSION" -w '%{http_code}' "${auth[@]}" "$(art_url dist/VERSION)") || code=000
-  case "$code" in
-    200) break ;;
-    401|403) die "API denies access (HTTP $code) — token with the api scope?" ;;
-    404) warn "not ready yet (HTTP 404) — release-build not (yet) succeeded for $VER. $(( deadline - $(date +%s) ))s left." ;;
-    *) warn "unexpected response HTTP $code, retrying…" ;;
-  esac
-  [ "$(date +%s)" -lt "$deadline" ] || die "timeout: no release-build artifact for $VER (job failed? tag older than RELEASE-R3? artifacts expire after 30 days)."
+  code="$(api_json "$API/pipelines?ref=$enc_ver&sha=$TAG_SHA&order_by=id&sort=desc&per_page=1" "$WORKDIR/pipelines.json")"
+  if api_ok "$code" "pipelines of $VER"; then
+    PIPELINE_ID="$(jq -r '.[0].id // empty' "$WORKDIR/pipelines.json")"
+    if [ -z "$PIPELINE_ID" ]; then
+      warn "no pipeline yet for tag $VER. $(( deadline - $(date +%s) ))s left."
+    else
+      code="$(api_json "$API/pipelines/$PIPELINE_ID/jobs?per_page=100" "$WORKDIR/jobs.json")"
+      if api_ok "$code" "jobs of pipeline $PIPELINE_ID"; then
+        # include_retried=false (default): only the latest attempt of each job.
+        jq -r --arg n "$RELEASE_JOB" '[.[] | select(.name == $n)] | max_by(.id) // empty | "\(.id) \(.status)"' \
+          "$WORKDIR/jobs.json" > "$WORKDIR/job"
+        read -r JOB_ID JOB_STATUS < "$WORKDIR/job" || true
+        case "${JOB_STATUS:-}" in
+          "") die "pipeline $PIPELINE_ID of $VER has no '$RELEASE_JOB' job — wrong RELEASE_JOB, or a tag older than RELEASE-R2?" ;;
+          success)
+            code="$(api_json "$API/jobs/$JOB_ID/artifacts/dist/VERSION" "$WORKDIR/AGENT_VERSION")"
+            case "$code" in
+              200) log "'$RELEASE_JOB' #$JOB_ID succeeded (pipeline $PIPELINE_ID)."; break ;;
+              404) die "'$RELEASE_JOB' #$JOB_ID succeeded but has no dist/VERSION artifact (expired after 30 days? tag older than RELEASE-R3?)." ;;
+              *) api_ok "$code" "artifact of job $JOB_ID" || true ;;
+            esac ;;
+          failed|canceled|skipped)
+            die "'$RELEASE_JOB' #$JOB_ID is '$JOB_STATUS' in pipeline $PIPELINE_ID of $VER — retry it in GitLab, then: $0 approve $VER" ;;
+          *) warn "'$RELEASE_JOB' #$JOB_ID is '$JOB_STATUS'. $(( deadline - $(date +%s) ))s left." ;;
+        esac
+      fi
+    fi
+  fi
+  [ "$(date +%s)" -lt "$deadline" ] || die "timeout: '$RELEASE_JOB' of $VER did not succeed within ${POLL_TIMEOUT}s — check pipeline ${PIPELINE_ID:-(none yet)}, then: $0 approve $VER"
   sleep "$POLL_INTERVAL"
 done
 AGENT_VER="$(tr -d '\r\n' < "$WORKDIR/AGENT_VERSION")"

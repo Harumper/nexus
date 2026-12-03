@@ -10,6 +10,17 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Fixed
+- **`nexus-release.sh` waited forever on a release tag** (v0.2.0): it read
+  release-build's `dist/VERSION` through GitLab's "latest successful pipeline of
+  the ref" artifact endpoint, but since RELEASE-R4 a tag pipeline stays blocked
+  on the manual `assemble-backend` — which needs the signatures — so it is never
+  "successful" before signing: HTTP 404 until the timeout. The script now finds
+  the job explicitly (tag → commit → newest pipeline of the tag on that commit →
+  `release-build` → its artifact by job id), refuses at once if the job failed,
+  and ignores a pipeline built for another commit. Needs `jq` on the signing
+  machine (checked at start).
+
 ## [0.2.0] - 2026-12-03
 
 ### Public release — signed image on ghcr.io, GitHub Release, production on embedded binaries (RELEASE-R4)

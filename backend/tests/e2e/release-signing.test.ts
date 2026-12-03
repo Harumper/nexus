@@ -60,6 +60,8 @@ let server: Server;
 let base = "";
 const store = new Map<string, Buffer>();
 const tokens: Record<string, string[]> = { job: [], good: ["api", "read_api"], readonly: ["read_api"] };
+const TAG_SHA = "efd2c7fc3734c54c9c0315f7285f423e2f4261fe";
+const tagPipeline = { sha: TAG_SHA, build: "success" };
 
 beforeAll(async () => {
   server = createServer((req, res) => {
@@ -71,6 +73,25 @@ beforeAll(async () => {
         .end(JSON.stringify({ scopes: tokens[tok], expires_at: "2027-06-01" }));
       return;
     }
+    // Tag v7.7.7 and its pipeline, as GitLab serves them (RELEASE-R4 fix): the tag
+    // pipeline stays "manual" (blocked by assemble-backend), so the ref-based
+    // "latest successful pipeline" artifact endpoint 404s — like the real one.
+    const json = (o: unknown) => res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(o));
+    const P = "/api/v4/projects/7";
+    if (url.pathname === `${P}/repository/tags`) return void json([{ name: "v7.7.7" }]);
+    if (url.pathname === `${P}/repository/tags/v7.7.7`) return void json({ name: "v7.7.7", commit: { id: TAG_SHA } });
+    if (url.pathname === `${P}/pipelines`) {
+      const ok = url.searchParams.get("ref") === "v7.7.7" && url.searchParams.get("sha") === tagPipeline.sha;
+      return void json(ok ? [{ id: 77, sha: tagPipeline.sha, status: "manual" }] : []);
+    }
+    if (url.pathname === `${P}/pipelines/77/jobs`)
+      return void json([
+        { id: 500, status: "success", name: "version", user: { name: "release-build" }, pipeline: { id: 77, status: "manual" } },
+        { id: 501, status: tagPipeline.build, name: "release-build", pipeline: { id: 77, status: "manual" } },
+        { id: 502, status: "manual", name: "assemble-backend", pipeline: { id: 77, status: "manual" } },
+      ]);
+    if (url.pathname === `${P}/jobs/501/artifacts/dist/VERSION`) { res.writeHead(200).end("7.7.7\n"); return; }
+    if (url.pathname.startsWith(`${P}/jobs/artifacts/`)) { res.writeHead(404).end('{"message":"404 Not found"}'); return; }
     const m = /^\/api\/v4\/projects\/7\/packages\/generic\/(.+)$/.exec(url.pathname);
     if (!m) { res.writeHead(404).end("{}"); return; }
     if (req.method === "GET") {
@@ -254,6 +275,60 @@ describe("nexus-release.sh — signing both architectures", () => {
       r = await go();
       expect(r.err).toContain("GITLAB_TOKEN rejected (HTTP 401)");
     } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it("finds release-build of a BLOCKED tag pipeline by job id, not via the ref's latest successful pipeline (real script, fake GitLab)", async () => {
+    // v0.2.0 was stuck there: the tag pipeline waits on the manual assemble-backend
+    // (which needs the signatures), so it is never "success" before signing.
+    const s = read("scripts/nexus-release.sh");
+    expect(s).not.toContain("/jobs/artifacts/");
+    expect(s).toContain('"$API/repository/tags/$enc_ver"');
+    expect(s).toContain('"$API/pipelines?ref=$enc_ver&sha=$TAG_SHA&order_by=id&sort=desc&per_page=1"');
+    expect(s).toContain('"$API/pipelines/$PIPELINE_ID/jobs?per_page=100"');
+    expect(s).toContain('"$API/jobs/$JOB_ID/artifacts/dist/VERSION"');
+    expect(s).toMatch(/for b in minisign [^;]* jq; do/);
+
+    const home = mkdtempSync(join(tmpdir(), "nexus-relhome-"));
+    const bin = join(home, "bin");
+    mkdirSync(join(home, ".config"));
+    mkdirSync(bin);
+    writeFileSync(join(bin, "minisign"), "#!/bin/sh\nexit 1\n", { mode: 0o755 }); // preflight only
+    writeFileSync(join(home, "release.key"), "x", { mode: 0o600 });
+    writeFileSync(
+      join(home, ".config/nexus-release.env"),
+      `GITLAB_URL=${base}\nPROJECT_ID=7\nGITLAB_PROJECT_PATH=g/nexus\nGITLAB_TOKEN=good\nRELEASE_KEY=${home}/release.key\n` +
+        `LOG_DIR=${home}/log\nPOLL_INTERVAL=1\nPOLL_TIMEOUT=2\n`,
+    );
+    const go = async () => {
+      try {
+        await run("bash", [join(ROOT, "scripts/nexus-release.sh"), "--no-rebuild", "approve", "v7.7.7"], {
+          env: { PATH: `${bin}:${process.env.PATH}`, HOME: home },
+        });
+        return { rc: 0, out: "", err: "" };
+      } catch (e: any) {
+        return { rc: e.code as number, out: String(e.stdout), err: String(e.stderr) };
+      }
+    };
+    try {
+      // job succeeded, pipeline blocked: step 1 passes, the script reaches the package
+      let r = await go();
+      expect(r.out).toContain("'release-build' #501 succeeded (pipeline 77).");
+      expect(r.err).toContain("package nexus-agent/7.7.7 incomplete or missing (SHA256SUMS: HTTP 404)");
+      expect(r.err).not.toContain("timeout");
+      // job failed: immediate, explicit refusal
+      tagPipeline.build = "failed";
+      r = await go();
+      expect(r.rc).toBe(3);
+      expect(r.err).toContain("'release-build' #501 is 'failed' in pipeline 77 of v7.7.7");
+      // a pipeline of the tag on another commit (tag recreated) is not used
+      tagPipeline.build = "success";
+      tagPipeline.sha = "0".repeat(40);
+      r = await go();
+      expect(r.err).toContain("did not succeed within 2s — check pipeline (none yet)");
+    } finally {
+      tagPipeline.sha = TAG_SHA;
       rmSync(home, { recursive: true, force: true });
     }
   });

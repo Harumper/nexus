@@ -31,6 +31,7 @@ agent integrity" section of the [README](README.md).
 ## Prerequisites
 
 - [minisign](https://jedisct1.github.io/minisign/) installed (`apt install minisign` / `brew install minisign`).
+- On the signing machine, for `scripts/nexus-release.sh`: `curl`, `jq` (`apt install jq` / `brew install jq`), `tar`, `gzip`.
 - Either Go 1.26.11 **or** Docker (to build the binary).
 - A running backend with a strong `ECDSA_MASTER_SECRET` set (it refuses to start otherwise).
 
