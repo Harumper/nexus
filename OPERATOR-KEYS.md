@@ -107,9 +107,11 @@ minisign -G -p nexus-release.pub -s nexus-release.key
   ```
   /etc/nexus/release.pub                # owner root:root, mode 0644
   ```
-  **Recommended (automatic):** set `NEXUS_RELEASE_PUBKEY` on the **backend** (the
-  contents of `nexus-release.pub`). The backend then embeds it in the install
-  command it generates, so `/etc/nexus/release.pub` is written automatically at
+  **Default (automatic):** the backend embeds the **project key**, committed in
+  `keys/nexus-release.pub` (keyid `D722D5094AB7F868`), in the install command it
+  generates. If you sign your own builds, set `NEXUS_RELEASE_PUBKEY` on the
+  **backend** (the contents of your `nexus-release.pub`) — it replaces the project
+  key. Either way the key is embedded in the install command, so `/etc/nexus/release.pub` is written automatically at
   **install and at re-enroll** — no manual step, and it can't silently go missing
   after a re-enroll (which purges `/etc/nexus`). It's a public key, so nothing
   secret transits.

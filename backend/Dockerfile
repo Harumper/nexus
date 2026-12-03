@@ -46,15 +46,15 @@ RUN apk add --no-cache wget
 
 WORKDIR /app
 
-# NB (mechanism A): the agent is NO LONGER compiled or embedded in this image.
-# The binary served by /api/agents/download (install AND self-upgrade), its
-# minisign signature and the VERSION file come from the /release VOLUME,
-# populated ONLY by a signed release (CI job release-publish-signed).
-# Invariant "signed == served": a single build (release-build) produces this binary;
-# AGENT_VERSION is release content (NEXUS_AGENT_VERSION_PATH), not a baked-in ENV.
-# Accepted consequence (fail-closed): as long as no release is published, the
-# backend serves NO binary (neither install nor upgrade). The enrolled fleet is
-# not affected (each agent runs its own local binary).
+# Agent binaries (RELEASE-R2, backend/src/services/agent-binaries.ts) — served by
+# /api/agents/download (install AND signed self-upgrade), by priority:
+#   a) NEXUS_AGENT_RELEASE_DIR, an override folder (production today: the
+#      /release volume, filled by nexus-release.sh);
+#   b) /app/agent/<arch>/nexus-agent{,.minisig} + /app/agent/VERSION, embedded
+#      in the PUBLIC image by publish-release (R4) — this build does not add them;
+#   c) neither → explicit 503, download token not consumed (fail-closed: no
+#      unsigned binary is ever served). The enrolled fleet is not affected (each
+#      agent runs its own local binary).
 
 COPY backend/package.json backend/package-lock.json* ./
 RUN apk add --no-cache python3 make g++ && npm ci --omit=dev && apk del python3 make g++
@@ -71,7 +71,11 @@ COPY backend/prisma ./prisma/
 # dependency fails the build here, not at the first container start.
 RUN CHECKPOINT_DISABLE=1 /app/node_modules/.bin/prisma --version
 
-# Install script served by /api/agents/install-script (the binary comes from the /release volume)
+# Project release PUBLIC key (minisign), the default embedded in install commands
+# → /etc/nexus/release.pub on agents. NEXUS_RELEASE_PUBKEY replaces it.
+COPY keys/nexus-release.pub /app/keys/nexus-release.pub
+
+# Install script served by /api/agents/install-script
 COPY scripts/install-agent.sh /app/scripts/install-agent.sh
 RUN chmod +x /app/scripts/install-agent.sh
 

@@ -55,9 +55,10 @@ set -Eeuo pipefail
 # Variable template: scripts/nexus-release.env.example (copy to ~/.config/nexus-release.env).
 [ -f "$HOME/.config/nexus-release.env" ] && . "$HOME/.config/nexus-release.env"
 
-GITLAB_URL="${GITLAB_URL:-https://gitlab.example.com}"
-PROJECT_ID="${PROJECT_ID:-your-group%2Fnexus}"       # API: url-encoded path (or ID, e.g. 39)
-GITLAB_PROJECT_PATH="${GITLAB_PROJECT_PATH:-your-group/nexus}"   # UI link (manual tag deletion)
+# REQUIRED (no default — checked by check_config below, RELEASING.md lists them):
+GITLAB_URL="${GITLAB_URL:-}"                         # e.g. https://gitlab.example.org
+PROJECT_ID="${PROJECT_ID:-}"                         # API: url-encoded path (or ID, e.g. 39)
+GITLAB_PROJECT_PATH="${GITLAB_PROJECT_PATH:-}"       # UI link (manual tag deletion)
 RELEASE_JOB="${RELEASE_JOB:-release-build}"
 # Token: PROJECT ACCESS TOKEN scoped write_api on the nexus PROJECT ONLY (Developer role;
 # Maintainer required if 'v*' tags are protected). write_api covers reading AND creating
@@ -67,7 +68,7 @@ DEFAULT_REF="${DEFAULT_REF:-master}"                 # default tagged ref (overr
 
 RELEASE_KEY="${RELEASE_KEY:-$HOME/nexus-signing/nexus-release.key}"
 NEXUS_RELEASE_SSH_KEY="${NEXUS_RELEASE_SSH_KEY:-$HOME/.ssh/nexus-release}"
-PROD_HOST="${PROD_HOST:-nexus.example.com}"
+PROD_HOST="${PROD_HOST:-}"                           # REQUIRED: release host serving /release
 PROD_RELEASE_USER="${PROD_RELEASE_USER:-nexus-release}"
 SSH_STRICT="${SSH_STRICT:-accept-new}"               # 'accept-new' (TOFU first contact) or 'yes' (refuse if not pinned)
 
@@ -104,15 +105,33 @@ trap 'rc=$?; if [ "$rc" -eq "$DIE_RC" ]; then exit "$DIE_RC"; fi; die "unexpecte
 # ERR trap from the EXIT trap — the old spurious "unexpected error (line 1)".
 WORKDIR=""; cleanup() { if [ -n "$WORKDIR" ]; then rm -rf "$WORKDIR"; fi; }; trap cleanup EXIT
 
+# RELEASE-R2 — refuse to start on a missing or template value, naming the
+# variable (a copied example file used to fail later on a bare "tags API call
+# failed": curl could not resolve gitlab.example.com).
+REQUIRED_VARS="GITLAB_URL PROJECT_ID GITLAB_PROJECT_PATH PROD_HOST PROD_RELEASE_USER"
+check_config() {
+  local v val
+  for v in $REQUIRED_VARS; do
+    val="${!v}"
+    [ -n "$val" ] || die "$v is not set — set it in ~/.config/nexus-release.env (required variables: RELEASING.md)."
+    case "$val" in
+      *example.com*|*example.org*|*your-group*)
+        die "$v still holds a template value ($val) — set the real one in ~/.config/nexus-release.env (RELEASING.md)." ;;
+    esac
+  done
+  # The token: never printed.
+  [ -n "$GITLAB_TOKEN" ] || die "GITLAB_TOKEN is not set — a write_api project access token, in the env or ~/.config/nexus-release.env."
+}
+check_config
+
 API="$GITLAB_URL/api/v4/projects/$PROJECT_ID"
 auth=(--header "PRIVATE-TOKEN: $GITLAB_TOKEN")
-[ -n "$GITLAB_TOKEN" ] || die "GITLAB_TOKEN empty. Set a write_api token (nexus project access token) in the env or ~/.config/nexus-release.env."
 command -v curl >/dev/null || die "curl missing."
 
 # Lists clean vX.Y.Z tags (sorted -V), with explicit API errors.
 fetch_tags() {
   local resp code body
-  resp="$(curl -s -w $'\n%{http_code}' "${auth[@]}" "$API/repository/tags?per_page=100")" || die "tags API call failed."
+  resp="$(curl -sS -w $'\n%{http_code}' "${auth[@]}" "$API/repository/tags?per_page=100")" || die "tags API call failed ($GITLAB_URL unreachable? curl error above) — check GITLAB_URL / PROJECT_ID."
   code="${resp##*$'\n'}"; body="${resp%$'\n'*}"
   case "$code" in
     200) : ;;
@@ -129,7 +148,7 @@ fetch_tags() {
 fetch_file() {
   local path="$1" ref="$2" enc resp code body
   enc="$(printf '%s' "$path" | sed 's|/|%2F|g')"
-  resp="$(curl -s -w $'\n%{http_code}' -G "${auth[@]}" --data-urlencode "ref=$ref" "$API/repository/files/$enc/raw")" || die "file API call failed ($path)."
+  resp="$(curl -sS -w $'\n%{http_code}' -G "${auth[@]}" --data-urlencode "ref=$ref" "$API/repository/files/$enc/raw")" || die "file API call failed ($path, curl error above)."
   code="${resp##*$'\n'}"; body="${resp%$'\n'*}"
   [ "$code" = 200 ] || die "cannot read $path at '$ref' (HTTP $code)."
   printf '%s' "$body"
@@ -139,9 +158,9 @@ pkg_version() { sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' | head -n 1; }
 # Creates the tag via the API (write_api). 201 = created; explicit error codes.
 create_tag() {
   local tag="$1" ref="$2" resp code body
-  resp="$(curl -s -w $'\n%{http_code}' -X POST "${auth[@]}" \
+  resp="$(curl -sS -w $'\n%{http_code}' -X POST "${auth[@]}" \
     --data-urlencode "tag_name=$tag" --data-urlencode "ref=$ref" \
-    "$API/repository/tags")" || die "tag creation API call failed."
+    "$API/repository/tags")" || die "tag creation API call failed (curl error above)."
   code="${resp##*$'\n'}"; body="${resp%$'\n'*}"
   case "$code" in
     201) : ;;

@@ -36,6 +36,9 @@ export interface HeartbeatData {
   sudoers_hash?: string;
   // SHA256 of the running agent binary (detects "up to date" / upgrade completion)
   agent_sha256?: string;
+  // RELEASE-R2: Go GOARCH of the running binary (amd64, arm64). Absent from
+  // pre-R2 agents → Machine.arch keeps its enrollment value (amd64 fleet).
+  agent_arch?: string;
 }
 
 export interface MetricsReport {

@@ -19,6 +19,8 @@ import { dispatchAgentUpgrade } from "../services/agent-upgrade.js";
 import { evictMachine } from "../services/metrics-buffer.js";
 import {
   getServerBinarySHA256,
+  getServerBinarySHAs,
+  targetShaFor,
   getServerAgentVersion,
   computeAgentUpdateAvailable,
   getLatestAgentSha,
@@ -26,6 +28,7 @@ import {
 } from "../services/agent-upgrade-tracker.js";
 import { isSudoersOutdated, getExpectedSudoersHash } from "../services/sudoers-version.js";
 import { isAgentSupported, MIN_AGENT_VERSION } from "../services/build-info.js";
+import { agentArchOf } from "../services/agent-binaries.js";
 
 interface MachineForBootstrap {
   id: string;
@@ -116,7 +119,9 @@ export async function machineRoutes(app: FastifyInstance): Promise<void> {
       const connectedIds = new Set(getConnectedMachineIds());
       // Served target: version (preferred) + SHA (fallback) — computed once.
       const servedVersion = getServerAgentVersion();
-      const targetSha = await getServerBinarySHA256();
+      // RELEASE-R2: one target per architecture; each machine is compared with
+      // the binary of ITS architecture (Machine.arch; none = amd64).
+      const targetShas = await getServerBinarySHAs();
 
       const result = machines.map((m) => {
         const { agentSha256, ...rest } = m;
@@ -129,7 +134,7 @@ export async function machineRoutes(app: FastifyInstance): Promise<void> {
           // build sha so we don't flag it on every commit.
           agentUpdateAvailable: computeAgentUpdateAvailable(
             servedVersion,
-            targetSha,
+            targetShaFor(targetShas, m.arch),
             m.agentVersion,
             agentSha256
           ),
@@ -187,7 +192,8 @@ export async function machineRoutes(app: FastifyInstance): Promise<void> {
       }
 
       const servedVersion = getServerAgentVersion();
-      const targetSha = await getServerBinarySHA256();
+      const archOf = agentArchOf(machine.arch);
+      const targetSha = archOf ? await getServerBinarySHA256(archOf) : null;
       const { agentSha256, ...machineRest } = machine;
 
       return reply.send({
@@ -516,12 +522,14 @@ export async function machineRoutes(app: FastifyInstance): Promise<void> {
       const { id } = request.params as { id: string };
       const machine = await prisma.machine.findUnique({
         where: { id },
-        select: { id: true, agentVersion: true, agentSha256: true },
+        select: { id: true, agentVersion: true, agentSha256: true, arch: true },
       });
       if (!machine) return reply.code(404).send({ error: "Machine not found" });
 
       const servedVersion = getServerAgentVersion();
-      const targetSha = await getServerBinarySHA256();
+      // RELEASE-R2: the target is the binary of the agent's architecture.
+      const arch = agentArchOf(machine.arch);
+      const targetSha = arch ? await getServerBinarySHA256(arch) : null;
       // Persisted SHA (source of truth) with fallback to the last one seen in memory.
       const currentSha = machine.agentSha256 ?? getLatestAgentSha(id) ?? null;
       const targetAvailable = targetSha !== null;

@@ -31,6 +31,20 @@ export async function generateBootstrapToken(
   return { rawToken, expiresAt };
 }
 
+// Read-only check (no claim): is this token currently valid for this purpose?
+// Lets a route refuse BEFORE consuming the single-use token when it cannot serve
+// the request anyway (e.g. no agent binary for the requested architecture) — the
+// operator can then fix the server and retry the same command. The atomic claim
+// (validateBootstrapToken) still decides; a race between two callers loses there.
+export async function peekBootstrapToken(rawToken: string, purpose: Purpose): Promise<boolean> {
+  if (!rawToken || typeof rawToken !== "string") return false;
+  const found = await prisma.bootstrapToken.findFirst({
+    where: { tokenHash: hashToken(rawToken), purpose, usedAt: null, expiresAt: { gt: new Date() } },
+    select: { id: true },
+  });
+  return found !== null;
+}
+
 export async function validateBootstrapToken(
   rawToken: string,
   purpose: Purpose

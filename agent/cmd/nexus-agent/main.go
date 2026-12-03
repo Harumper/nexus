@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -585,6 +586,9 @@ func sendHeartbeat(client *transport.Client, cfg *config.Config) {
 		// whether the agent is running the latest served version (and thus
 		// confirm a self-upgrade after reconnection).
 		"agent_sha256": selfSHA256(),
+		// RELEASE-R2: architecture of THIS binary, so the server's auto-upgrade
+		// serves the matching one (a server treats its absence as amd64).
+		"agent_arch": runtime.GOARCH,
 	}
 	if err := client.SendSigned(transport.TypeHeartbeat, "", data); err != nil {
 		log.Printf("[Agent] Failed to send heartbeat: %v", err)

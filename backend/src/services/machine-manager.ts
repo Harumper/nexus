@@ -1,5 +1,6 @@
 import { prisma } from "./database.js";
 import { pushMetric } from "./metrics-buffer.js";
+import { sanitizeReportedArch } from "./agent-binaries.js";
 import type { MetricsReport, HeartbeatData } from "../types/index.js";
 
 const HEARTBEAT_TIMEOUT = parseInt(
@@ -18,6 +19,10 @@ export async function processHeartbeat(
       agentVersion: data.agent_version || undefined,
       sudoersHash: data.sudoers_hash || undefined,
       agentSha256: data.agent_sha256 || undefined,
+      // RELEASE-R2: architecture of the running binary → which binary the
+      // auto-upgrade serves. Not sent by pre-R2 agents: left unchanged (the
+      // value reported at enrollment; none at all is treated as amd64).
+      arch: sanitizeReportedArch(data.agent_arch),
       status: "ONLINE",
     },
   });

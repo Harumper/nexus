@@ -10,6 +10,36 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Agent — amd64 and arm64 (RELEASE-R2)
+- **arm64 agent**: `release-build` builds the agent for amd64 **and** arm64 with
+  the same reproducible flags (`-trimpath -buildvcs=false`, static, pinned Go
+  image), one `sha256` per architecture (`dist/<arch>/`). The amd64 artifact
+  `nexus-agent` stays at the top for `nexus-release.sh`, which signs amd64 only
+  until R3.
+- **Served per architecture**: the install command and `install-agent.sh` map
+  `uname -m` (x86_64 → amd64, aarch64 → arm64) and refuse any other architecture
+  with a clear message, before changing anything on the host; the installer also
+  refuses a binary built for another architecture. `GET /api/agents/download`
+  takes `?arch=` (absent = amd64). Agents now report their architecture on every
+  heartbeat and the self-upgrade serves the matching binary; agents that do not
+  report it (the whole current fleet) are served amd64.
+- **Where the binaries come from**, by priority: the folder in
+  `NEXUS_AGENT_RELEASE_DIR` (people who sign their own builds — production:
+  `/release`), then the binaries embedded in the image (`/app/agent/<arch>/`,
+  filled by the public release in R4), else an explicit `503`. A missing binary
+  no longer consumes the single-use download token (it used to: the install
+  command could not be re-run once the server was fixed).
+  `NEXUS_AGENT_BINARY_PATH`, `NEXUS_AGENT_SIGNATURE_PATH` and
+  `NEXUS_AGENT_VERSION_PATH` are replaced by `NEXUS_AGENT_RELEASE_DIR` (the old
+  flat `/release` layout is still read, as amd64).
+- **Project release key by default**: `keys/nexus-release.pub` (keyid
+  `D722D5094AB7F868`) is embedded in install commands unless
+  `NEXUS_RELEASE_PUBKEY` replaces it.
+- **`nexus-release.sh`** refuses to start when a required variable of
+  `~/.config/nexus-release.env` is empty or still a template value
+  (`example.com`, `your-group`), naming it — instead of a bare "tags API call
+  failed" later. RELEASING.md lists the required variables; curl errors are shown.
+
 ## [0.1.0] - 2026-12-03
 
 ### Versions — one scheme for releases (RELEASE-R1)

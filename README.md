@@ -95,10 +95,11 @@ docker compose up -d
 
 Access at `http://localhost:26032` (or your configured port).
 
-> ⚠️ **Bootstrap order (mandatory).** The agent binary is **not** baked into the backend
-> image — it is served from a `release/` volume populated **only by a signed release**
-> (release signing: see [OPERATOR-KEYS.md](OPERATOR-KEYS.md)). Until you publish the first signed release,
-> `/api/agents/download` returns `500 "binary not available"` — so you can **neither
+> ⚠️ **Bootstrap order (mandatory).** The agent binaries (amd64, arm64) are **not** baked
+> into an image you build from this repository — they are served from a `release/` volume
+> populated **only by a signed release** (see [RELEASING.md](RELEASING.md) and
+> [OPERATOR-KEYS.md](OPERATOR-KEYS.md)). Until you publish the first signed release,
+> `/api/agents/download` returns `503 "Agent binary not available on server"` — so you can **neither
 > install a new agent nor upgrade one**. Already-enrolled agents are unaffected (each runs
 > its own locally-installed binary). Correct order: **deploy the backend → publish the
 > first signed release → then install agents.**

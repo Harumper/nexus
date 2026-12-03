@@ -36,6 +36,30 @@ ok()    { echo -e "${GREEN}[OK]${NC} $1"; }
 warn()  { echo -e "${YELLOW}[WARN]${NC} $1"; }
 error() { echo -e "${RED}[ERROR]${NC} $1" >&2; }
 
+# RELEASE-R2 — agent architecture. One mapping, the same as the bootstrap
+# command's download step: uname -m x86_64 → amd64, aarch64 → arm64. Anything
+# else is refused (no binary is built for it).
+detect_agent_arch() {
+    case "$(uname -m)" in
+        x86_64)  echo amd64 ;;
+        aarch64) echo arm64 ;;
+        *)       return 1 ;;
+    esac
+}
+
+# Architecture of an ELF binary (e_machine, little-endian at offset 18):
+# 0x3e = x86-64 → amd64, 0xb7 = AArch64 → arm64. Empty if not an ELF or other.
+elf_agent_arch() {
+    local magic machine
+    magic="$(od -An -tx1 -N4 "$1" 2>/dev/null | tr -d ' \n')"
+    [ "$magic" = "7f454c46" ] || return 0
+    machine="$(od -An -tx1 -j18 -N2 "$1" 2>/dev/null | tr -d ' \n')"
+    case "$machine" in
+        3e00) echo amd64 ;;
+        b700) echo arm64 ;;
+    esac
+}
+
 # ===================== Checks =====================
 
 if [ "$EUID" -ne 0 ]; then
@@ -205,6 +229,25 @@ if [ "$MODE" = "uninstall" ]; then
     do_uninstall
     exit 0
 fi
+
+# RELEASE-R2 — refuse an unsupported host, and a binary built for another
+# architecture, BEFORE touching the system (user, sudoers, service).
+UNAME_M="$(uname -m)"
+if ! AGENT_ARCH="$(detect_agent_arch)"; then
+    error "Unsupported architecture: $UNAME_M. The Nexus agent is built for x86_64 (amd64) and aarch64 (arm64) only — nothing was installed."
+    exit 1
+fi
+# The binary that step 3 would install: --binary, else ./nexus-agent.
+SRC_BINARY="$AGENT_BINARY"
+if [ -z "$SRC_BINARY" ] && [ -f "./nexus-agent" ]; then SRC_BINARY="./nexus-agent"; fi
+if [ -n "$SRC_BINARY" ] && [ -f "$SRC_BINARY" ]; then
+    BINARY_ARCH="$(elf_agent_arch "$SRC_BINARY")"
+    if [ "$BINARY_ARCH" != "$AGENT_ARCH" ]; then
+        error "$SRC_BINARY is ${BINARY_ARCH:-not a supported Linux binary} but this host is $UNAME_M ($AGENT_ARCH) — download the $AGENT_ARCH binary. Nothing was installed."
+        exit 1
+    fi
+fi
+info "Architecture: $UNAME_M ($AGENT_ARCH)"
 
 # Interactive mode if the params are missing
 if [ -z "$SERVER_URL" ]; then

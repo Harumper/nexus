@@ -1,14 +1,19 @@
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, readFileSync, statSync } from "node:fs";
+import {
+  type AgentArch,
+  DEFAULT_AGENT_ARCH,
+  SUPPORTED_AGENT_ARCHS,
+  agentArchOf,
+  getAgentVersionPath,
+  resolveAgentBinary,
+} from "./agent-binaries.js";
 import { broadcastToDashboard } from "../websocket/dashboard.js";
 
 // In-memory tracking of agent self-upgrades. No persistence: an upgrade
 // is a short operation (download → install → restart → reconnect); if the
 // backend restarts during it, the agent will eventually reconnect and the
 // heartbeat will refresh the "up to date" state anyway.
-
-const AGENT_BINARY_PATH =
-  process.env.NEXUS_AGENT_BINARY_PATH || "/app/agent/nexus-agent";
 
 // Max window for an agent to reconnect with the new binary before declaring
 // the upgrade failed (download + systemd restart + 1st heartbeat).
@@ -17,12 +22,11 @@ const UPGRADE_TIMEOUT_MS = parseInt(
   10
 );
 
-// SHA256 of the binary served by the backend (the "target"). Cached BUT
-// invalidated if the file changes (mtime/size): otherwise a binary replaced
-// in place (deployment without a process restart) left a stale target SHA
-// → permanent "update available" while the agent already has the right binary.
-let serverBinarySha: string | null = null;
-let serverBinaryKey = ""; // mtime+size signature of the hashed file
+// SHA256 of the binary served for each architecture (the upgrade "target").
+// Cached BUT invalidated if the file changes (path/mtime/size): otherwise a
+// binary replaced in place (new release, no process restart) left a stale target
+// SHA → permanent "update available" while the agent already has the right binary.
+const shaCache = new Map<AgentArch, { key: string; sha: string }>();
 
 function computeSHA256(path: string): Promise<string> {
   return new Promise((res, rej) => {
@@ -34,31 +38,51 @@ function computeSHA256(path: string): Promise<string> {
   });
 }
 
-export async function getServerBinarySHA256(): Promise<string | null> {
-  if (!existsSync(AGENT_BINARY_PATH)) return null;
+export async function getServerBinarySHA256(arch: AgentArch = DEFAULT_AGENT_ARCH): Promise<string | null> {
+  const r = resolveAgentBinary(arch);
+  if (!r.ok) return null;
+  const path = r.binary.binaryPath;
   try {
-    const st = statSync(AGENT_BINARY_PATH);
-    const key = `${st.mtimeMs}:${st.size}`;
-    if (serverBinarySha && key === serverBinaryKey) return serverBinarySha;
-    serverBinarySha = await computeSHA256(AGENT_BINARY_PATH);
-    serverBinaryKey = key;
-    return serverBinarySha;
+    const st = statSync(path);
+    const key = `${path}:${st.mtimeMs}:${st.size}`;
+    const hit = shaCache.get(arch);
+    if (hit && hit.key === key) return hit.sha;
+    const sha = await computeSHA256(path);
+    shaCache.set(arch, { key, sha });
+    return sha;
   } catch {
     return null;
   }
 }
 
-// Mechanism A (auto-upgrade via release volume): the served version is a
-// RELEASE CONTENT, published in the volume alongside the binary and its signature
-// (VERSION file, NEXUS_AGENT_VERSION_PATH path). Read on every call → a new
-// release is taken into account without restarting the backend, and the
-// publication CI only needs to write to the release folder (no docker,
-// no .env edit). Falls back to the AGENT_VERSION env (dev/local).
-const AGENT_VERSION_PATH = process.env.NEXUS_AGENT_VERSION_PATH || "";
+// Target SHA of every supported architecture, computed once per request by the
+// routes that list machines (then looked up per machine with targetShaFor).
+export async function getServerBinarySHAs(): Promise<Record<AgentArch, string | null>> {
+  const out = {} as Record<AgentArch, string | null>;
+  for (const a of SUPPORTED_AGENT_ARCHS) out[a] = await getServerBinarySHA256(a);
+  return out;
+}
+
+// Target SHA for a machine, from its reported architecture (Machine.arch);
+// null for an unsupported architecture (nothing is served for it).
+export function targetShaFor(
+  shas: Record<AgentArch, string | null>,
+  machineArch: string | null | undefined
+): string | null {
+  const arch = agentArchOf(machineArch);
+  return arch ? shas[arch] : null;
+}
+
+// The served version is RELEASE CONTENT: the VERSION file of the binary source
+// in use (agent-binaries.ts — override folder or embedded), published alongside
+// the binaries and their signatures. Read on every call → a new release is taken
+// into account without restarting the backend. Falls back to the AGENT_VERSION
+// env (dev/local).
 export function getServerAgentVersion(): string | null {
-  if (AGENT_VERSION_PATH) {
+  const path = getAgentVersionPath();
+  if (path) {
     try {
-      const v = readFileSync(AGENT_VERSION_PATH, "utf8").trim();
+      const v = readFileSync(path, "utf8").trim();
       if (v) return v;
     } catch {
       // file missing/unreadable = no release published → fall back to the env
@@ -100,11 +124,13 @@ export function computeAgentUpdateAvailable(
 // the target SHA itself).
 export async function isAgentUpdateAvailable(
   agentVersion?: string | null,
-  agentSha256?: string | null
+  agentSha256?: string | null,
+  machineArch?: string | null
 ): Promise<boolean> {
+  const arch = agentArchOf(machineArch);
   return computeAgentUpdateAvailable(
     getServerAgentVersion(),
-    await getServerBinarySHA256(),
+    arch ? await getServerBinarySHA256(arch) : null,
     agentVersion,
     agentSha256
   );

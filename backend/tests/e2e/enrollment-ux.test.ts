@@ -89,12 +89,12 @@ describe("Enrollment UX v2 — Docker & Scripts", () => {
     expect(dockerfile).not.toContain("/app/agent/nexus-agent");
     expect(dockerfile).toContain("COPY scripts/install-agent.sh /app/scripts/install-agent.sh");
 
-    // Binary + minisign signature + version served from the /release volume.
+    // Binary + minisign signature + version served from the /release volume,
+    // the override folder (RELEASE-R2) — kept in production until R4.
     const compose = readFileSync(resolve(rootDir, "docker-compose.yml"), "utf8");
-    expect(compose).toContain("/release:ro");
-    expect(compose).toContain("NEXUS_AGENT_BINARY_PATH: /release/nexus-agent");
-    expect(compose).toContain("NEXUS_AGENT_SIGNATURE_PATH: /release/nexus-agent.minisig");
-    expect(compose).toContain("NEXUS_AGENT_VERSION_PATH: /release/VERSION");
+    expect(compose).toContain("- ./release:/release:ro");
+    expect(compose).toContain("NEXUS_AGENT_RELEASE_DIR: /release");
+    expect(compose).not.toContain("NEXUS_AGENT_BINARY_PATH");
   });
 
   it("should have install-agent.sh with --server-public-key-file flag", () => {

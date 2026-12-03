@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 export interface InstallStep {
   id: string;
   title: string;
@@ -27,13 +30,37 @@ export function getWsAgentUrl(backendUrl: string): string {
   return `${wsBase}/ws/agent`;
 }
 
-// Design A: release PUBLIC key (minisign) configured by the operator on the
-// backend (env, never via the UI). If present, it is embedded in the bootstrap
-// command → the installer writes /etc/nexus/release.pub at install AND at
-// reenroll (which purges /etc/nexus). Closes the "reenroll loses release.pub" footgun.
-// It's a public key: no secret transits. The PRIVATE key stays offline.
+// Design A: release PUBLIC key (minisign), embedded in the bootstrap command →
+// the installer writes /etc/nexus/release.pub at install AND at reenroll (which
+// purges /etc/nexus). Closes the "reenroll loses release.pub" footgun. It's a
+// public key: no secret transits. The PRIVATE key stays offline.
+//
+// RELEASE-R2: the PROJECT key (keys/nexus-release.pub, committed, copied into the
+// image at /app/keys) is the default; NEXUS_RELEASE_PUBKEY (backend env, never
+// the UI) replaces it, for people who sign their own builds.
+const PROJECT_RELEASE_PUBKEY_PATHS = [
+  resolve(__dirname, "../../keys/nexus-release.pub"), // image: /app/keys (dist/services → /app)
+  resolve(__dirname, "../../../keys/nexus-release.pub"), // repo: backend/src/services → <repo>/keys
+];
+
+// A minisign public key line: "RW" + base64 of 42 bytes (56 chars).
+const MINISIGN_PUBKEY_LINE = /^RW[A-Za-z0-9+/]{54}$/m;
+
+export function readProjectReleasePubKey(paths: string[] = PROJECT_RELEASE_PUBKEY_PATHS): string {
+  for (const p of paths) {
+    try {
+      const content = readFileSync(p, "utf8").trim();
+      if (MINISIGN_PUBKEY_LINE.test(content)) return content;
+    } catch {
+      // try the next location
+    }
+  }
+  return "";
+}
+
 export function getReleasePubKey(): string {
-  return (process.env.NEXUS_RELEASE_PUBKEY || "").trim();
+  const override = (process.env.NEXUS_RELEASE_PUBKEY || "").trim();
+  return override || readProjectReleasePubKey();
 }
 
 interface GenerateStepsParams {
@@ -73,11 +100,15 @@ NEXUS_RELEASE_PUBKEY_EOF`
     {
       id: "binary",
       title: "Download the agent binary",
-      description: "Fetches the nexus-agent binary from the server into /tmp.",
+      description: "Fetches the nexus-agent binary for this host's architecture (x86_64 → amd64, aarch64 → arm64) from the server into /tmp.",
+      // RELEASE-R2: the architecture comes from `uname -m` (same mapping as
+      // install-agent.sh). Any other architecture stops HERE, before the
+      // download: the single-use token is not spent.
       // rm -f first: on a host that already has a /tmp/nexus-agent from a
       // previous run (different owner), fs.protected_regular refuses the write
       // even as root. So we delete before re-downloading.
-      command: `sudo rm -f /tmp/nexus-agent && curl -fSL "${backendUrl}/api/agents/download?token=${binaryToken}" \\
+      command: `case "$(uname -m)" in x86_64) NEXUS_ARCH=amd64 ;; aarch64) NEXUS_ARCH=arm64 ;; *) NEXUS_ARCH= ; echo "Nexus agent: unsupported architecture $(uname -m) (supported: x86_64, aarch64)" >&2 ;; esac
+[ -n "$NEXUS_ARCH" ] && sudo rm -f /tmp/nexus-agent && curl -fSL "${backendUrl}/api/agents/download?arch=$NEXUS_ARCH&token=${binaryToken}" \\
   -o /tmp/nexus-agent && chmod +x /tmp/nexus-agent`,
     },
     {

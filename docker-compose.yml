@@ -58,17 +58,19 @@ services:
       ALLOW_REMOTE_SCRIPT: ${ALLOW_REMOTE_SCRIPT:-false}            # AGENT-005: opt-in script.execute (default OFF)
       ALLOW_USER_PRIVILEGE_MGMT: ${ALLOW_USER_PRIVILEGE_MGMT:-false} # privileged-actions: sshkey/sudo (default OFF)
       NODE_ENV: production
-      # Auto-upgrade (mechanism A) — binary, minisign signature and version served
-      # from the /release volume (populated by the SIGNED release). The binary is
-      # no longer in the image: as long as the volume is empty, /api/agents/download
-      # returns 500 (neither install nor upgrade) — fail-closed by design. See README.
-      NEXUS_AGENT_BINARY_PATH: /release/nexus-agent
-      NEXUS_AGENT_SIGNATURE_PATH: /release/nexus-agent.minisig
-      NEXUS_AGENT_VERSION_PATH: /release/VERSION
-      # Design A: release PUBLIC key (minisign). If defined, the backend
-      # embeds it in the bootstrap command → /etc/nexus/release.pub placed
-      # automatically at install AND at reenroll (closes the footgun "reenroll
-      # loses release.pub"). Public key = no risk. Same value as the CI var.
+      # Agent binaries (RELEASE-R2) — override folder, read FIRST: binaries,
+      # minisign signatures and VERSION of a SIGNED release, from the /release
+      # volume (filled by nexus-release.sh). Layout <dir>/<arch>/nexus-agent{,.minisig}
+      # + <dir>/VERSION; the flat <dir>/nexus-agent of today's /release is amd64.
+      # Planned switch (R4): the public image embeds the signed binaries
+      # (/app/agent); then this line and the volume below go, and the backend
+      # serves the embedded ones. Empty folder → /api/agents/download answers 503
+      # (neither install nor upgrade) — fail-closed by design. See RELEASING.md.
+      NEXUS_AGENT_RELEASE_DIR: /release
+      # Design A: release PUBLIC key (minisign) embedded in the bootstrap command →
+      # /etc/nexus/release.pub at install AND at reenroll. Empty = the project key
+      # committed in keys/nexus-release.pub (RELEASE-R2); set it only if you sign
+      # your own builds. Public key = no risk.
       NEXUS_RELEASE_PUBKEY: ${NEXUS_RELEASE_PUBKEY:-}
     ports:
       - "${BACKEND_PORT:-26031}:3000"
@@ -78,8 +80,9 @@ services:
     networks:
       - nexus
     volumes:
-      # Release folder (binary+.minisig+VERSION) written by the CI via the
-      # confined nexus-release user (write-only). Mounted read-only for the backend.
+      # Release folder (binary+.minisig+VERSION) published by nexus-release.sh via
+      # the confined nexus-release user (write-only). Mounted read-only for the
+      # backend. Kept until the switch to the embedded binaries (R4).
       - ./release:/release:ro
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/health"]
