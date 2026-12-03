@@ -10,6 +10,8 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-03
+
 ### Versions — one scheme for releases (RELEASE-R1)
 - **One version per release**: tag `vX.Y.Z` = `backend/package.json` =
   `frontend/package.json` = a `## [X.Y.Z]` CHANGELOG section. The new CI job
@@ -270,4 +272,5 @@ Baseline for the first public release. Highlights of the current feature set:
 - RBAC (ADMIN / OPERATOR / READONLY), critical-machine protection
 - Offline-signed, reproducible agent binaries with fail-closed verification
 
-[Unreleased]: https://github.com/
+[Unreleased]: https://github.com/Harumper/nexus/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Harumper/nexus/releases/tag/v0.1.0
