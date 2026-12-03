@@ -61,7 +61,7 @@ class ApiClient {
         this.onUnauthorized?.();
       }
       const error = await response.json().catch(() => ({ error: response.statusText }));
-      throw new ApiError(response.status, error.error || "Unknown error");
+      throw new ApiError(response.status, error.error || "Unknown error", error);
     }
 
     if (response.status === 204) {
@@ -97,6 +97,11 @@ class ApiClient {
 
   async getMachine(id: string) {
     return this.request<import("../types").Machine>(`/machines/${id}`);
+  }
+
+  // INSTALL-4a — can the wizard generate install commands (AGENT_BACKEND_URL usable)?
+  async getInstallReadiness() {
+    return this.request<import("../types").InstallReadiness>("/machines/install-readiness");
   }
 
   async createMachine(name: string) {
@@ -1054,12 +1059,16 @@ class ApiClient {
 }
 
 export class ApiError extends Error {
+  // Machine-readable error code of the backend, when it sends one ({ code }).
+  public code?: string;
   constructor(
     public status: number,
-    message: string
+    message: string,
+    public body: Record<string, unknown> = {}
   ) {
     super(message);
     this.name = "ApiError";
+    this.code = typeof body.code === "string" ? body.code : undefined;
   }
 }
 

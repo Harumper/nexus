@@ -29,6 +29,7 @@ import {
 import { isSudoersOutdated, getExpectedSudoersHash } from "../services/sudoers-version.js";
 import { isAgentSupported, MIN_AGENT_VERSION } from "../services/build-info.js";
 import { agentArchOf } from "../services/agent-binaries.js";
+import { agentInstallUrlProblem, describeAgentUrlProblem } from "../services/agent-install-url.js";
 
 interface MachineForBootstrap {
   id: string;
@@ -41,13 +42,14 @@ async function buildBootstrapArtifacts(
   machine: MachineForBootstrap,
   opts: { reenroll?: boolean } = {}
 ): Promise<BootstrapArtifacts | null> {
-  let backendUrl: string;
-  try {
-    backendUrl = getAgentBackendUrl();
-  } catch (err) {
-    console.warn("[Bootstrap] AGENT_BACKEND_URL not configured — skipping install commands generation");
+  // Defensive: the routes refuse earlier (installUnavailable) — no token is
+  // generated for a URL the target host cannot use.
+  const problem = agentInstallUrlProblem();
+  if (problem) {
+    console.warn(`[Bootstrap] ${describeAgentUrlProblem(problem)} — install commands not generated`);
     return null;
   }
+  const backendUrl = getAgentBackendUrl();
 
   const binaryTok = await generateBootstrapToken(machine.id, "install");
   const scriptTok = await generateBootstrapToken(machine.id, "install");
@@ -61,6 +63,9 @@ async function buildBootstrapArtifacts(
     scriptToken: scriptTok.rawToken,
     backendUrl,
     reenroll: opts.reenroll,
+    // Reached only through the dev opt-in (agentInstallUrlProblem refuses http://
+    // otherwise); checked again here so --insecure never appears without it.
+    insecure: new URL(backendUrl).protocol === "http:" && process.env.ALLOW_INSECURE_AGENT_URL === "true",
   });
 
   // Both tokens expire at the same time; take the earliest
@@ -73,7 +78,23 @@ async function buildBootstrapArtifacts(
   };
 }
 
+// INSTALL-4a — the add-machine wizard is disabled while AGENT_BACKEND_URL is not
+// usable: refused BEFORE any state change (no orphan machine, no install token,
+// and a re-enroll never disconnects an agent it could not give a command for).
+function installUnavailable(): { error: string; code: string; reason: string; url: string } | null {
+  const p = agentInstallUrlProblem();
+  if (!p) return null;
+  return { error: describeAgentUrlProblem(p), code: "AGENT_INSTALL_UNAVAILABLE", reason: p.reason, url: p.url };
+}
+
 export async function machineRoutes(app: FastifyInstance): Promise<void> {
+  // INSTALL-4a — can the wizard generate install commands? (read by the UI before
+  // it lets an admin create / re-enroll a machine)
+  app.get("/api/machines/install-readiness", { preHandler: [requireAdmin] }, async (_request, reply) => {
+    const unavailable = installUnavailable();
+    return reply.send(unavailable ? { ready: false, ...unavailable } : { ready: true });
+  });
+
   // List machines (optional pagination via ?limit=N&offset=M)
   // Safety cap at 500 even without explicit pagination, to avoid pulling
   // 10,000 rows if the fleet grows.
@@ -235,6 +256,9 @@ export async function machineRoutes(app: FastifyInstance): Promise<void> {
       const { name } = request.body as { name: string };
       const user = getUserFromRequest(request);
 
+      const unavailable = installUnavailable();
+      if (unavailable) return reply.code(409).send(unavailable);
+
       const result = await createMachineWithEnrollment(name);
 
       await logAudit({
@@ -319,6 +343,9 @@ export async function machineRoutes(app: FastifyInstance): Promise<void> {
     async (request, reply) => {
       const { id } = request.params as { id: string };
       const user = getUserFromRequest(request);
+
+      const unavailable = installUnavailable();
+      if (unavailable) return reply.code(409).send(unavailable);
 
       const machine = await prisma.machine.findUnique({
         where: { id },
@@ -451,6 +478,10 @@ export async function machineRoutes(app: FastifyInstance): Promise<void> {
       if (!machine) {
         return reply.code(404).send({ error: "Machine not found" });
       }
+
+      // Before anything changes: never cut an agent we cannot give a command for.
+      const unavailable = installUnavailable();
+      if (unavailable) return reply.code(409).send(unavailable);
 
       // Regenerates token + backend ECDSA pair, resets agentPublicKey/sharedSecret/boundIp to null
       const result = await regenerateEnrollmentToken(id);

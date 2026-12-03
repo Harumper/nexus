@@ -39,6 +39,7 @@ import { versionRoutes } from "./routes/version.js";
 import { refreshAptCatalog, initAptCatalogIfEmpty } from "./services/apt-catalog.js";
 import { initSudoersVersion } from "./services/sudoers-version.js";
 import { requireStrongSecret, requireStrongSecretIfSet } from "./services/boot-secrets.js";
+import { agentInstallUrlProblem, describeAgentUrlProblem } from "./services/agent-install-url.js";
 import { requireValidSecureCookies } from "./services/auth-token.js";
 import { initProxyTrust } from "./services/client-ip.js";
 import { allowedOrigins, registerOriginCheck } from "./services/origin-check.js";
@@ -126,6 +127,13 @@ async function main() {
   requireEnv("DATABASE_URL");
   // Non-fatal (localhost is valid in local dev), but visible at boot.
   warnIfFrontendUrlLooksLocal();
+  // INSTALL-4a: non-fatal too — the add-machine wizard is disabled until it is fixed.
+  const agentUrlProblem = agentInstallUrlProblem();
+  if (agentUrlProblem) {
+    console.warn(`⚠️  [Nexus] ${describeAgentUrlProblem(agentUrlProblem)}.\n    → The add-machine wizard is DISABLED (no install command) until AGENT_BACKEND_URL is fixed.`);
+  } else if (process.env.ALLOW_INSECURE_AGENT_URL === "true") {
+    console.warn("⚠️  [Nexus] ALLOW_INSECURE_AGENT_URL=true — install commands may use http:// or a loopback address (LOCAL DEV ONLY).");
+  }
   // INSTALL-2b-1: X-Forwarded-For is honoured ONLY from trusted proxy ADDRESSES
   // (auto: the container's Docker network minus its gateway = the frontend nginx).
   // Throws on a legacy TRUSTED_PROXY_HOPS or an invalid TRUSTED_PROXIES.

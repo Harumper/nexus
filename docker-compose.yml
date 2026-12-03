@@ -49,7 +49,10 @@ services:
       KEYCLOAK_ROLE_OPERATOR: ${KEYCLOAK_ROLE_OPERATOR:-nexus-operator}
       KEYCLOAK_ROLE_READONLY: ${KEYCLOAK_ROLE_READONLY:-nexus-readonly}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:26032}
-      AGENT_BACKEND_URL: ${AGENT_BACKEND_URL:-http://localhost:26031}
+      # INSTALL-4a: no default — must be the https:// URL the target hosts reach;
+      # until then the add-machine wizard is disabled (the reason is shown).
+      AGENT_BACKEND_URL: ${AGENT_BACKEND_URL:-}
+      ALLOW_INSECURE_AGENT_URL: ${ALLOW_INSECURE_AGENT_URL:-false}   # LOCAL DEV ONLY: allows http:// / loopback AGENT_BACKEND_URL
       # Security / deployment (see .env.example) — MUST be declared here,
       # otherwise the .env only does interpolation and the variable never reaches
       # the container (footgun: feature coded + documented but silently dead).

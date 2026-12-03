@@ -74,13 +74,18 @@ interface GenerateStepsParams {
   // Re-enrollment: adds --reenroll so the script purges the residual identity
   // (keys, shared secret, snapshots) before re-enrolling cleanly.
   reenroll?: boolean;
+  // INSTALL-4a: an http:// backend URL accepted by the LOCAL-DEV opt-in
+  // ALLOW_INSECURE_AGENT_URL=true → `--insecure`, without which install-agent.sh
+  // refuses the ws:// server URL (and the agent logs a WARNING on every boot).
+  insecure?: boolean;
 }
 
 export function generateInstallSteps(params: GenerateStepsParams): InstallStep[] {
-  const { machineId, enrollmentToken, backendPublicKey, binaryToken, scriptToken, backendUrl, reenroll } =
+  const { machineId, enrollmentToken, backendPublicKey, binaryToken, scriptToken, backendUrl, reenroll, insecure } =
     params;
   const wsUrl = getWsAgentUrl(backendUrl);
   const reenrollFlag = reenroll ? " \\\n  --reenroll" : "";
+  const insecureFlag = insecure ? " \\\n  --insecure" : "";
 
   // Design A: if the operator configured a release key on the backend, we
   // write it to a temp file and pass --release-pubkey-file → placed in
@@ -133,7 +138,7 @@ sudo /tmp/install-agent.sh \\
   --machine-id "${machineId}" \\
   --enrollment-token "${enrollmentToken}" \\
   --server-public-key-file /tmp/nexus-pubkey.pem${releaseFlag} \\
-  --binary /tmp/nexus-agent${reenrollFlag}`,
+  --binary /tmp/nexus-agent${insecureFlag}${reenrollFlag}`,
     },
   ];
 }

@@ -45,6 +45,9 @@ export function registerOriginCheck(app: FastifyInstance, list: string[] = allow
       { origin, method: request.method, url: path, ip: request.ip },
       "[Origin] state-changing request rejected: origin not in FRONTEND_URL"
     );
-    return reply.code(403).send({ error: "Forbidden origin" });
+    // INSTALL-4a: a machine-readable code, so the UI can explain the most common
+    // install mistake (UI opened at a URL that is not in FRONTEND_URL) instead of
+    // a generic 403. The configured list is NOT echoed (unauthenticated route).
+    return reply.code(403).send({ error: "Forbidden origin", code: "ORIGIN_NOT_ALLOWED" });
   });
 }

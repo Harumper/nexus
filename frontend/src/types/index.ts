@@ -70,6 +70,22 @@ export interface BootstrapArtifacts {
   expiresAt: string;
 }
 
+// INSTALL-4a — GET /api/machines/install-readiness
+export type AgentUrlReason =
+  | "unset"
+  | "unparsable"
+  | "credentials"
+  | "query"
+  | "not_https"
+  | "loopback"
+  | "placeholder";
+
+export interface InstallReadiness {
+  ready: boolean;
+  reason?: AgentUrlReason;
+  url?: string;
+}
+
 export interface CreateMachineResponse {
   id: string;
   name: string;

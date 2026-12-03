@@ -20,7 +20,7 @@
   "later": "Later",
   "executed": "I ran the commands",
   "autogenDisabledTitle": "Automatic command generation disabled",
-  "autogenDisabledBody": "The <code>AGENT_BACKEND_URL</code> environment variable is not configured on the server. The machine was created but you'll need to install the agent manually with this information:",
+  "autogenDisabledBody": "The install commands could not be generated (see the backend logs). To install the agent manually:",
   "machineIdLabel": "Machine ID",
   "enrollmentTokenLabel": "Enrollment token",
   "verifyTitle": "Connection verification",
@@ -46,5 +46,18 @@
     "verify": "Verification"
   },
   "stepN": "Step {{index}}/{{total}}",
-  "copied": "Copied"
+  "copied": "Copied",
+  "installUnavailable": {
+    "title": "Adding machines is disabled",
+    "reasons": {
+      "unset": "<code>AGENT_BACKEND_URL</code> is not set on the server.",
+      "unparsable": "<code>AGENT_BACKEND_URL</code> (<code>{{url}}</code>) is not a valid http(s) URL.",
+      "credentials": "<code>AGENT_BACKEND_URL</code> contains credentials: they must not be there.",
+      "query": "<code>AGENT_BACKEND_URL</code> (<code>{{url}}</code>) contains a query string or a fragment.",
+      "not_https": "<code>AGENT_BACKEND_URL</code> (<code>{{url}}</code>) is not https://: the agent requires TLS to enroll.",
+      "loopback": "<code>AGENT_BACKEND_URL</code> (<code>{{url}}</code>) is a local address: the target host would contact itself.",
+      "placeholder": "<code>AGENT_BACKEND_URL</code> (<code>{{url}}</code>) is the documentation example, not the address of this Nexus."
+    },
+    "fix": "Set, in the server's <code>.env</code>, the https:// URL your machines use to reach this Nexus (e.g. <code>AGENT_BACKEND_URL=https://nexus.mydomain.com</code>), then <code>docker compose up -d backend</code>."
+  }
 }

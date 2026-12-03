@@ -12,11 +12,14 @@ import {
   CheckCircle2,
   Loader2,
   RefreshCw,
+  AlertTriangle,
 } from "lucide-react";
-import { api } from "../services/api";
+import { api, ApiError } from "../services/api";
 import type {
+  AgentUrlReason,
   BootstrapArtifacts,
   CreateMachineResponse,
+  InstallReadiness,
   InstallStep,
   Machine,
 } from "../types";
@@ -43,13 +46,18 @@ export default function MachineEnroll() {
 
   const [step, setStep] = useState<Step>(isRegenerateMode ? 2 : 1);
   const [name, setName] = useState("");
-  const [loading, setLoading] = useState(false);
+  // Regenerate mode starts loading (the re-enroll call) — no empty-panel flash.
+  const [loading, setLoading] = useState(isRegenerateMode);
   const [error, setError] = useState("");
 
   const [machine, setMachine] = useState<Machine | null>(null);
   const [machineId, setMachineId] = useState<string | null>(paramId || null);
   const [bootstrap, setBootstrap] = useState<BootstrapArtifacts | null>(null);
   const [enrollmentToken, setEnrollmentToken] = useState<string>("");
+  // INSTALL-4a — null = not known yet. Not ready = wizard disabled (reason shown):
+  // nothing is created and no agent is disconnected for a command the target
+  // host could not use. The backend refuses anyway (409), this only explains.
+  const [readiness, setReadiness] = useState<InstallReadiness | null>(null);
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   // "reinstall on already-enrolled host" checkbox → injects --reenroll into the
@@ -59,9 +67,27 @@ export default function MachineEnroll() {
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollStopRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getInstallReadiness()
+      .then((r) => !cancelled && setReadiness(r))
+      // Unknown (network…): let the backend decide; a 409 is shown the same way.
+      .catch(() => !cancelled && setReadiness({ ready: true }));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // A 409 AGENT_INSTALL_UNAVAILABLE from create / re-enroll → the same panel.
+  const unavailableFrom = (err: unknown): InstallReadiness | null =>
+    err instanceof ApiError && err.code === "AGENT_INSTALL_UNAVAILABLE"
+      ? { ready: false, reason: err.body.reason as AgentUrlReason, url: String(err.body.url ?? "") }
+      : null;
+
   // ===== Regenerate mode: load the machine + new tokens on mount =====
   useEffect(() => {
-    if (!isRegenerateMode || !paramId) return;
+    if (!isRegenerateMode || !paramId || !readiness?.ready) return;
     let cancelled = false;
     (async () => {
       setLoading(true);
@@ -83,7 +109,10 @@ export default function MachineEnroll() {
         if (cancelled) return;
         setBootstrap(res.bootstrap);
       } catch (err) {
-        if (!cancelled) setError(getErrorMessage(err, t("errors.load")));
+        if (cancelled) return;
+        const unavailable = unavailableFrom(err);
+        if (unavailable) setReadiness(unavailable);
+        else setError(getErrorMessage(err, t("errors.load")));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -91,7 +120,7 @@ export default function MachineEnroll() {
     return () => {
       cancelled = true;
     };
-  }, [isRegenerateMode, paramId]);
+  }, [isRegenerateMode, paramId, readiness?.ready]);
 
   // ===== Polling step 3 =====
   const stopPolling = useCallback(() => {
@@ -165,7 +194,9 @@ export default function MachineEnroll() {
       });
       setStep(2);
     } catch (err) {
-      setError(getErrorMessage(err, t("errors.create")));
+      const unavailable = unavailableFrom(err);
+      if (unavailable) setReadiness(unavailable);
+      else setError(getErrorMessage(err, t("errors.create")));
     } finally {
       setLoading(false);
     }
@@ -225,6 +256,8 @@ export default function MachineEnroll() {
         </div>
       )}
 
+      {readiness && !readiness.ready && <InstallUnavailable readiness={readiness} />}
+
       {step === 1 && (
         <form
           onSubmit={handleCreate}
@@ -255,7 +288,7 @@ export default function MachineEnroll() {
             </button>
             <button
               type="submit"
-              disabled={loading || !name}
+              disabled={loading || !name || !readiness?.ready}
               className="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >
               {loading ? t("creating") : t("create")}
@@ -264,7 +297,7 @@ export default function MachineEnroll() {
         </form>
       )}
 
-      {step === 2 && (
+      {step === 2 && readiness?.ready && (
         <div className="mt-8 space-y-5">
           {bootstrap ? (
             <>
@@ -335,6 +368,10 @@ export default function MachineEnroll() {
                 </button>
               </div>
             </>
+          ) : loading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
           ) : (
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-6 text-sm text-amber-200 space-y-3">
               <div className="font-medium">
@@ -596,6 +633,31 @@ function InfoRow({
           )}
         </button>
       </div>
+    </div>
+  );
+}
+
+// INSTALL-4a — why the wizard is disabled, and how to fix it.
+function InstallUnavailable({ readiness }: { readiness: InstallReadiness }) {
+  const { t } = useTranslation("enroll");
+  const reason = readiness.reason ?? "unset";
+  return (
+    <div role="alert" className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/5 p-5 text-sm space-y-2">
+      <div className="flex items-center gap-2 font-medium text-foreground">
+        <AlertTriangle className="w-4 h-4 text-amber-500" />
+        {t("installUnavailable.title")}
+      </div>
+      <p className="text-muted-foreground">
+        <Trans
+          i18nKey={`installUnavailable.reasons.${reason}`}
+          t={t}
+          values={{ url: readiness.url ?? "" }}
+          components={{ code: <code className="font-mono text-xs break-all" /> }}
+        />
+      </p>
+      <p className="text-muted-foreground">
+        <Trans i18nKey="installUnavailable.fix" t={t} components={{ code: <code className="font-mono text-xs" /> }} />
+      </p>
     </div>
   );
 }

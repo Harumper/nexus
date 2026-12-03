@@ -56,7 +56,7 @@ describe("INSTALL-2b-3 — state-changing requests", () => {
       const app = await makeApp();
       const res = await app.inject({ method, url: "/api/machines/x", headers: { origin: EVIL } });
       expect(res.statusCode).toBe(403);
-      expect(res.json()).toEqual({ error: "Forbidden origin" });
+      expect(res.json()).toEqual({ error: "Forbidden origin", code: "ORIGIN_NOT_ALLOWED" });
       await app.close();
     });
 

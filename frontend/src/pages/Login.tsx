@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../hooks/useAuth";
 import { KeyRound, LogIn } from "lucide-react";
 import { getErrorMessage } from "../services/errors";
+import { ApiError } from "../services/api";
 
 export default function Login() {
   const { t } = useTranslation("auth");
@@ -10,6 +11,8 @@ export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  // INSTALL-4a — how to fix an Origin refusal (UI opened at an address not in FRONTEND_URL).
+  const [details, setDetails] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
   // If keycloak-only mode, redirect automatically
@@ -32,11 +35,16 @@ export default function Login() {
       return;
     }
     setError("");
+    setDetails([]);
     setLoading(true);
     try {
       await login(username.trim(), password);
     } catch (err) {
-      if ((err as { status?: number })?.status === 429) {
+      if (err instanceof ApiError && err.code === "ORIGIN_NOT_ALLOWED") {
+        const origin = window.location.origin;
+        setError(t("errors.ORIGIN_NOT_ALLOWED", { origin }));
+        setDetails([t("errors.originFix", { origin }), t("errors.originRestart")]);
+      } else if ((err as { status?: number })?.status === 429) {
         setError(t("errors.tooManyAttempts"));
       } else {
         setError(getErrorMessage(err, t("errors.invalidCredentials")));
@@ -109,6 +117,11 @@ export default function Login() {
                 {error && (
                   <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
                     {error}
+                    {details.length > 0 && (
+                      <ul className="list-disc ps-5 mt-2 space-y-1">
+                        {details.map((d) => <li key={d}>{d}</li>)}
+                      </ul>
+                    )}
                   </div>
                 )}
 

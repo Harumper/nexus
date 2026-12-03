@@ -34,6 +34,26 @@ the "Supply chain & agent integrity" section of the README.
   other's `backend:<sha>` / `backend-signed:<sha>` / `frontend:<sha>`.
 
 ### Changed
+- **The add-machine wizard is disabled while `AGENT_BACKEND_URL` is not usable**
+  (INSTALL-4a). It must be an `https://` URL, not a loopback address
+  (`localhost`, `127.x`, `::1`) and not a documentation placeholder
+  (`example.com/.net/.org`, `*.example`, `*.invalid` — `.env.example` ships one).
+  Until then, creating a machine, regenerating its install commands and
+  re-enrolling it answer `409 AGENT_INSTALL_UNAVAILABLE` **before any change**
+  (no orphan machine, no install token, no agent disconnected), and the wizard
+  shows the reason and the fix. Never a refusal at boot: the backend warns, the
+  rest of Nexus and the upgrade of enrolled agents keep working.
+  - `docker-compose.yml` no longer defaults `AGENT_BACKEND_URL` to
+    `http://localhost:26031`. Local dev: `ALLOW_INSECURE_AGENT_URL=true` accepts
+    an `http://` or loopback URL, and the generated command then adds
+    `--insecure` by itself for an `http://` URL; a placeholder is refused even then.
+  - **Upgrade note**: check that your `.env` sets `AGENT_BACKEND_URL` to the
+    `https://` URL your hosts reach — otherwise adding machines is disabled.
+- **The first-admin and login pages explain an Origin refusal** (INSTALL-4a): opening the
+  UI at an address that is not in `FRONTEND_URL` used to give a generic 403
+  ("Forbidden origin"); the page now names the address used and the
+  `FRONTEND_URL=` line to set. The refusal carries `code: "ORIGIN_NOT_ALLOWED"`
+  (the configured list is not disclosed).
 - **`nexus-release.sh` starts `assemble-backend`** of the tag pipeline once the
   signatures are uploaded and verified (GitLab API `jobs/:id/play`), then prints
   the pipeline link. Best effort: a job already started, a pipeline or job not

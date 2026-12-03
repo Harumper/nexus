@@ -43,6 +43,15 @@ export default function Setup() {
       }
       if (res.status === 429) return setError(t("setup.errors.tooManyAttempts"));
       const body = (await res.json().catch(() => ({}))) as { code?: string; error?: string; reasons?: PasswordReasons };
+      // INSTALL-4a — the UI is opened at a URL that is not in FRONTEND_URL: the most
+      // common first-install mistake. Explain it with the origin actually used.
+      if (body.code === "ORIGIN_NOT_ALLOWED") {
+        setDetails([
+          t("setup.errors.originFix", { origin: window.location.origin }),
+          t("setup.errors.originRestart"),
+        ]);
+        return setError(t("setup.errors.ORIGIN_NOT_ALLOWED", { origin: window.location.origin }));
+      }
       if (body.code === "ADMIN_EXISTS") {
         setError(t("setup.errors.ADMIN_EXISTS"));
         setTimeout(() => window.location.assign("/"), 1500);
