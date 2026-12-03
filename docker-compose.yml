@@ -27,16 +27,6 @@ services:
       retries: 5
 
   backend:
-    # CI-HARDEN (same mechanism as CentralDispatch's docker-compose.prod.yml):
-    # production runs the image the CI built for ONE commit,
-    # $CI_REGISTRY_IMAGE/backend:<commit sha>. deploy-prod records
-    # CI_REGISTRY_IMAGE and IMAGE_TAG in the server's .env
-    # (scripts/nexus-deploy.sh), so a manual `docker compose up -d` runs the same
-    # images. Rollback = redeploy the previous SHA (DEPLOYING.md).
-    # Without these variables (local/dev), `docker compose build` builds and tags
-    # localhost/nexus/backend:latest (the localhost/ prefix can never resolve to
-    # a Docker Hub image).
-    image: ${CI_REGISTRY_IMAGE:-localhost/nexus}/backend:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -102,8 +92,6 @@ services:
 
   # Frontend
   frontend:
-    # CI-HARDEN: same as backend ($CI_REGISTRY_IMAGE/frontend:<commit sha>).
-    image: ${CI_REGISTRY_IMAGE:-localhost/nexus}/frontend:${IMAGE_TAG:-latest}
     build:
       context: ./frontend
       dockerfile: Dockerfile

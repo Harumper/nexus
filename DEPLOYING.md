@@ -9,20 +9,17 @@ ships as a signed release (see [RELEASING.md](RELEASING.md)).
 - `build-backend` / `build-frontend` push `$CI_REGISTRY_IMAGE/{backend,frontend}:<full commit sha>`
   (and `:latest` as a secondary tag that nothing deploys). A push counts only
   if the registry serves the same digest as the local image.
-- `deploy-prod` copies `docker-compose.yml` and `scripts/nexus-deploy.sh` to the
-  server (`DEPLOY_PATH`, default `/docker_server/nexus`) and runs
-  `sh nexus-deploy.sh <commit sha> <registry image>` there, which:
-  1. pulls the two images of that SHA (if not already on the server);
-  2. records **both** `CI_REGISTRY_IMAGE` and `IMAGE_TAG` in the server's `.env`
-     (`docker-compose.yml` reads them; other lines untouched, mode/owner kept),
-     reads them back, and checks that `docker compose config` resolves exactly
-     these two images — before anything is stopped. Otherwise (a shell variable
-     or a `docker-compose.override.yml` shadowing `.env`, which would make a
-     manual `docker compose up -d` fall back to another image) it restores
-     `.env` and stops with the reason;
+- `deploy-prod` copies `docker-compose.yml` to the server (`DEPLOY_PATH`,
+  default `/docker_server/nexus`), then — as before CI-HARDEN, but with the
+  images of **this commit**, never `:latest`:
+  1. `docker pull $CI_REGISTRY_IMAGE/{backend,frontend}:<commit sha>`;
+  2. `docker tag` them as `nexus-backend:latest` / `nexus-frontend:latest`, the
+     names `docker-compose.yml` runs (so a manual `docker compose up -d` runs
+     the same images);
   3. `docker compose down` + `up -d`;
   4. waits until the backend is healthy (the migrations run in its entrypoint)
-     and checks that each container runs exactly that image.
+     and checks that each container runs the image of that commit.
+- The server's `.env` is **never written** by the CI.
 - The registry login uses the job token on ssh's **stdin** (never in a remote
   command line) and is logged out at the end of the job.
 - The server's SSH host key is **pinned** (no `ssh-keyscan`).
@@ -65,40 +62,28 @@ fails with `REMOTE HOST IDENTIFICATION HAS CHANGED` until then.
 
 ## Rollback = redeploy the previous SHA
 
-The job prints the SHA it replaced (`rollback: sh nexus-deploy.sh <sha>`), and
-the previous value is the `IMAGE_TAG` line you are about to overwrite.
-
 - **From GitLab**: re-run `deploy-prod` in the pipeline of the commit to go back
-  to (works for commits that include CI-HARDEN; older pipelines still deploy
+  to (works for commits that include CI-HARDEN; older pipelines deploy
   `:latest`).
-- **On the server**:
+- **On the server** (`<sha>` = full commit SHA, `<registry image>` = the
+  project's `$CI_REGISTRY_IMAGE`):
 
   ```sh
-  cd /docker_server/nexus && sh nexus-deploy.sh <previous sha>
+  for s in backend frontend; do docker tag <registry image>/$s:<sha> nexus-$s:latest; done
+  cd /docker_server/nexus && docker compose down && docker compose up -d
   ```
 
-  With one argument, the registry image is read from `.env` (written by every
-  deployment); pass it as second argument if `.env` predates CI-HARDEN.
-
-  **Images removed by a prune**: the images of an already-deployed SHA stay on
-  the server until `docker image prune` (or `docker system prune`) removes them.
-  Rolling back to a SHA whose images are gone needs a pull, hence a
-  `docker login <registry>` first — with your own token (read_registry), the
-  job token died with its job. Without it the script stops at
-  `cannot pull … (registry login?)`, before touching `.env` or any container:
-
-  ```sh
-  docker login registry.example.com:5050      # token with read_registry
-  cd /docker_server/nexus && sh nexus-deploy.sh <previous sha>
-  docker logout registry.example.com:5050
-  ```
+  The images of an already-deployed SHA stay on the server until a
+  `docker image prune -a` / `docker system prune -a` removes them; then
+  `docker pull` them first, after a `docker login <registry>` with your own
+  token (read_registry) — the job token died with its job.
 
 Database migrations are not rolled back: going back across a migration is only
 safe if the older backend works with the newer schema (additive migrations).
 
 ## Local / development
 
-`docker-compose.yml` keeps `build:` next to `image:` for backend and frontend:
-from a fresh clone, with no `CI_REGISTRY_IMAGE` / `IMAGE_TAG`, `docker compose up
--d --build` builds and runs `localhost/nexus/{backend,frontend}:latest` (no
-public image yet). Only the secrets of `.env` are required (README, Quick start).
+`docker-compose.yml` has only `build:` for backend and frontend: `docker
+compose up -d --build` builds `nexus-backend:latest` / `nexus-frontend:latest`
+(the same names the deployment retags). Only the secrets of `.env` are required
+(README, Quick start).

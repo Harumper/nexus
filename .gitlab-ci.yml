@@ -361,13 +361,11 @@ release-build:
 # ===========================================
 # Deploy Production (Nexus server)
 # ===========================================
-# CI-HARDEN — deploy by commit SHA. The server runs $CI_REGISTRY_IMAGE/{backend,
-# frontend}:$CI_COMMIT_SHA, recorded in its .env (CI_REGISTRY_IMAGE + IMAGE_TAG,
-# read by docker-compose.yml — same mechanism as CentralDispatch) by
-# scripts/nexus-deploy.sh, which also gates on health and checks the image each
-# container runs. :latest is never deployed. Rollback = redeploy the previous
-# SHA: re-run deploy-prod of that commit's pipeline, or on the server
-# `sh nexus-deploy.sh <sha>` (DEPLOYING.md).
+# CI-HARDEN — same deployment as before (pull, retag nexus-{backend,frontend}:latest
+# — the names docker-compose.yml runs —, down/up), but it pulls the images of THIS
+# commit (:$CI_COMMIT_SHA), never :latest. Nothing on the server is written
+# except docker-compose.yml (as before); .env is never touched.
+# Rollback: re-run deploy-prod of the older commit's pipeline (DEPLOYING.md).
 # SSH: the server's host key is PINNED (File variable PROD_SSH_KNOWN_HOSTS,
 # StrictHostKeyChecking yes) — no ssh-keyscan, which trusted whatever answered.
 deploy-prod:
@@ -405,15 +403,25 @@ deploy-prod:
       echo "Deploying Nexus $CI_COMMIT_SHA to production..."
       ssh "$TARGET" "mkdir -p $DEPLOY_PATH"
       scp docker-compose.yml "$TARGET:$DEPLOY_PATH/docker-compose.yml"
-      scp scripts/nexus-deploy.sh "$TARGET:$DEPLOY_PATH/nexus-deploy.sh"
+      ssh "$TARGET" "test -f $DEPLOY_PATH/.env || echo 'WARNING - .env file not found'"
       # Registry password on ssh's STDIN: never in a remote command line (visible
       # in `ps` on the server and in its auth/audit logs). It is the job token,
       # valid for this job only; logged out at the end either way.
       trap 'ssh "$TARGET" "docker logout $CI_REGISTRY" > /dev/null 2>&1 || true' EXIT
       printf '%s\n' "$CI_REGISTRY_PASSWORD" | ssh "$TARGET" "docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY"
-      # Pull by SHA, record it in .env, down/up, health gate (migrations run in the
-      # backend entrypoint), check each container's image. Fails the job otherwise.
-      ssh "$TARGET" "cd $DEPLOY_PATH && sh nexus-deploy.sh $CI_COMMIT_SHA $CI_REGISTRY_IMAGE"
+      # Pull the images of this commit, retag them under the names compose runs.
+      for svc in backend frontend; do
+        ssh "$TARGET" "docker pull $CI_REGISTRY_IMAGE/$svc:$CI_COMMIT_SHA && docker tag $CI_REGISTRY_IMAGE/$svc:$CI_COMMIT_SHA nexus-$svc:latest"
+      done
+      ssh "$TARGET" "cd $DEPLOY_PATH && (docker compose down || true) && docker compose up -d"
+      # Gate: the backend must turn healthy within ~3 min (/health checks the DB;
+      # the entrypoint runs the migrations first); dump its logs otherwise.
+      ssh "$TARGET" 'for i in $(seq 1 36); do s=$(docker inspect -f "{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}" nexus-backend 2>/dev/null || echo missing); echo "nexus-backend: $s"; [ "$s" = healthy ] && exit 0; sleep 5; done; echo "nexus-backend did not become healthy" >&2; docker logs --tail 100 nexus-backend; exit 1'
+      # Each container runs the image of this commit.
+      for svc in backend frontend; do
+        ssh "$TARGET" "test \"\$(docker inspect -f '{{.Image}}' nexus-$svc)\" = \"\$(docker image inspect -f '{{.Id}}' $CI_REGISTRY_IMAGE/$svc:$CI_COMMIT_SHA)\"" ||
+          { echo "nexus-$svc does not run $CI_REGISTRY_IMAGE/$svc:$CI_COMMIT_SHA"; exit 1; }
+      done
       echo "Nexus production deployment complete: $CI_COMMIT_SHA"
   rules:
     # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.

@@ -11,15 +11,11 @@ the "Supply chain & agent integrity" section of the README.
 ## [Unreleased]
 
 ### Security — build and deployment hardened (CI-HARDEN)
-- **Deploy by commit SHA**: production runs `$CI_REGISTRY_IMAGE/{backend,frontend}:<sha>`
-  (never `:latest`), recorded in the server's `.env` (`CI_REGISTRY_IMAGE`,
-  `IMAGE_TAG`, both written and read back, read by `docker-compose.yml`) by the
-  new `scripts/nexus-deploy.sh`. Before stopping anything it checks that compose
-  resolves exactly those images (else restores `.env` and stops); then it gates
-  on backend health and checks the image each container runs. `build:` is kept:
-  a fresh clone still builds with `docker compose up --build`.
-  Rollback = redeploy the previous SHA (`sh nexus-deploy.sh <sha>` on the server,
-  or re-run the older pipeline's `deploy-prod`). See DEPLOYING.md.
+- **Deploy by commit SHA**: `deploy-prod` keeps the same steps (pull, retag
+  `nexus-{backend,frontend}:latest`, compose down/up, health gate) but pulls
+  `$CI_REGISTRY_IMAGE/{backend,frontend}:<commit sha>` instead of `:latest`, and
+  checks that each container runs that image. The server's `.env` is never
+  written. Rollback = re-run the older pipeline's `deploy-prod` (DEPLOYING.md).
 - **Pinned SSH host key**: `ssh-keyscan` (trust whatever answers) replaced by the
   File variable `PROD_SSH_KNOWN_HOSTS` with `StrictHostKeyChecking yes`.
 - **Registry password** passed on ssh's stdin, no longer in the remote command
@@ -31,8 +27,7 @@ the "Supply chain & agent integrity" section of the README.
 - `environment.url` of production is the public URL (`PROD_PUBLIC_URL`), not
   `http://<host>:26031`.
 - **Action needed before the next deploy**: create the CI/CD variables
-  `PROD_SSH_KNOWN_HOSTS` (File) and `PROD_PUBLIC_URL`. Local images are now
-  named `localhost/nexus/{backend,frontend}:latest`.
+  `PROD_SSH_KNOWN_HOSTS` (File) and `PROD_PUBLIC_URL`.
 
 ### Fixed — HTTP status of a failed action (ACTION-STATUS)
 - `POST /api/machines/:id/actions/sync` answered **408** whenever the action did
