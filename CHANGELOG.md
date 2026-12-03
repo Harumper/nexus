@@ -10,6 +10,8 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
 ### Public release — signed image on ghcr.io, GitHub Release, production on embedded binaries (RELEASE-R4)
 - **`assemble-backend`**: `backend-signed:<sha>` = the tested `backend:<sha>` (not
   rebuilt) + the signed agent (amd64, arm64) in `/app/agent/<arch>/`, embedded
@@ -345,5 +347,6 @@ Baseline for the first public release. Highlights of the current feature set:
 - RBAC (ADMIN / OPERATOR / READONLY), critical-machine protection
 - Offline-signed, reproducible agent binaries with fail-closed verification
 
-[Unreleased]: https://github.com/Harumper/nexus/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Harumper/nexus/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Harumper/nexus/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Harumper/nexus/releases/tag/v0.1.0
