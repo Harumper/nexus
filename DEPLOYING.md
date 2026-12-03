@@ -9,16 +9,27 @@ ships as a signed release (see [RELEASING.md](RELEASING.md)).
 - `build-backend` / `build-frontend` push `$CI_REGISTRY_IMAGE/{backend,frontend}:<full commit sha>`
   (and `:latest` as a secondary tag that nothing deploys). A push counts only
   if the registry serves the same digest as the local image.
+- `assemble-backend` (RELEASE-R4) pushes `$CI_REGISTRY_IMAGE/backend-signed:<sha>`:
+  the tested `backend:<sha>`, not rebuilt, plus the **signed agent binaries** in
+  `/app/agent/<arch>/` (verified against `SHA256SUMS` and the project key). On
+  `master` it runs by itself with the agent of the last release; on a tag, run it
+  by hand once `nexus-release.sh` has signed. No signed agent yet (before the
+  first release with R4) = no `backend-signed` = no deployment: release first
+  ([RELEASING.md](RELEASING.md), "Switching production to the embedded binaries").
 - `deploy-prod` copies `docker-compose.yml` to the server (`DEPLOY_PATH`,
   default `/docker_server/nexus`), then — as before CI-HARDEN, but with the
   images of **this commit**, never `:latest`:
-  1. `docker pull $CI_REGISTRY_IMAGE/{backend,frontend}:<commit sha>`;
+  1. `docker pull $CI_REGISTRY_IMAGE/backend-signed:<commit sha>` and
+     `$CI_REGISTRY_IMAGE/frontend:<commit sha>`;
   2. `docker tag` them as `nexus-backend:latest` / `nexus-frontend:latest`, the
      names `docker-compose.yml` runs (so a manual `docker compose up -d` runs
      the same images);
   3. `docker compose down` + `up -d`;
   4. waits until the backend is healthy (the migrations run in its entrypoint)
-     and checks that each container runs the image of that commit.
+     and checks that each container runs the image of that commit;
+  5. checks the backend serves the **embedded** agent: the expected version in
+     `/app/agent/VERSION`, a binary and its signature for amd64 and arm64, and no
+     `NEXUS_AGENT_RELEASE_DIR` override left on the server.
 - **Permanent rule: the CI NEVER writes the production `.env`, nor any server
   configuration file other than `docker-compose.yml`.** Deployment state lives in
   Docker images and tags only; `.env` and any other server config are managed by
@@ -72,7 +83,8 @@ fails with `REMOTE HOST IDENTIFICATION HAS CHANGED` until then.
   project's `$CI_REGISTRY_IMAGE`):
 
   ```sh
-  for s in backend frontend; do docker tag <registry image>/$s:<sha> nexus-$s:latest; done
+  docker tag <registry image>/backend-signed:<sha> nexus-backend:latest
+  docker tag <registry image>/frontend:<sha> nexus-frontend:latest
   cd /docker_server/nexus && docker compose down && docker compose up -d
   ```
 
@@ -80,6 +92,10 @@ fails with `REMOTE HOST IDENTIFICATION HAS CHANGED` until then.
   `docker image prune -a` / `docker system prune -a` removes them; then
   `docker pull` them first, after a `docker login <registry>` with your own
   token (read_registry) — the job token died with its job.
+
+Only to a commit that has a `backend-signed:<sha>` (RELEASE-R4 or later): older
+pipelines deployed a backend without binaries that expects the `/release` folder,
+removed at the switch.
 
 Database migrations are not rolled back: going back across a migration is only
 safe if the older backend works with the newer schema (additive migrations).
@@ -89,4 +105,7 @@ safe if the older backend works with the newer schema (additive migrations).
 `docker-compose.yml` has only `build:` for backend and frontend: `docker
 compose up -d --build` builds `nexus-backend:latest` / `nexus-frontend:latest`
 (the same names the deployment retags). Only the secrets of `.env` are required
-(README, Quick start).
+(README, Quick start). A backend built from source embeds no agent binary
+(install/upgrade answer `503`): use the released image
+`ghcr.io/harumper/nexus-backend:<version>`, or an override folder of your own
+signed builds ([RELEASING.md](RELEASING.md)).

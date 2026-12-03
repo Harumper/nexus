@@ -81,7 +81,7 @@ describe("Enrollment UX v2 — Routes", () => {
 });
 
 describe("Enrollment UX v2 — Docker & Scripts", () => {
-  it("should NOT compile the agent in the backend image (mechanism A: binary served from /release volume)", () => {
+  it("should NOT compile the agent in the backend image (signed binaries added by assemble-backend, RELEASE-R4)", () => {
     // "signed == served" invariant: a SINGLE build produces the served binary (CI
     // release-build job), so the backend image no longer compiles/embeds the agent.
     const dockerfile = readFileSync(resolve(backendRoot, "Dockerfile"), "utf8");
@@ -89,11 +89,11 @@ describe("Enrollment UX v2 — Docker & Scripts", () => {
     expect(dockerfile).not.toContain("/app/agent/nexus-agent");
     expect(dockerfile).toContain("COPY scripts/install-agent.sh /app/scripts/install-agent.sh");
 
-    // Binary + minisign signature + version served from the /release volume,
-    // the override folder (RELEASE-R2) — kept in production until R4.
+    // RELEASE-R4: no /release volume nor override in the public compose — the
+    // released image embeds the signed agent (override = docker-compose.override.yml).
     const compose = readFileSync(resolve(rootDir, "docker-compose.yml"), "utf8");
-    expect(compose).toContain("- ./release:/release:ro");
-    expect(compose).toContain("NEXUS_AGENT_RELEASE_DIR: /release");
+    expect(compose).not.toContain("/release:");
+    expect(compose).not.toMatch(/^\s+NEXUS_AGENT_RELEASE_DIR:/m);
     expect(compose).not.toContain("NEXUS_AGENT_BINARY_PATH");
   });
 

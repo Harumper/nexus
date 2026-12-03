@@ -171,7 +171,8 @@ describe("CI: versions and the release gate", () => {
 
   it("release-version-check runs on vX.Y.Z tags and gates every build from it", () => {
     const j = job("release-version-check");
-    expect(j).toContain("if: '$CI_COMMIT_TAG =~ /^v[0-9]+\\.[0-9]+\\.[0-9]+$/'");
+    expect(j).toContain("if: '$CI_COMMIT_TAG =~ /^v[0-9]+\\.[0-9]+\\.[0-9]+(-rc\\.[0-9]+)?$/'");
+    expect(j).toContain('V="${CI_COMMIT_TAG#v}"; V="${V%%-rc.*}"'); // an rc is checked against X.Y.Z
     for (const f of ["backend/package.json", "frontend/package.json", "CHANGELOG.md"]) expect(j).toContain(f);
     for (const name of ["build-backend", "build-frontend", "build-agent", "release-build"]) {
       expect(job(name), name).toMatch(/- job: release-version-check[^\n]*\n\s+optional: true/);

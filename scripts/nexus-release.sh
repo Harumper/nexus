@@ -11,8 +11,9 @@
 #
 # ⚠ GitLab-specific tool. This script drives Nexus's GitLab CI pipeline: it reads
 # the agent package release-build published to the GitLab Package Registry and
-# rsyncs the signed release to a prod host. If you do NOT run that GitLab CI, do
-# not use this script — follow the CI-agnostic steps in RELEASING.md instead.
+# adds the signatures to it; the CI then embeds and publishes them (R4). If you do
+# NOT run that GitLab CI, do not use this script — follow the CI-agnostic steps in
+# RELEASING.md instead.
 #
 #   Usage:
 #     ./nexus-release.sh                 → proposes the code's version, CREATES it (tag on
@@ -39,13 +40,14 @@
 #   5. approval screen (both sha256, rebuild result) → ONE minisign call signs
 #      both binaries; each signature must verify with the PROJECT key
 #      (keys/nexus-release.pub at the tag)
-#   6. .minisig uploaded to the package (read back), then — until R4 — rsync of the
-#      multi-arch layout into the production /release, local copy, audit log
+#   6. .minisig uploaded to the package (read back), local copy, audit log
+#   7. then, in the tag pipeline (RELEASE-R4): assemble-backend (embeds the signed
+#      agent), publish-release (ghcr.io + GitHub Release), deploy-prod
 #
 # Safeguards: strict vX.Y.Z format; anti-downgrade (refuse if a tag >= exists, checked
 # BEFORE creation); tag already existing → clear message + switch to 'approve'; key
 # preflight BEFORE creating the tag (fail-fast); /dev/tty approval; OOM 137 distinguished
-# from wrong password; chmod 600 enforced; atomic publication (rsync --delay-updates);
+# from wrong password; chmod 600 enforced; every upload read back;
 # append-only log. Any error = exit 3 + ONE [FAILED] message + FAIL entry in
 # the log, never a partial publication.
 #
@@ -77,10 +79,6 @@ GITLAB_TOKEN="${GITLAB_TOKEN:-}"
 DEFAULT_REF="${DEFAULT_REF:-master}"                 # default tagged ref (override: --ref <sha>)
 
 RELEASE_KEY="${RELEASE_KEY:-$HOME/nexus-signing/nexus-release.key}"
-NEXUS_RELEASE_SSH_KEY="${NEXUS_RELEASE_SSH_KEY:-$HOME/.ssh/nexus-release}"
-PROD_HOST="${PROD_HOST:-}"                           # REQUIRED: release host serving /release
-PROD_RELEASE_USER="${PROD_RELEASE_USER:-nexus-release}"
-SSH_STRICT="${SSH_STRICT:-accept-new}"               # 'accept-new' (TOFU first contact) or 'yes' (refuse if not pinned)
 
 # Local rebuild tool (the rebuild itself is always ON unless --no-rebuild):
 #   docker = the tag's pinned golang image; go = a local Go toolchain that must be
@@ -124,7 +122,7 @@ WORKDIR=""; cleanup() { if [ -n "$WORKDIR" ]; then rm -rf "$WORKDIR"; fi; }; tra
 # RELEASE-R2 — refuse to start on a missing or template value, naming the
 # variable (a copied example file used to fail later on a bare "tags API call
 # failed": curl could not resolve gitlab.example.com).
-REQUIRED_VARS="GITLAB_URL PROJECT_ID GITLAB_PROJECT_PATH PROD_HOST PROD_RELEASE_USER"
+REQUIRED_VARS="GITLAB_URL PROJECT_ID GITLAB_PROJECT_PATH"
 check_config() {
   local v val
   for v in $REQUIRED_VARS; do
@@ -231,8 +229,7 @@ MODE="create"; [ "${#ARGS[@]}" -ge 1 ] && { MODE="approve"; VER="${ARGS[0]}"; }
 
 # ---- signing/publication preflight (BEFORE any tag creation: fail-fast) ----
 [ -f "$RELEASE_KEY" ] || die "minisign private key not found: $RELEASE_KEY (config RELEASE_KEY)."
-[ -f "$NEXUS_RELEASE_SSH_KEY" ] || die "nexus-release SSH key not found: $NEXUS_RELEASE_SSH_KEY."
-for b in minisign rsync ssh sha256sum awk stat tar gzip cmp; do command -v "$b" >/dev/null || die "required tool missing: $b."; done
+for b in minisign sha256sum awk stat tar gzip cmp; do command -v "$b" >/dev/null || die "required tool missing: $b."; done
 if [ "$NO_REBUILD" = 0 ]; then
   case "$REBUILD_WITH" in
     auto) if command -v docker >/dev/null; then REBUILD_WITH=docker
@@ -243,11 +240,9 @@ if [ "$NO_REBUILD" = 0 ]; then
     *) die "--rebuild-with must be docker or go (got '$REBUILD_WITH')." ;;
   esac
 fi
-# key permissions (SSH ignores an over-open key → password fallback → failure)
-for k in "$RELEASE_KEY" "$NEXUS_RELEASE_SSH_KEY"; do
-  perms="$(stat -c '%a' "$k")" || die "cannot read the permissions of $k."
-  [ $((8#$perms & 077)) -eq 0 ] || die "key $k too permissive ($perms) — SSH/minisign may ignore it (password fallback → failure). Run: chmod 600 $k"
-done
+# key permissions: the private signing key is readable by its owner only
+perms="$(stat -c '%a' "$RELEASE_KEY")" || die "cannot read the permissions of $RELEASE_KEY."
+[ $((8#$perms & 077)) -eq 0 ] || die "key $RELEASE_KEY too permissive ($perms). Run: chmod 600 $RELEASE_KEY"
 
 # ============================ CREATE MODE ============================
 # Propose a number, confirm it, check anti-downgrade BEFORE creating the tag.
@@ -426,7 +421,7 @@ printf '  arm64 SHA256   : %s%s%s\n' "$c_bld" "$SHA_ARM64" "$c_rst"
 printf '  Local rebuild  : %s\n' "$REBUILD_STATUS"
 if [ "${#TO_SIGN[@]}" -gt 0 ]; then printf '  To sign        : %s\n' "${TO_SIGN[*]}"; else printf '  To sign        : nothing (already signed)\n'; fi
 printf '  Signatures to  : Package Registry nexus-agent/%s\n' "$AGENT_VER"
-printf '  Published to   : %s@%s:/release/ (until R4)\n' "$PROD_RELEASE_USER" "$PROD_HOST"
+printf '  Then           : tag pipeline → assemble-backend → publish-release, deploy-prod\n'
 printf '%s────────────────────────────────────────%s\n' "$c_bld" "$c_rst"
 printf 'Verify that this version + these SHA256 match the expected release.\n'
 reply=""; read -r -p "Approve this release? (y/N) " reply < /dev/tty || true
@@ -461,23 +456,14 @@ if [ "${#TO_SIGN[@]}" -gt 0 ]; then
   done
 fi
 
-# 9. publication into the production /release (TRANSITIONAL — until the public
-#    image embeds the signed binaries, R4). Multi-arch layout read by the backend
-#    (agent-binaries.ts); rsync --delay-updates: all files switch at the end.
+# 9. no server-side publication any more (RELEASE-R4): production and the public
+#    image get the signed agent from the Package Registry (assemble-backend).
 pub="$WORKDIR/publish"; mkdir -p "$pub/amd64" "$pub/arm64"
 for arch in amd64 arm64; do
   cp "$WORKDIR/nexus-agent-linux-$arch" "$pub/$arch/nexus-agent"
   cp "$WORKDIR/nexus-agent-linux-$arch.minisig" "$pub/$arch/nexus-agent.minisig"
 done
 printf '%s\n' "$AGENT_VER" > "$pub/VERSION"
-# + the amd64 pair at the top (the pre-R2 flat layout): a backend older than R2
-# still in production reads only these, and must not serve the old binary under
-# the new VERSION. An R2+ backend reads <arch>/ first and ignores them.
-cp "$pub/amd64/nexus-agent" "$pub/amd64/nexus-agent.minisig" "$pub/"
-log "publishing into /release on $PROD_HOST via $PROD_RELEASE_USER (atomic)…"
-rsync -a --delay-updates -e "ssh -i $NEXUS_RELEASE_SSH_KEY -o StrictHostKeyChecking=$SSH_STRICT" \
-  "$pub/" "$PROD_RELEASE_USER@$PROD_HOST:/" \
-  || die "rsync to $PROD_RELEASE_USER@$PROD_HOST failed — NOTHING published to /release (atomic switch not performed). The signatures ARE in the Package Registry: re-run \"$0 approve $VER\" (it reuses them)."
 
 # 10. LOCAL copy of the signed artifacts ($LOG_DIR/artifacts/<tag>/): re-distribute
 #     the EXACT signed bytes later without re-signing.
@@ -489,9 +475,11 @@ log "signed artifacts kept locally: $ARTIFACT_DIR"
 
 # 11. log
 if [ "$NO_REBUILD" = 1 ] && [ "${#TO_SIGN[@]}" -gt 0 ]; then
-  audit OK "published — signed with --no-rebuild (CI build NOT verified locally)"
+  audit OK "signed — with --no-rebuild (CI build NOT verified locally)"
 else
-  audit OK "published"
+  audit OK "signed"
 fi
-log "${c_grn}Release $VER published (agent $AGENT_VER, amd64 + arm64).${c_rst}"
+log "${c_grn}Agent $AGENT_VER signed (amd64 + arm64) for release $VER.${c_rst}"
+log "Next, in the pipeline of $VER: run assemble-backend, then publish-release (ghcr.io + GitHub Release) and deploy-prod."
+log "  $GITLAB_URL/$GITLAB_PROJECT_PATH/-/pipelines?scope=tags&ref=$VER"
 log "Log: $LOG_FILE"

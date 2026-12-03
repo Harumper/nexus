@@ -404,15 +404,17 @@ describe("project release key + nexus-release.sh configuration", () => {
       .replace(/^GITLAB_URL=.*$/m, "GITLAB_URL=https://git.internal")
       .replace(/^PROJECT_ID=.*$/m, "PROJECT_ID=g%2Fnexus")
       .replace(/^GITLAB_PROJECT_PATH=.*$/m, "GITLAB_PROJECT_PATH=g/nexus");
-    r = run(full + "\nGITLAB_TOKEN=x\n");
-    expect(r.err).toContain("PROD_HOST still holds a template value (nexus.example.com)");
-    r = run(full.replace(/^PROD_HOST=.*$/m, "PROD_HOST=prod.internal"));
+    r = run(full);
     expect(r.err).toContain("GITLAB_TOKEN is not set");
     expect(r.err.match(/\[FAILED\]/g)).toHaveLength(1);
     // RELEASING.md lists every required variable
     const releasing = read("RELEASING.md");
-    for (const v of ["GITLAB_URL", "PROJECT_ID", "GITLAB_PROJECT_PATH", "GITLAB_TOKEN", "PROD_HOST", "PROD_RELEASE_USER"]) {
+    for (const v of ["GITLAB_URL", "PROJECT_ID", "GITLAB_PROJECT_PATH", "GITLAB_TOKEN"]) {
       expect(releasing, v).toContain(`| \`${v}\` |`);
+    }
+    // RELEASE-R4: no more production host in the signing machine's config
+    for (const v of ["PROD_HOST", "PROD_RELEASE_USER", "NEXUS_RELEASE_SSH_KEY"]) {
+      expect(example, v).not.toMatch(new RegExp(`^${v}=`, "m"));
     }
   });
 });

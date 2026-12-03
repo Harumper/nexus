@@ -89,7 +89,8 @@ When adding a new alert condition type, update:
 
 ## What NOT to do
 
-- **The CI NEVER writes the production `.env`, nor any server configuration file other than `docker-compose.yml`** (permanent rule, see DEPLOYING.md). `deploy-prod` only copies `docker-compose.yml`, pulls `:<commit sha>`, retags `nexus-{backend,frontend}:latest`, compose down/up. No deploy script/step that edits `.env`, overrides or other server config.
+- **The CI NEVER writes the production `.env`, nor any server configuration file other than `docker-compose.yml`** (permanent rule, see DEPLOYING.md). `deploy-prod` only copies `docker-compose.yml`, pulls `backend-signed:<commit sha>` + `frontend:<commit sha>`, retags `nexus-{backend,frontend}:latest`, compose down/up. No deploy script/step that edits `.env`, overrides or other server config.
+- **Never ship a backend image without its signed agent** (RELEASE-R4): production and ghcr.io get `backend-signed:<sha>` from `assemble-backend` (FROM the tested `backend:<sha>`, never rebuilt, + the agent verified against `SHA256SUMS` and `keys/nexus-release.pub` — `scripts/ci-release-lib.sh`). A published ghcr `X.Y.Z` is immutable; `X.Y`/`latest` move only for the highest final version. Do not reintroduce a `/release` volume in `docker-compose.yml` or an rsync in `nexus-release.sh`.
 - Don't add terminal/VNC/Guacamole integration — user chose the `ssh://` + clipboard approach (commit `896fd76`). The docs page explains OS-specific setup.
 - Don't add Docker management — user has Nautilus for that.
 - Don't re-introduce capabilities.

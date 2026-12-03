@@ -4,12 +4,13 @@ The backend serves **signed** agent binaries, one per architecture (`amd64`,
 `arm64`), for install and for the signed self-upgrade. It takes them from the
 first configured source (RELEASE-R2):
 
-1. **Override folder** — `NEXUS_AGENT_RELEASE_DIR` (e.g. the `release/` volume of
-   `docker-compose.yml`), for people who build and sign their own releases. When
-   it is set, it is the **only** source (no mixing with the embedded binaries).
-2. **Embedded** — `/app/agent/` in the backend image. The public image will carry
-   the project's signed binaries there (publish-release, R4); images built from
-   this repository do not.
+1. **Override folder** — `NEXUS_AGENT_RELEASE_DIR`, a folder you mount (see
+   "Serving your own signed builds" below), for people who build and sign their
+   own releases. When it is set, it is the **only** source (no mixing with the
+   embedded binaries).
+2. **Embedded** — `/app/agent/` in the backend image. The released images
+   (`ghcr.io/harumper/nexus-backend:<version>`) carry the project's signed
+   binaries there (RELEASE-R4); an image you build from source does not.
 3. **Neither** — `/api/agents/download` answers `503` with the reason and does not
    consume the download token: you can neither install nor upgrade an agent until
    a signed release is in place. This is fail-closed by design.
@@ -68,26 +69,23 @@ binary and written to `VERSION` (the self-upgrade check requires
 
 ### 1. Build the agent — both architectures (reproducible, static)
 
-The flags are the CI's (`release-build`): `-trimpath` and `-buildvcs=false` keep
-paths and git state out of the binary, so two builds of the same source give the
-same `sha256`. With Go:
+Use the release build script — the CI's (`release-build`) and the maintainer's:
+`-trimpath` and `-buildvcs=false` keep paths and git state out of the binary, so
+two builds of the same source give the same `sha256`. With Go 1.26.11 (install:
+"Installing Go 1.26.11" below):
 
 ```sh
-for arch in amd64 arm64; do
-  mkdir -p "dist/$arch"
-  (cd agent && CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -buildvcs=false \
-    -ldflags "-w -s -X main.Version=0.1.0" -o "../dist/$arch/nexus-agent" ./cmd/nexus-agent)
-done
+AGENT_VERSION=0.1.0 sh scripts/build-agent-release.sh dist
+# dist/amd64/nexus-agent, dist/arm64/nexus-agent (+ .sha256), dist/VERSION
 ```
 
 Or with Docker (no Go needed, pinned toolchain — same bytes as CI):
 
 ```sh
-docker run --rm -v "$PWD/agent:/src:ro" -v "$PWD/dist:/out" \
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e GOTOOLCHAIN=local \
+  -e AGENT_VERSION=0.1.0 -v "$PWD:/src" -w /src \
   golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab \
-  sh -c 'cd /src && for arch in amd64 arm64; do mkdir -p /out/$arch && \
-    CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -buildvcs=false \
-    -ldflags "-w -s -X main.Version=0.1.0" -o /out/$arch/nexus-agent ./cmd/nexus-agent; done'
+  sh scripts/build-agent-release.sh /src/dist
 ```
 
 ### 2. Sign them (offline)
@@ -97,16 +95,10 @@ for arch in amd64 arm64; do minisign -S -s nexus-release.key -m "dist/$arch/nexu
 # produces dist/<arch>/nexus-agent.minisig
 ```
 
-### 3. Write the VERSION file (one for both architectures)
+### 3. Serving your own signed builds — the override folder
 
-```sh
-printf '0.1.0\n' > dist/VERSION
-```
-
-### 4. Publish into the override folder
-
-The backend reads, in the folder `NEXUS_AGENT_RELEASE_DIR` points to (`/release`
-in the container, `./release` on the host — see `docker-compose.yml`):
+The build script already wrote `dist/VERSION` (one for both architectures). The
+backend reads, in the folder `NEXUS_AGENT_RELEASE_DIR` points to:
 
 ```
 release/
@@ -120,19 +112,26 @@ mkdir -p release
 cp -r dist/VERSION dist/amd64 dist/arm64 release/
 ```
 
+`docker-compose.yml` does not mount it (the released image embeds the project's
+binaries); add it next to it in a `docker-compose.override.yml`, which compose
+merges automatically:
+
+```yaml
+services:
+  backend:
+    environment:
+      NEXUS_AGENT_RELEASE_DIR: /release
+    volumes:
+      - ./release:/release:ro
+```
+
+and set `NEXUS_RELEASE_PUBKEY` to your public key (step 2 of the one-time setup).
+
 An architecture missing from the folder is refused for that architecture only
 (`503` at install, explicit error at upgrade). The older single-architecture
 layout (`release/nexus-agent` + `.minisig` at the top) is still read, as `amd64`.
 No backend restart is needed — it reads these on demand. Do **not** commit the
 `release/` contents; they are deployment artifacts.
-
-### Planned switch to the embedded binaries (R4)
-
-The maintainer's production still uses the override folder (`/release`, filled
-by `nexus-release.sh`). Once the public image embeds the signed binaries
-(publish-release, R4), `NEXUS_AGENT_RELEASE_DIR` and the `release/` volume leave
-`docker-compose.yml` and the backend serves `/app/agent/`. Until then nothing
-changes for it.
 
 ## Verify
 
@@ -147,7 +146,8 @@ Anyone can independently rebuild the binary and confirm it matches the signed
 
 ## Rollout to existing agents (upgrades)
 
-Once a newer signed release is in `release/`, the backend reports the new version
+Once a newer signed release is served (new image, or new files in the override
+folder), the backend reports the new version
 in each agent's status and serves each agent the binary of its architecture; trigger the self-upgrade from the UI (or
 `POST /api/machines/:id/agent/upgrade`). The agent downloads only from its pinned
 backend over https, re-checks the signature and an anti-rollback version floor,
@@ -155,7 +155,7 @@ and reverts via a dead-man's switch if the new binary fails to reconnect.
 
 ## Optional — distribute the binary via GitHub Releases
 
-The `release/` volume above is what your **backend** serves to agents. If you also
+The override folder above is what your **backend** serves to agents. If you also
 want to distribute the signed binary **publicly** (manual installs, third-party
 verification), attach it to a GitHub Release. Publish the **same** already-signed
 bytes — never re-sign (a second signature diverges and re-prompts for the offline
@@ -195,9 +195,9 @@ The tag pipeline refuses a `vX.Y.Z` tag that disagrees with them
 (`release-version-check`), and `nexus-release.sh` proposes exactly that version
 and checks it before creating the tag.
 
-`scripts/nexus-release.sh` does all of the above **for a GitLab CI setup**
-(RELEASE-R3). It is specific to the maintainer's GitLab + prod host; use this
-manual guide otherwise.
+`scripts/nexus-release.sh` and the tag pipeline do all of the above **for a GitLab
+CI setup** (RELEASE-R3/R4). They are specific to the maintainer's GitLab, GitHub
+mirror and production; use this manual guide otherwise.
 
 1. **Tag** — it proposes the code's version, you confirm, it creates `vX.Y.Z`.
 2. **CI `release-build`** — builds amd64 + arm64 with
@@ -224,9 +224,32 @@ manual guide otherwise.
 5. **Signatures** `nexus-agent-linux-<arch>.minisig` are uploaded to the same
    package and read back. Signatures already there and valid are reused: a
    server-only release signs nothing.
-6. **Until R4**, the multi-arch layout is also rsynced into the production
-   `/release` (what production serves today); R4 replaces this with the public
-   image embedding the signed binaries.
+6. **`assemble-backend`** (tag pipeline, manual — run it once the script has
+   signed) builds `backend-signed:<sha>` = `FROM` the **tested** `backend:<sha>`
+   (not rebuilt) + the signed agent in `/app/agent/<arch>/`. The agent is embedded
+   only if each binary matches `SHA256SUMS` and its `.minisig` verifies with
+   `keys/nexus-release.pub`; the backend inside the image must then resolve both
+   architectures from it. This is the image production runs **and** the one
+   published. On `master` it runs automatically with the agent of the last
+   release (what production served).
+7. **`publish-release`** (manual, tags `vX.Y.Z` / `vX.Y.Z-rc.N`) checks the agent
+   again (Package Registry) and that `backend-signed:<sha>` embeds exactly it,
+   then pushes to **ghcr.io**: `ghcr.io/harumper/nexus-backend` (that image) and
+   `ghcr.io/harumper/nexus-frontend` (the tested `frontend:<sha>`, retagged, not
+   rebuilt). Tags: `X.Y.Z` — **immutable**: if it exists it must be the very same
+   image, else refused; `X.Y` if it is the highest `X.Y.*`; `latest` if it is the
+   highest version; an `-rc` moves neither. Every push is verified by digest.
+   Then the **GitHub Release** on the mirror (the tag must be there and point at
+   the same commit; created as a draft, assets uploaded or checked identical,
+   then published): `nexus-agent-linux-{amd64,arm64}`, their `.minisig`,
+   `SHA256SUMS`, `nexus-release.pub`, notes = the CHANGELOG section + image
+   digests + how to verify. Safe to re-run after a partial failure.
+8. **`deploy-prod`** deploys `backend-signed:<sha>` and checks the running backend
+   embeds the expected agent for both architectures, with no `/release` override.
+
+A release candidate `vX.Y.Z-rc.N` (package.json and CHANGELOG at `X.Y.Z`) ships
+the agent of the last **final** release: `nexus-release.sh` only handles final
+tags, and an agent change has to go through a final release to be signed.
 
 Requirements on the GitLab side: the token needs the **`api`** scope (tag
 creation, signature upload — checked at start: `read_api` is refused), Developer
@@ -271,8 +294,68 @@ naming the variable, if one is empty or still holds a template value
 | `PROJECT_ID` | project path URL-encoded (`group%2Fnexus`) or numeric ID |
 | `GITLAB_PROJECT_PATH` | project path, plain (`group/nexus`) — UI links |
 | `GITLAB_TOKEN` | project access token, **`api`** scope, on this project only |
-| `PROD_HOST` | release host serving `/release` (until R4) |
-| `PROD_RELEASE_USER` | its confined rsync user (default `nexus-release`) |
 
-Optional, with defaults: `REBUILD_WITH` (`auto`), `NEXUS_GO` (`go`), `RELEASE_KEY`, `NEXUS_RELEASE_SSH_KEY`, `DEFAULT_REF`,
-`RELEASE_JOB`, `SSH_STRICT`, `POLL_TIMEOUT`, `POLL_INTERVAL`, `LOG_DIR`.
+Optional, with defaults: `REBUILD_WITH` (`auto`), `NEXUS_GO` (`go`), `RELEASE_KEY`,
+`DEFAULT_REF`, `RELEASE_JOB`, `POLL_TIMEOUT`, `POLL_INTERVAL`, `LOG_DIR`. The
+former `PROD_HOST`, `PROD_RELEASE_USER`, `NEXUS_RELEASE_SSH_KEY` and `SSH_STRICT`
+are no longer read (no more rsync to production): remove them.
+
+### Tokens and CI/CD variables (publication)
+
+| Name | Where | What exactly |
+|---|---|---|
+| `GHCR_TOKEN` | GitLab CI/CD variable — **masked and hidden, protected** | GitHub **classic** personal access token, scope **`write:packages`** only (it implies `read:packages`; nothing else — no `repo`, no `delete:packages`), with an expiration date. ghcr.io does not accept fine-grained tokens for pushing. |
+| `GHCR_USER` | GitLab CI/CD variable — protected | the GitHub login owning `GHCR_TOKEN` (`Harumper`) |
+| `GITHUB_RELEASE_TOKEN` | GitLab CI/CD variable — **masked and hidden, protected** | GitHub **fine-grained** personal access token: resource owner `Harumper`, repository access **only `Harumper/nexus`**, repository permissions **Contents: Read and write** (Metadata: read-only is added automatically), nothing else, with an expiration date. |
+| `GITLAB_TOKEN` (signing machine) | `~/.config/nexus-release.env` | unchanged: project access token, `api` scope, Developer (Maintainer if `v*` tags are protected) |
+| `CI_JOB_TOKEN` | built in | reads the Package Registry and the project registry — nothing to create |
+
+GitLab settings: **protect `v*` tags** (Settings → Repository → Protected tags) —
+protected variables are only given to protected refs, so without it the tag
+pipeline cannot publish; keep **generic duplicate packages disallowed**.
+Defaults in `.gitlab-ci.yml`, overridable as CI/CD variables: `GHCR_NAMESPACE`
+(`harumper`), `GITHUB_REPO` (`Harumper/nexus`), `PUBLIC_SOURCE_URL`.
+GitHub, once, after the first publication: ghcr.io creates the two packages
+**private**; make them public (Package settings → Change visibility). The images
+carry `org.opencontainers.image.source`, which links them to the repository.
+
+### Switching production to the embedded binaries (once)
+
+Production used the `/release` folder filled by the old `nexus-release.sh` rsync.
+From this version on, the compose file no longer mounts it, and `deploy-prod`
+refuses a backend that still has the override.
+
+1. **Before the first deploy with this version**: on `master`, `assemble-backend`
+   needs a signed agent in the Package Registry. The last release (`v0.1.0`)
+   predates it (its agent only exists in `/release`), so **master cannot be
+   deployed until the next release**: release first.
+2. **Release** `vX.Y.Z` with `scripts/nexus-release.sh` (it signs; it no longer
+   touches the server). In the tag pipeline: **`assemble-backend`**, then
+   **`deploy-prod`** (the compose file without `/release` is copied; the job checks
+   the embedded agent), then **`publish-release`**.
+3. **Check production**: the sidebar shows `X.Y.Z`; `docker exec nexus-backend cat
+   /app/agent/VERSION`; on ONE machine, upgrade the agent from the UI (or install a
+   test host), then the rest of the fleet.
+4. **Remove by hand on the server** (the CI never touches them):
+   - the release folder: `ls -la /docker_server/nexus/release` (expect the last
+     `nexus-agent*` + `VERSION`), then `rm -rf /docker_server/nexus/release`;
+   - the confined publication user and its access — look first, then remove what
+     you set up:
+     ```sh
+     getent passwd nexus-release
+     grep -rn nexus-release /etc/ssh/sshd_config /etc/ssh/sshd_config.d/ /etc/sudoers.d/ 2>/dev/null
+     sudo userdel -r nexus-release            # its home holds the authorized_keys entry
+     # delete any "Match User nexus-release" block found above, then:
+     sudo sshd -t && sudo systemctl reload ssh
+     ```
+   - in the server `.env`: the line `NEXUS_RELEASE_PUBKEY=…` if it is the project
+     key (`RWRo+LdK…`, keyid `D722D5094AB7F868`) — the backend now uses the
+     committed key by default, and a stale copy would win after a key rotation;
+     any `NEXUS_AGENT_*` line (no longer read by the compose file);
+   - a `docker-compose.override.yml` that mounts `/release`, if you made one.
+5. **On the signing machine**: delete `PROD_HOST`, `PROD_RELEASE_USER`,
+   `NEXUS_RELEASE_SSH_KEY`, `SSH_STRICT` from `~/.config/nexus-release.env`, and
+   the SSH key pair `~/.ssh/nexus-release{,.pub}` (it only opened the rsync).
+
+Rollback across the switch: `deploy-prod` of a pipeline older than this version
+expects `/release`, which step 4 removed — roll back to a version from this one on.

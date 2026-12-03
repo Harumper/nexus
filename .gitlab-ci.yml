@@ -6,6 +6,7 @@ stages:
   - test
   - build
   - release
+  - publish
   - deploy
 
 include:
@@ -22,6 +23,10 @@ variables:
   NPM_CONFIG_FUND: "false"
   NPM_CONFIG_UPDATE_NOTIFIER: "false"
   SECRET_DETECTION_ENABLED: "true"
+  # RELEASE-R4 — public distribution (override in CI/CD variables if needed).
+  PUBLIC_SOURCE_URL: "https://github.com/Harumper/nexus"
+  GHCR_NAMESPACE: "harumper"         # ghcr.io/<namespace>/nexus-{backend,frontend} (lowercase)
+  GITHUB_REPO: "Harumper/nexus"      # the GitHub mirror that carries the Releases
   # Targeted Secret Detection exclusion (GitLab CE: custom rulesets are an Ultimate
   # feature and would be ignored). Only this file, which holds the deliberately
   # committed TEST key material of the cross-language crypto interop vectors (no
@@ -75,14 +80,29 @@ version:
       else
         AGENT_VERSION="${BASE}+agent.$(printf '%s' "${AGENT_COMMIT:-none}" | cut -c1-7)"
       fi
+      # RELEASE-R4 — SERVED_AGENT_VERSION: the SIGNED agent this pipeline's backend
+      # image embeds (assemble-backend). The agent of this commit when it is
+      # released (tag pipelines, or master with no agent change since); otherwise
+      # the agent of the last release — what production served from /release so
+      # far. Empty before the first release.
+      if [ -n "$AGENT_TAG" ]; then
+        SERVED_AGENT_VERSION="$AGENT_VERSION"
+      elif [ -n "$LAST_TAG" ]; then
+        C="$(git rev-list -1 "$LAST_TAG" -- agent/ scripts/build-agent-release.sh)"
+        T="$(git tag --merged "$LAST_TAG" --contains "$C" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | head -n 1 || true)"
+        SERVED_AGENT_VERSION="${T#v}"
+      else
+        SERVED_AGENT_VERSION=""
+      fi
       PKG="$(sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' backend/package.json | head -n 1)"
       [ -n "$PKG" ] || { echo "backend/package.json: no version"; exit 1; }
-      if printf '%s' "${CI_COMMIT_TAG:-}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+      # Release tag vX.Y.Z, or release candidate vX.Y.Z-rc.N (RELEASE-R4).
+      if printf '%s' "${CI_COMMIT_TAG:-}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'; then
         NEXUS_VERSION="${CI_COMMIT_TAG#v}"
       else
         NEXUS_VERSION="${PKG}-dev+${CI_COMMIT_SHORT_SHA}"
       fi
-      printf 'AGENT_VERSION=%s\nNEXUS_VERSION=%s\n' "$AGENT_VERSION" "$NEXUS_VERSION" > version.env
+      printf 'AGENT_VERSION=%s\nNEXUS_VERSION=%s\nSERVED_AGENT_VERSION=%s\n' "$AGENT_VERSION" "$NEXUS_VERSION" "$SERVED_AGENT_VERSION" > version.env
       cat version.env
   artifacts:
     reports:
@@ -95,13 +115,14 @@ version:
 # RELEASE-R1 — a release tag must match the code it tags: vX.Y.Z = backend AND
 # frontend package.json = a "## [X.Y.Z]" section in CHANGELOG.md. Otherwise no
 # image, no agent binary is built from that tag (optional `needs` below).
+# A release candidate vX.Y.Z-rc.N (RELEASE-R4) is checked against X.Y.Z.
 release-version-check:
   stage: .pre
   image: alpine:latest
   script:
     - |
       set -eu
-      V="${CI_COMMIT_TAG#v}"
+      V="${CI_COMMIT_TAG#v}"; V="${V%%-rc.*}"
       pkg() { sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' "$1" | head -n 1; }
       B="$(pkg backend/package.json)"; F="$(pkg frontend/package.json)"
       ok=1
@@ -113,7 +134,7 @@ release-version-check:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       when: never
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$/'
 
 # ===========================================
 # Test & Build checks
@@ -125,8 +146,8 @@ test-backend:
   stage: test
   image: node:22-alpine
   before_script:
-    # bash + curl: the tests run scripts/nexus-release.sh and ci-publish-agent-package.sh for real.
-    - apk add --no-cache bash curl
+    # bash + curl + jq: the tests run nexus-release.sh, ci-publish-agent-package.sh and ci-release-lib.sh for real.
+    - apk add --no-cache bash curl jq
     - cd backend
     - npm ci
     - npx prisma generate
@@ -322,12 +343,12 @@ renovate:
 build-backend:
   extends: .docker-build
   script:
-    # Mechanism A: the agent binary is not in the backend image (served from the
-    # /release volume, signed release). No --build-arg AGENT_VERSION.
+    # The tested backend, WITHOUT agent binaries: assemble-backend adds the signed
+    # ones on top (backend-signed:<sha>) without rebuilding it. No --build-arg AGENT_VERSION.
     - |
       set -euo pipefail
       IMG="$CI_REGISTRY_IMAGE/backend"
-      docker build -f backend/Dockerfile --build-arg NEXUS_VERSION="$NEXUS_VERSION" --label "org.opencontainers.image.version=$NEXUS_VERSION" --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" -t "$IMG:$CI_COMMIT_SHA" .
+      docker build -f backend/Dockerfile --build-arg NEXUS_VERSION="$NEXUS_VERSION" --label "org.opencontainers.image.version=$NEXUS_VERSION" --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" --label "org.opencontainers.image.source=$PUBLIC_SOURCE_URL" -t "$IMG:$CI_COMMIT_SHA" .
       docker tag "$IMG:$CI_COMMIT_SHA" "$IMG:latest"
       push_verified "$IMG:$CI_COMMIT_SHA"
       push_verified "$IMG:latest"
@@ -344,7 +365,7 @@ build-frontend:
     - |
       set -euo pipefail
       IMG="$CI_REGISTRY_IMAGE/frontend"
-      docker build --no-cache --pull -f frontend/Dockerfile --label "org.opencontainers.image.version=$NEXUS_VERSION" --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" -t "$IMG:$CI_COMMIT_SHA" ./frontend
+      docker build --no-cache --pull -f frontend/Dockerfile --label "org.opencontainers.image.version=$NEXUS_VERSION" --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" --label "org.opencontainers.image.source=$PUBLIC_SOURCE_URL" -t "$IMG:$CI_COMMIT_SHA" ./frontend
       docker tag "$IMG:$CI_COMMIT_SHA" "$IMG:latest"
       push_verified "$IMG:$CI_COMMIT_SHA"
       push_verified "$IMG:latest"
@@ -417,11 +438,73 @@ release-build:
     - if: '$CI_COMMIT_TAG'
 
 # ===========================================
+# Signed backend image + public release (RELEASE-R4)
+# ===========================================
+# assemble-backend: backend-signed:<sha> = FROM the tested backend:<sha> (NOT
+# rebuilt) + the SIGNED agent in /app/agent/<arch>/ — the image production runs
+# AND the one published on ghcr.io. The agent comes from the Package Registry and
+# is embedded only if every binary matches SHA256SUMS and carries a minisign
+# signature valid for keys/nexus-release.pub (scripts/ci-release-lib.sh).
+# Which agent: SERVED_AGENT_VERSION (version job) — this commit's agent once
+# released, else the last release's (what /release served so far).
+#   - tag pipeline: MANUAL — run it after nexus-release.sh has signed the agent;
+#   - master: automatic (the last release's agent, already signed).
+assemble-backend:
+  extends: .docker-build
+  stage: release
+  script:
+    - |
+      set -euo pipefail
+      apk add --no-cache curl minisign >/dev/null
+      . scripts/ci-release-lib.sh
+      [ -n "${SERVED_AGENT_VERSION:-}" ] || { echo "REFUSED: no released agent yet (no vX.Y.Z tag) — make the first release (RELEASING.md)."; exit 1; }
+      assemble_backend "$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHA" "$CI_REGISTRY_IMAGE/backend-signed:$CI_COMMIT_SHA" "$SERVED_AGENT_VERSION" "$CI_PROJECT_DIR/assemble"
+  needs:
+    - version
+    - build-backend
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_TAG'
+      when: manual
+      allow_failure: false   # blocks the tag pipeline until run: deploy/publish need it
+    - if: '$CI_COMMIT_BRANCH == "master"'
+
+# publish-release (MANUAL, release tags vX.Y.Z / vX.Y.Z-rc.N): checks the signed
+# agent again (Package Registry: SHA256SUMS + minisign with the project key) and
+# that backend-signed:<sha> embeds exactly it; pushes backend-signed:<sha> and the
+# frontend:<sha> (retagged, not rebuilt) to ghcr.io — X.Y.Z immutable, X.Y and
+# latest only when this is the highest version (never for an -rc), every push
+# verified by digest; creates the GitHub Release (binaries, .minisig, SHA256SUMS,
+# public key, notes from the CHANGELOG). Re-runnable after a partial failure.
+# Needs GHCR_USER, GHCR_TOKEN, GITHUB_RELEASE_TOKEN (protected, masked — RELEASING.md).
+publish-release:
+  extends: .docker-build
+  stage: publish
+  script:
+    - |
+      set -euo pipefail
+      apk add --no-cache curl minisign jq >/dev/null
+      . scripts/ci-release-lib.sh
+      publish_release
+  needs:
+    - version
+    - assemble-backend
+    - build-frontend
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$/'
+      when: manual
+
+# ===========================================
 # Deploy Production (Nexus server)
 # ===========================================
 # CI-HARDEN — same deployment as before (pull, retag nexus-{backend,frontend}:latest
 # — the names docker-compose.yml runs —, down/up), but it pulls the images of THIS
-# commit (:$CI_COMMIT_SHA), never :latest. Nothing on the server is written
+# commit (:$CI_COMMIT_SHA), never :latest. RELEASE-R4: the backend is
+# backend-signed:<sha> (assemble-backend) — it embeds the signed agent binaries;
+# the job checks the running backend serves them (no /release override left). Nothing on the server is written
 # except docker-compose.yml (as before); .env is never touched.
 # Rollback: re-run deploy-prod of the older commit's pipeline (DEPLOYING.md).
 # SSH: the server's host key is PINNED (File variable PROD_SSH_KNOWN_HOSTS,
@@ -468,8 +551,10 @@ deploy-prod:
       trap 'ssh "$TARGET" "docker logout $CI_REGISTRY" > /dev/null 2>&1 || true' EXIT
       printf '%s\n' "$CI_REGISTRY_PASSWORD" | ssh "$TARGET" "docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY"
       # Pull the images of this commit, retag them under the names compose runs.
+      # The backend is the one with the signed agent embedded (RELEASE-R4).
+      img_of() { if [ "$1" = backend ]; then echo "$CI_REGISTRY_IMAGE/backend-signed:$CI_COMMIT_SHA"; else echo "$CI_REGISTRY_IMAGE/$1:$CI_COMMIT_SHA"; fi; }
       for svc in backend frontend; do
-        ssh "$TARGET" "docker pull $CI_REGISTRY_IMAGE/$svc:$CI_COMMIT_SHA && docker tag $CI_REGISTRY_IMAGE/$svc:$CI_COMMIT_SHA nexus-$svc:latest"
+        ssh "$TARGET" "docker pull $(img_of $svc) && docker tag $(img_of $svc) nexus-$svc:latest"
       done
       ssh "$TARGET" "cd $DEPLOY_PATH && (docker compose down || true) && docker compose up -d"
       # Gate: the backend must turn healthy within ~3 min (/health checks the DB;
@@ -477,9 +562,21 @@ deploy-prod:
       ssh "$TARGET" 'for i in $(seq 1 36); do s=$(docker inspect -f "{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}" nexus-backend 2>/dev/null || echo missing); echo "nexus-backend: $s"; [ "$s" = healthy ] && exit 0; sleep 5; done; echo "nexus-backend did not become healthy" >&2; docker logs --tail 100 nexus-backend; exit 1'
       # Each container runs the image of this commit.
       for svc in backend frontend; do
-        ssh "$TARGET" "test \"\$(docker inspect -f '{{.Image}}' nexus-$svc)\" = \"\$(docker image inspect -f '{{.Id}}' $CI_REGISTRY_IMAGE/$svc:$CI_COMMIT_SHA)\"" ||
-          { echo "nexus-$svc does not run $CI_REGISTRY_IMAGE/$svc:$CI_COMMIT_SHA"; exit 1; }
+        ssh "$TARGET" "test \"\$(docker inspect -f '{{.Image}}' nexus-$svc)\" = \"\$(docker image inspect -f '{{.Id}}' $(img_of $svc))\"" ||
+          { echo "nexus-$svc does not run $(img_of $svc)"; exit 1; }
       done
+      # The backend serves the EMBEDDED signed agent: no /release override left
+      # on the server (docker-compose.override.yml or the like), the expected
+      # version, a binary and its signature for every architecture.
+      ssh "$TARGET" "docker exec nexus-backend sh -c 'test -z \"\${NEXUS_AGENT_RELEASE_DIR:-}\"'" ||
+        { echo "nexus-backend still has NEXUS_AGENT_RELEASE_DIR set — remove the /release override on the server (RELEASING.md, switch)"; exit 1; }
+      served="$(ssh "$TARGET" "docker exec nexus-backend cat /app/agent/VERSION")"
+      [ "$served" = "$SERVED_AGENT_VERSION" ] || { echo "nexus-backend embeds agent '$served', expected $SERVED_AGENT_VERSION"; exit 1; }
+      for arch in amd64 arm64; do
+        ssh "$TARGET" "docker exec nexus-backend test -s /app/agent/$arch/nexus-agent -a -s /app/agent/$arch/nexus-agent.minisig" ||
+          { echo "nexus-backend: no signed $arch agent in /app/agent"; exit 1; }
+      done
+      echo "Agent served: $served (amd64 + arm64, embedded, signed)"
       echo "Nexus production deployment complete: $CI_COMMIT_SHA"
   rules:
     # CI-AUDIT: a scheduled pipeline (Renovate) never builds, deploys or notifies.
@@ -488,7 +585,8 @@ deploy-prod:
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_TAG'
   needs:
-    - build-backend
+    - version
+    - assemble-backend
     - build-frontend
   when: manual
 

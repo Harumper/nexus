@@ -46,12 +46,14 @@ RUN apk add --no-cache wget
 
 WORKDIR /app
 
-# Agent binaries (RELEASE-R2, backend/src/services/agent-binaries.ts) — served by
+# Agent binaries (backend/src/services/agent-binaries.ts) — served by
 # /api/agents/download (install AND signed self-upgrade), by priority:
-#   a) NEXUS_AGENT_RELEASE_DIR, an override folder (production today: the
-#      /release volume, filled by nexus-release.sh);
-#   b) /app/agent/<arch>/nexus-agent{,.minisig} + /app/agent/VERSION, embedded
-#      in the PUBLIC image by publish-release (R4) — this build does not add them;
+#   a) NEXUS_AGENT_RELEASE_DIR, an override folder (people who sign their own
+#      builds; mounted with a docker-compose.override.yml — RELEASING.md);
+#   b) /app/agent/<arch>/nexus-agent{,.minisig} + /app/agent/VERSION — NOT added
+#      by this build: the CI job assemble-backend builds backend-signed:<sha> FROM
+#      this image + the verified signed agent (RELEASE-R4); that is the image
+#      production runs and ghcr.io/harumper/nexus-backend publishes;
 #   c) neither → explicit 503, download token not consumed (fail-closed: no
 #      unsigned binary is ever served). The enrolled fleet is not affected (each
 #      agent runs its own local binary).

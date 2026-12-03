@@ -10,6 +10,26 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Public release — signed image on ghcr.io, GitHub Release, production on embedded binaries (RELEASE-R4)
+- **`assemble-backend`**: `backend-signed:<sha>` = the tested `backend:<sha>` (not
+  rebuilt) + the signed agent (amd64, arm64) in `/app/agent/<arch>/`, embedded
+  only if every binary matches `SHA256SUMS` and its signature verifies with the
+  project key, and the backend in the image resolves it. Manual on a tag (after
+  signing), automatic on `master` (agent of the last release).
+- **`publish-release`** (manual, `vX.Y.Z` / `vX.Y.Z-rc.N`): checks again, then
+  pushes `ghcr.io/harumper/nexus-backend` and `ghcr.io/harumper/nexus-frontend`
+  (retagged, not rebuilt): `X.Y.Z` immutable, `X.Y` / `latest` only when it is the
+  highest version (never for an rc), pushes verified by digest; creates the
+  GitHub Release (binaries, signatures, `SHA256SUMS`, public key, CHANGELOG
+  notes, image digests). Re-runnable.
+- **Production runs `backend-signed:<sha>`**: `deploy-prod` checks the embedded
+  agent and refuses a leftover `/release` override. The `/release` volume leaves
+  `docker-compose.yml`; `nexus-release.sh` no longer rsyncs anything (its
+  `PROD_HOST`, `PROD_RELEASE_USER`, `NEXUS_RELEASE_SSH_KEY`, `SSH_STRICT` settings
+  are gone). Switch procedure, tokens and server clean-up: RELEASING.md.
+- **Release candidates** `vX.Y.Z-rc.N`: server version `X.Y.Z-rc.N`, checked
+  against `X.Y.Z` (package.json, CHANGELOG); they ship the last final agent.
+
 ### Release signing — both architectures, verified rebuild (RELEASE-R3)
 - **One release build**: `scripts/build-agent-release.sh`, run by the CI
   (`release-build`) and by the signing machine's rebuild. The agent version now

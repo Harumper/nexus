@@ -193,7 +193,7 @@ describe("nexus-release.sh — signing both architectures", () => {
     expect(s).toContain("REBUILD MISMATCH ($arch)");
   });
 
-  it("order: package → existing signatures → rebuild → approval → sign → verify with project key → upload → /release", () => {
+  it("order: package → existing signatures → rebuild → approval → sign → verify with project key → upload → local copy", () => {
     const at = (needle: string) => {
       const i = s.indexOf(needle);
       expect(i, needle).toBeGreaterThan(-1);
@@ -209,19 +209,20 @@ describe("nexus-release.sh — signing both architectures", () => {
       'minisign -S -s "$RELEASE_KEY" -m "${files[@]}"',
       'minisign -Vm "$f" -p "$WORKDIR/project.pub"',
       '--upload-file "$f" "$PKG_API/$name"',
-      "rsync -a --delay-updates",
+      'ARTIFACT_DIR="$LOG_DIR/artifacts/$VER"',
     ];
     const idx = order.map(at);
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);
   });
 
-  it("publishes the multi-arch layout to /release (until R4), plus the flat amd64 pair for a pre-R2 backend", () => {
+  it("RELEASE-R4: nothing is pushed to a server any more (no rsync, no ssh, no PROD_* config)", () => {
+    expect(s).not.toMatch(/\brsync\b/);
+    expect(s).not.toMatch(/\bssh\b/);
+    expect(s).not.toMatch(/PROD_HOST|PROD_RELEASE_USER|NEXUS_RELEASE_SSH_KEY|SSH_STRICT/);
+    expect(s).toContain('REQUIRED_VARS="GITLAB_URL PROJECT_ID GITLAB_PROJECT_PATH"');
+    // the signed layout is still kept locally
     expect(s).toContain('cp "$WORKDIR/nexus-agent-linux-$arch" "$pub/$arch/nexus-agent"');
-    expect(s).toContain('cp "$WORKDIR/nexus-agent-linux-$arch.minisig" "$pub/$arch/nexus-agent.minisig"');
-    expect(s).toContain('"$pub/" "$PROD_RELEASE_USER@$PROD_HOST:/"');
-    expect(s).not.toContain('dl nexus-agent "$WORKDIR/nexus-agent"');
-    // transition: the flat amd64 pair too, for a pre-R2 backend still deployed
-    expect(s).toContain('cp "$pub/amd64/nexus-agent" "$pub/amd64/nexus-agent.minisig" "$pub/"');
+    expect(s).toContain("run assemble-backend, then publish-release (ghcr.io + GitHub Release) and deploy-prod");
   });
 
   it("token: refused at start without the api scope (real script, fake GitLab)", async () => {
@@ -230,7 +231,7 @@ describe("nexus-release.sh — signing both architectures", () => {
     const conf = (token: string) =>
       writeFileSync(
         join(home, ".config/nexus-release.env"),
-        `GITLAB_URL=${base}\nPROJECT_ID=7\nGITLAB_PROJECT_PATH=g/nexus\nGITLAB_TOKEN=${token}\nPROD_HOST=prod.internal\nRELEASE_KEY=/nonexistent\n`,
+        `GITLAB_URL=${base}\nPROJECT_ID=7\nGITLAB_PROJECT_PATH=g/nexus\nGITLAB_TOKEN=${token}\nRELEASE_KEY=/nonexistent\n`,
       );
     const go = async () => {
       try {

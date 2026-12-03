@@ -95,14 +95,14 @@ docker compose up -d
 
 Access at `http://localhost:26032` (or your configured port).
 
-> ⚠️ **Bootstrap order (mandatory).** The agent binaries (amd64, arm64) are **not** baked
-> into an image you build from this repository — they are served from a `release/` volume
-> populated **only by a signed release** (see [RELEASING.md](RELEASING.md) and
-> [OPERATOR-KEYS.md](OPERATOR-KEYS.md)). Until you publish the first signed release,
-> `/api/agents/download` returns `503 "Agent binary not available on server"` — so you can **neither
-> install a new agent nor upgrade one**. Already-enrolled agents are unaffected (each runs
-> its own locally-installed binary). Correct order: **deploy the backend → publish the
-> first signed release → then install agents.**
+> ⚠️ **Agent binaries.** The released backend image
+> (`ghcr.io/harumper/nexus-backend:<version>`) embeds the project's **signed** agent
+> binaries (amd64, arm64). An image you build from this repository does **not**: until
+> you serve a signed release (the released image, or your own signed builds in an
+> override folder — see [RELEASING.md](RELEASING.md) and [OPERATOR-KEYS.md](OPERATOR-KEYS.md)),
+> `/api/agents/download` returns `503 "Agent binary not available on server"` — so you can
+> **neither install a new agent nor upgrade one**. Already-enrolled agents are unaffected
+> (each runs its own locally-installed binary).
 
 ### Enroll an agent
 
