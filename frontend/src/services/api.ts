@@ -652,6 +652,16 @@ class ApiClient {
     }>(`/alerts/rules/${ruleId}/test`, { method: "POST" });
   }
 
+  // Server build info (RELEASE-R1) — authenticated, any role
+  async getVersion() {
+    return this.request<{
+      version: string;
+      agentVersion: string | null;
+      minAgentVersion: string;
+      protocolVersion: number;
+    }>("/version");
+  }
+
   // Integrations - Nautilus
   async getNautilusConfig() {
     return this.request<{ enabled: boolean; url: string; tokenConfigured: boolean }>(

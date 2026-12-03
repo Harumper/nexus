@@ -64,10 +64,13 @@ export default function Layout() {
   const { language, setLanguage } = useLanguage();
   const navigate = useNavigate();
   const [nautilusEnabled, setNautilusEnabled] = useState(false);
+  const [build, setBuild] = useState<Awaited<ReturnType<typeof api.getVersion>> | null>(null);
 
   useEffect(() => {
     // Load integrations config once for menu visibility
     api.getNautilusConfig().then((c) => setNautilusEnabled(c.enabled)).catch((err) => console.warn("[Layout] nautilus config failed:", err));
+    // RELEASE-R1: server version (authenticated route — never on /health).
+    api.getVersion().then(setBuild).catch((err) => console.warn("[Layout] version failed:", err));
   }, []);
 
   const navSections = buildNavSections({ nautilusEnabled }, t);
@@ -219,6 +222,20 @@ export default function Layout() {
               <LogOut className="w-3.5 h-3.5" />
             </button>
           </div>
+          {build && (
+            <div
+              className="mt-1.5 text-[0.625rem] font-mono truncate"
+              style={{ color: "var(--nx-text-weak)" }}
+              title={t("about.versionTitle", {
+                version: build.version,
+                agent: build.agentVersion ?? t("about.noAgent"),
+                min: build.minAgentVersion,
+                protocol: build.protocolVersion,
+              })}
+            >
+              {t("about.version", { version: build.version })}
+            </div>
+          )}
         </div>
       </aside>
 

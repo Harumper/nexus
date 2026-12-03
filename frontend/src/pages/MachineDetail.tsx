@@ -336,6 +336,8 @@ export default function MachineDetail() {
                 <AgentMaintenanceBadge
                   sudoersOutdated={machine.sudoersOutdated}
                   updateAvailable={agentUpdateAvailable}
+                  unsupported={machine.agentSupported === false}
+                  minAgentVersion={machine.minAgentVersion}
                   size="md"
                 />
                 {machine.rebootRequired && <span title={t("rebootRequiredTitle")}><RotateCcw className="w-4 h-4" style={{ color: "var(--nx-warning)" }} /></span>}

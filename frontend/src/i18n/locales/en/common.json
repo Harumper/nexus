@@ -132,6 +132,15 @@
     "bothShort": "⚠ Redeploy +↑",
     "redeployTitle": "New agent actions require up-to-date sudoers. Re-run install-agent.sh (without --enrollment-token) — it refreshes the binary AND the sudoers. Not just the auto-upgrade; this is not a re-enrollment.",
     "updateTitle": "A new agent binary version is available (signed auto-upgrade).",
-    "bothTitle": "Both the binary and the sudoers are out of date. One move covers both: re-run install-agent.sh (refresh) — it installs the new version AND the sudoers."
+    "bothTitle": "Both the binary and the sudoers are out of date. One move covers both: re-run install-agent.sh (refresh) — it installs the new version AND the sudoers.",
+    "unsupported": "⛔ Agent unsupported",
+    "unsupportedShort": "⛔ Unsupported",
+    "unsupportedTitle": "This agent is older than the minimum version supported by the server: every action is refused except the agent update. Update the agent.",
+    "unsupportedTitleMin": "This agent is older than {{min}}, the minimum version supported by the server: every action is refused except the agent update. Update the agent."
+  },
+  "about": {
+    "version": "Nexus {{version}}",
+    "versionTitle": "Server {{version}} · served agent {{agent}} · minimum agent {{min}} · protocol v{{protocol}}",
+    "noAgent": "none"
   }
 }

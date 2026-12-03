@@ -25,6 +25,7 @@ import {
   isUpgradePending,
 } from "../services/agent-upgrade-tracker.js";
 import { isSudoersOutdated, getExpectedSudoersHash } from "../services/sudoers-version.js";
+import { isAgentSupported, MIN_AGENT_VERSION } from "../services/build-info.js";
 
 interface MachineForBootstrap {
   id: string;
@@ -132,6 +133,9 @@ export async function machineRoutes(app: FastifyInstance): Promise<void> {
             m.agentVersion,
             agentSha256
           ),
+          // RELEASE-R1: false = below MIN_AGENT_VERSION (actions refused except
+          // agent.upgrade), null = unknown version.
+          agentSupported: isAgentSupported(m.agentVersion),
         };
       });
 
@@ -200,6 +204,8 @@ export async function machineRoutes(app: FastifyInstance): Promise<void> {
           machine.agentVersion,
           agentSha256
         ),
+        agentSupported: isAgentSupported(machine.agentVersion),
+        minAgentVersion: MIN_AGENT_VERSION,
       });
     }
   );

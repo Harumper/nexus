@@ -35,6 +35,7 @@ import { securityRoutes } from "./routes/security.js";
 import { bulkRoutes } from "./routes/bulk.js";
 import { integrationsRoutes } from "./routes/integrations.js";
 import { packagesRoutes } from "./routes/packages.js";
+import { versionRoutes } from "./routes/version.js";
 import { refreshAptCatalog, initAptCatalogIfEmpty } from "./services/apt-catalog.js";
 import { initSudoersVersion } from "./services/sudoers-version.js";
 import { requireStrongSecret, requireStrongSecretIfSet } from "./services/boot-secrets.js";
@@ -271,6 +272,7 @@ async function main() {
   await app.register(bulkRoutes);
   await app.register(integrationsRoutes);
   await app.register(packagesRoutes);
+  await app.register(versionRoutes);
 
   // ===================== Database =====================
 

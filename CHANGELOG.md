@@ -10,6 +10,27 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Versions — one scheme for releases (RELEASE-R1)
+- **One version per release**: tag `vX.Y.Z` = `backend/package.json` =
+  `frontend/package.json` = a `## [X.Y.Z]` CHANGELOG section. The new CI job
+  `release-version-check` refuses a tag that disagrees (no image, no agent binary
+  built from it); `nexus-release.sh` proposes the code's version and checks it
+  before creating the tag (it no longer proposes "next patch"), and refuses to
+  create a tag without a terminal to confirm on.
+- **Server version shown**: baked into the backend image (`NEXUS_VERSION`,
+  OCI label `org.opencontainers.image.version`): `X.Y.Z` on a release,
+  `X.Y.Z-dev+<sha>` otherwise. Shown in the sidebar, returned by the new
+  authenticated `GET /api/version`, and exported as `nexus_build_info` on
+  `/metrics` (behind `METRICS_TOKEN`). `/health` stays version-free.
+- **Agent version moves only with the agent**: it is now the first release tag
+  that contains the last change under `agent/`. Before, every new tag changed it
+  (its base was the latest tag), so each server release re-signed the agent and
+  flagged the whole fleet "update available".
+- **Minimum agent version**: the server declares `MIN_AGENT_VERSION` (`0.0.0`
+  for now: no agent is affected). Below it, every action except the agent update
+  is refused with `409 AGENT_UNSUPPORTED`, and the machine shows an
+  "Agent unsupported" badge.
+
 ### Security — build and deployment hardened (CI-HARDEN)
 - **Deploy by commit SHA**: `deploy-prod` keeps the same steps (pull, retag
   `nexus-{backend,frontend}:latest`, compose down/up, health gate) but pulls

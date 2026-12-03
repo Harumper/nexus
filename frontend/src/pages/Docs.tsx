@@ -644,13 +644,17 @@ POST   /api/bulk/dispatch              { action_id, machineIds[], params?, mode?
   502 { code: "ACTION_FAILED", error }        the agent refused or failed (error = agent's message)
   408 { code: "ACTION_TIMEOUT", error }       no answer from the agent within timeout
   503 { code: "AGENT_NOT_CONNECTED", error }  agent not connected, nothing sent
+  409 { code: "AGENT_UNSUPPORTED", error }    agent older than the minimum supported version,
+                                              nothing sent (only agent.upgrade is allowed)
 POST /api/machines/:id/actions       { action_id, params? } → { request_id }   (503 if not connected)
 POST /api/machines/actions/batch     { action_id, machine_ids?, params? } (ADMIN)`}</Code>
 
     <H2>{t("api.metricsTitle")}</H2>
     <Code>{`GET /api/machines/:id/metrics            → { metrics[], count }   (live, ~30 min)
 GET /api/machines/:id/metrics/latest     → Metric
-GET /api/fleet/summary                   → FleetSummary`}</Code>
+GET /api/fleet/summary                   → FleetSummary
+GET /api/version                         → { version, agentVersion, minAgentVersion, protocolVersion }
+                                           (authenticated; not on /health)`}</Code>
 
     <H2>{t("api.tagsTitle")}</H2>
     <Code>{`GET/POST        /api/tags              (ADMIN)

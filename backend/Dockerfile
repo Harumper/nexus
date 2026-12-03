@@ -79,6 +79,12 @@ RUN chmod +x /app/scripts/install-agent.sh
 COPY backend/docker-entrypoint.sh /app/docker-entrypoint.sh
 RUN chmod 755 /app/docker-entrypoint.sh
 
+# RELEASE-R1 — server version (CI `version` job: X.Y.Z on a release tag,
+# X.Y.Z-dev+<sha> otherwise). Declared last so it does not bust the layer cache.
+# Empty (local build) → the backend falls back to package.json + "-dev".
+ARG NEXUS_VERSION=
+ENV NEXUS_VERSION=${NEXUS_VERSION}
+
 USER node
 
 EXPOSE 3000

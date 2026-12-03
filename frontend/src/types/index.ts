@@ -33,6 +33,11 @@ export interface Machine {
   isConnected?: boolean;
   /** The running agent binary differs from the one served by the server. */
   agentUpdateAvailable?: boolean;
+  /** RELEASE-R1: false = agent older than the server's minimum supported
+   * version (every action refused except the agent update); null = unknown. */
+  agentSupported?: boolean | null;
+  /** Machine detail only: the server's minimum supported agent version. */
+  minAgentVersion?: string;
 }
 
 export type MachineStatus =

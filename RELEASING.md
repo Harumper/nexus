@@ -152,6 +152,12 @@ same trust model as the in-product signed auto-upgrade.
 
 ## Maintainer automation (GitLab)
 
+Before a release, commit the version: `backend/package.json` and
+`frontend/package.json` at `X.Y.Z`, and a `## [X.Y.Z]` section in `CHANGELOG.md`.
+The tag pipeline refuses a `vX.Y.Z` tag that disagrees with them
+(`release-version-check`), and `nexus-release.sh` proposes exactly that version
+and checks it before creating the tag.
+
 `scripts/nexus-release.sh` does all of the above **for a GitLab CI setup**: it
 creates the tag, waits for the `release-build` job artifact, shows the `sha256`
 for approval, signs offline, and rsyncs the trio to a prod host. It is specific to

@@ -4,6 +4,8 @@
 //   502 ACTION_FAILED       : the agent answered success:false; `error` is the
 //                             agent's message, verbatim
 //   408 ACTION_TIMEOUT      : no answer from the agent within the delay
+//   409 AGENT_UNSUPPORTED   : nothing was sent, the agent is older than
+//                             MIN_AGENT_VERSION (update the agent first; RELEASE-R1)
 //   400                     : any other refusal before sending (RBAC,
 //                             privileged action, critical protection…)
 // The body always carries `error` (the UI shows it as is) and, except for the
@@ -14,6 +16,7 @@ import type { FastifyReply } from "fastify";
 import { ActionTimeoutError, AgentActionError } from "./action-response.js";
 
 export const AGENT_NOT_CONNECTED = "AGENT_NOT_CONNECTED";
+export const AGENT_UNSUPPORTED = "AGENT_UNSUPPORTED";
 
 export function sendAgentNotConnected(reply: FastifyReply, error = "Agent is not connected") {
   return reply.code(503).send({ success: false, code: AGENT_NOT_CONNECTED, error });
@@ -22,6 +25,9 @@ export function sendAgentNotConnected(reply: FastifyReply, error = "Agent is not
 // A dispatchAction() refusal (nothing sent).
 export function sendDispatchError(reply: FastifyReply, result: { error?: string; code?: string }) {
   if (result.code === AGENT_NOT_CONNECTED) return sendAgentNotConnected(reply, result.error);
+  if (result.code === AGENT_UNSUPPORTED) {
+    return reply.code(409).send({ success: false, code: AGENT_UNSUPPORTED, error: result.error });
+  }
   return reply.code(400).send({ error: result.error });
 }
 

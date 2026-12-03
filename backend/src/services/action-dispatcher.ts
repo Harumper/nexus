@@ -15,6 +15,7 @@ import { getAgentSession } from "../websocket/sessions.js";
 import type { DispatchActionBody } from "../types/index.js";
 import { actionsDispatched } from "./prometheus.js";
 import { auditActionParams } from "./audit-redact.js";
+import { isAgentSupported, MIN_AGENT_VERSION } from "./build-info.js";
 
 // Tracks request_id of INTERNAL dispatches (alert-engine probes: no userId).
 // Used to NOT audit these automatic actions (otherwise ~2 lines of
@@ -42,7 +43,7 @@ export async function dispatchAction(
   action: DispatchActionBody,
   userId?: string,
   userRole?: string
-): Promise<{ success: boolean; error?: string; code?: "AGENT_NOT_CONNECTED"; requestId?: string }> {
+): Promise<{ success: boolean; error?: string; code?: "AGENT_NOT_CONNECTED" | "AGENT_UNSUPPORTED"; requestId?: string }> {
   // 1a. Per-action RBAC: READONLY = read-only, OPERATOR = mutations except
   // ADMIN-only (script.execute), ADMIN = everything. userRole undefined = internal
   // system call (trusted). See privileged-actions.ts.
@@ -82,7 +83,7 @@ export async function dispatchAction(
   // 3. Fetch the backend private key (signing) + critical flag
   const machine = await prisma.machine.findUnique({
     where: { id: machineId },
-    select: { backendPrivateKey: true, isCritical: true },
+    select: { backendPrivateKey: true, isCritical: true, agentVersion: true },
   });
 
   if (!machine?.backendPrivateKey) {
@@ -93,6 +94,18 @@ export async function dispatchAction(
   const protection = checkCriticalProtection(machine.isCritical, action.action_id, action.params);
   if (!protection.allowed) {
     return { success: false, error: protection.reason };
+  }
+
+  // 3c. RELEASE-R1 — agent older than MIN_AGENT_VERSION: only agent.upgrade
+  // (the way out) is sent. Unknown/non-semver versions are not blocked
+  // (isAgentSupported → null). Applies to internal calls too: an unsupported
+  // agent is not asked anything it may not understand.
+  if (action.action_id !== "agent.upgrade" && isAgentSupported(machine.agentVersion) === false) {
+    return {
+      success: false,
+      code: "AGENT_UNSUPPORTED",
+      error: `Agent ${machine.agentVersion} is older than the minimum supported version ${MIN_AGENT_VERSION}: update the agent first`,
+    };
   }
 
   const backendPrivateKey = decryptPrivateKey(machine.backendPrivateKey);

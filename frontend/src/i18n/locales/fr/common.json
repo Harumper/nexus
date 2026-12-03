@@ -132,6 +132,15 @@
     "bothShort": "⚠ Redéploy +↑",
     "redeployTitle": "De nouvelles actions de l'agent nécessitent des sudoers à jour. Relancez install-agent.sh (sans --enrollment-token) — ça repose le binaire ET les sudoers. Pas juste l'auto-upgrade ; ce n'est pas un ré-enrôlement.",
     "updateTitle": "Une nouvelle version du binaire de l'agent est disponible (auto-upgrade signé).",
-    "bothTitle": "Le binaire ET les sudoers sont à mettre à jour. Un seul geste couvre les deux : relancez install-agent.sh (refresh) — il pose la nouvelle version ET les sudoers."
+    "bothTitle": "Le binaire ET les sudoers sont à mettre à jour. Un seul geste couvre les deux : relancez install-agent.sh (refresh) — il pose la nouvelle version ET les sudoers.",
+    "unsupported": "⛔ Agent non supporté",
+    "unsupportedShort": "⛔ Non supporté",
+    "unsupportedTitle": "Cet agent est plus ancien que la version minimale supportée par le serveur : toute action est refusée sauf la mise à jour de l'agent. Mettez l'agent à jour.",
+    "unsupportedTitleMin": "Cet agent est plus ancien que {{min}}, la version minimale supportée par le serveur : toute action est refusée sauf la mise à jour de l'agent. Mettez l'agent à jour."
+  },
+  "about": {
+    "version": "Nexus {{version}}",
+    "versionTitle": "Serveur {{version}} · agent servi {{agent}} · agent minimum {{min}} · protocole v{{protocol}}",
+    "noAgent": "aucun"
   }
 }

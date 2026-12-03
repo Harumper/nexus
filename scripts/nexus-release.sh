@@ -15,7 +15,7 @@
 # CI-agnostic build → sign → publish steps in RELEASING.md instead.
 #
 #   Usage:
-#     ./nexus-release.sh                 → proposes the next number, CREATES it (tag on
+#     ./nexus-release.sh                 → proposes the code's version, CREATES it (tag on
 #                                          master), waits for the build, approval, signs, publishes
 #     ./nexus-release.sh --ref <sha>     → same but tags <sha> instead of master
 #     ./nexus-release.sh approve vX.Y.Z  → tag ALREADY created: approves + signs + publishes
@@ -23,8 +23,11 @@
 #     (./nexus-release.sh vX.Y.Z works like 'approve vX.Y.Z'; 'approve' is optional)
 #
 # FLOW (one interaction):
-#   1. read the tags (write_api) → propose vX.Y.Z (next patch)
-#   2. you confirm on /dev/tty (Enter = proposed, or type another vX.Y.Z)
+#   1. read the tags (write_api) and the version of the code at the ref:
+#      backend + frontend package.json and a "## [X.Y.Z]" CHANGELOG section must
+#      agree (RELEASE-R1) → proposes vX.Y.Z
+#   2. you confirm on /dev/tty (Enter = create; to release another number, bump
+#      package.json + CHANGELOG in a commit first)
 #   3. anti-downgrade checked BEFORE creation; the tag is created via POST /repository/tags
 #      (ref = master by default, --ref <sha> otherwise) → release-build triggers on the tag
 #   4. wait for the artifact, approval screen (SHA256) on /dev/tty, password,
@@ -34,8 +37,8 @@
 # BEFORE creation); tag already existing → clear message + switch to 'approve'; key
 # preflight BEFORE creating the tag (fail-fast); /dev/tty approval; OOM 137 distinguished
 # from wrong password; chmod 600 enforced; atomic publication (rsync --delay-updates);
-# append-only log. Any error = non-zero exit + FAIL entry in the log, never a partial
-# publication.
+# append-only log. Any error = exit 3 + ONE [FAILED] message + FAIL entry in
+# the log, never a partial publication.
 #
 # ROLLBACK NOTE: if the tag is created but the rest fails (build KO, refusal at
 # approval), the tag STAYS in GitLab. This is NOT dangerous — no signed binary is
@@ -86,9 +89,20 @@ audit() {
     >> "$LOG_FILE" 2>/dev/null || true
   AUDITED=1
 }
-die() { printf '%s[FAILED]%s %s\n' "$c_red" "$c_rst" "$*" >&2; { [ "$AUDITED" = 0 ] && [ -n "$VER" ]; } && audit FAIL "$*"; exit 1; }
-trap 'die "unexpected error (line $LINENO, code $?)"' ERR
-WORKDIR=""; cleanup() { [ -n "$WORKDIR" ] && rm -rf "$WORKDIR"; }; trap cleanup EXIT
+# A deliberate refusal (die) exits with DIE_RC and prints ONE message. The ERR
+# trap reports only REAL unexpected failures: it lets a die that happened in a
+# subshell (e.g. inside $(fetch_file …)) propagate silently instead of adding a
+# second, misleading "unexpected error".
+DIE_RC=3
+die() {
+  printf '%s[FAILED]%s %s\n' "$c_red" "$c_rst" "$*" >&2
+  if [ "$AUDITED" = 0 ] && [ -n "$VER" ]; then audit FAIL "$*"; fi
+  exit "$DIE_RC"
+}
+trap 'rc=$?; if [ "$rc" -eq "$DIE_RC" ]; then exit "$DIE_RC"; fi; die "unexpected error (line $LINENO, code $rc)"' ERR
+# `if`, not `[ … ] && …`: a cleanup returning non-zero (empty WORKDIR) fired the
+# ERR trap from the EXIT trap — the old spurious "unexpected error (line 1)".
+WORKDIR=""; cleanup() { if [ -n "$WORKDIR" ]; then rm -rf "$WORKDIR"; fi; }; trap cleanup EXIT
 
 API="$GITLAB_URL/api/v4/projects/$PROJECT_ID"
 auth=(--header "PRIVATE-TOKEN: $GITLAB_TOKEN")
@@ -111,7 +125,16 @@ fetch_tags() {
   printf '%s' "$body" | grep -oE '"name":"[^"]*"' | sed -E 's/^"name":"//; s/"$//' \
     | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V || true
 }
-bump_patch() { local v="${1#v}" M m p; M="${v%%.*}"; v="${v#*.}"; m="${v%%.*}"; p="${v#*.}"; printf 'v%s.%s.%s' "$M" "$m" "$((p+1))"; }
+# RELEASE-R1 — reads a file of the repository at <ref> (raw), for the version check.
+fetch_file() {
+  local path="$1" ref="$2" enc resp code body
+  enc="$(printf '%s' "$path" | sed 's|/|%2F|g')"
+  resp="$(curl -s -w $'\n%{http_code}' -G "${auth[@]}" --data-urlencode "ref=$ref" "$API/repository/files/$enc/raw")" || die "file API call failed ($path)."
+  code="${resp##*$'\n'}"; body="${resp%$'\n'*}"
+  [ "$code" = 200 ] || die "cannot read $path at '$ref' (HTTP $code)."
+  printf '%s' "$body"
+}
+pkg_version() { sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' | head -n 1; }
 
 # Creates the tag via the API (write_api). 201 = created; explicit error codes.
 create_tag() {
@@ -162,15 +185,29 @@ if [ "$MODE" = "create" ]; then
   log "reading the tags (write_api)…"
   tags="$(fetch_tags)"
   last="$(printf '%s\n' "$tags" | grep -E '^v' | tail -1 || true)"
-  if [ -z "$last" ]; then proposed="v0.0.1"; last_disp="(no clean version)"; else proposed="$(bump_patch "$last")"; last_disp="$last"; fi
+  if [ -z "$last" ]; then last_disp="(no clean version)"; else last_disp="$last"; fi
+  # RELEASE-R1: the version is the CODE's — backend/package.json at the tagged ref
+  # (the CI job release-version-check refuses a tag that differs from both
+  # package.json files or has no CHANGELOG section). Checked here BEFORE creating
+  # the tag, so a mismatch never leaves a dead tag behind.
+  log "reading the version of $REF (package.json, CHANGELOG)…"
+  pkg_b="$(fetch_file backend/package.json "$REF" | pkg_version)"
+  pkg_f="$(fetch_file frontend/package.json "$REF" | pkg_version)"
+  case "$pkg_b" in [0-9]*.[0-9]*.[0-9]*) : ;; *) die "backend/package.json at $REF: version '$pkg_b' is not X.Y.Z." ;; esac
+  [ "$pkg_f" = "$pkg_b" ] || die "versions differ at $REF: backend $pkg_b, frontend $pkg_f — bump both package.json."
+  fetch_file CHANGELOG.md "$REF" | grep -Eq "^## \[$(printf '%s' "$pkg_b" | sed 's/\./\\./g')\]" \
+    || die "CHANGELOG.md at $REF has no '## [$pkg_b]' section — add it before releasing."
+  proposed="v$pkg_b"
   printf '\n%s──────── NEW RELEASE ────────%s\n' "$c_bld" "$c_rst"
   printf '  Latest version   : %s\n' "$last_disp"
-  printf '  Proposed (patch) : %s%s%s\n' "$c_bld" "$proposed" "$c_rst"
+  printf '  Version (code)   : %s%s%s  (package.json + CHANGELOG at %s)\n' "$c_bld" "$proposed" "$c_rst" "$REF"
   printf '  Tag created on ref: %s%s%s\n' "$c_bld" "$REF" "$c_rst"
-  printf '  (minor → bump the middle, e.g. v0.1.0; major → v1.0.0)\n'
+  printf '  (another number = bump both package.json + CHANGELOG in a commit first)\n'
   printf '%s──────────────────────────────────%s\n' "$c_bld" "$c_rst"
-  reply=""; read -r -p "Version number [${proposed}]: " reply < /dev/tty || true
-  VER="${reply:-$proposed}"
+  reply=""; read -r -p "Create tag ${proposed}? [Enter = yes, anything else = abort]: " reply < /dev/tty \
+    || die "no terminal to confirm on — nothing created."
+  [ -z "$reply" ] || die "aborted — nothing created."
+  VER="$proposed"
   case "$VER" in v[0-9]*.[0-9]*.[0-9]*) : ;; *) die "invalid format '$VER' — expected vX.Y.Z." ;; esac
   # already existing → we do NOT create, we switch to approve
   printf '%s\n' "$tags" | grep -qx "$VER" && die "tag $VER already exists — to (re)sign it: $0 approve $VER"

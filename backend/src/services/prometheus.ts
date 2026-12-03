@@ -5,6 +5,7 @@ import { prisma } from "./database.js";
 import { getConnectedMachineIds } from "../websocket/sessions.js";
 import { getDashboardClientCount } from "../websocket/dashboard.js";
 import { optionalEnv } from "./boot-secrets.js";
+import { getBuildInfo } from "./build-info.js";
 
 // Prometheus registry
 export const register = new client.Registry();
@@ -53,6 +54,30 @@ export const uptimeGauge = new client.Gauge({
   registers: [register],
   collect() {
     this.set(process.uptime());
+  },
+});
+
+// RELEASE-R1 — build info (Prometheus "info" convention: constant 1, the data is
+// in the labels). Only reachable through /metrics, i.e. behind METRICS_TOKEN —
+// the version is never exposed unauthenticated. Recomputed at each scrape: the
+// served agent version can change without a restart (release content).
+export const buildInfo = new client.Gauge({
+  name: "nexus_build_info",
+  help: "Nexus server build: version, served agent version, minimum supported agent version, protocol version",
+  labelNames: ["version", "agent_version", "min_agent_version", "protocol_version"] as const,
+  registers: [register],
+  collect() {
+    const b = getBuildInfo();
+    this.reset();
+    this.set(
+      {
+        version: b.version,
+        agent_version: b.agentVersion ?? "",
+        min_agent_version: b.minAgentVersion,
+        protocol_version: String(b.protocolVersion),
+      },
+      1,
+    );
   },
 });
 

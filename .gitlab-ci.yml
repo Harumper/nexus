@@ -30,13 +30,27 @@ variables:
   SECRET_DETECTION_EXCLUDED_PATHS: "agent/internal/security/testdata/interop-vectors.json"
 
 # ===========================================
-# Versioning (semver driven by git tags)
+# Versioning (semver driven by git tags) — RELEASE-R1
 # ===========================================
-# Computes the version and propagates it (dotenv) to the build jobs.
-#   - git tag vX.Y.Z         -> "X.Y.Z"
-#   - N commits after a tag  -> "X.Y.Z-N-g<sha>"  (dev build)
-#   - no tag in the tree     -> "0.0.0-dev+<sha>"
-# To publish a version: git tag vX.Y.Z && git push origin vX.Y.Z
+# Computes two versions and propagates them (dotenv) to the build jobs.
+#
+# NEXUS_VERSION (server, baked into the backend image, shown by GET /api/version,
+# the UI and the nexus_build_info metric — never by /health):
+#   - tag vX.Y.Z           -> "X.Y.Z" (release-version-check proves tag = both
+#                             package.json = a "## [X.Y.Z]" CHANGELOG section)
+#   - any other pipeline   -> "<backend/package.json version>-dev+<short sha>"
+#
+# AGENT_VERSION (stamped into the agent binary; "update available" = string
+# inequality with the served version): moves ONLY when agent/ changes.
+#   - the last commit touching agent/ is in a vX.Y.Z tag -> the FIRST such tag
+#     ("X.Y.Z" = the release that shipped this agent code). A later server
+#     release without agent change keeps that version: no new binary, no new
+#     signature, no fleet-wide upgrade.
+#   - agent/ changed after the last tag -> "<last tag>+agent.<sha7>" (dev build)
+#   - no tag at all                      -> "0.0.0-dev+agent.<sha7>"
+# (Before R1 the base was the latest tag, so EVERY tag changed the agent version.)
+# To publish a version: commit the bumped package.json files + CHANGELOG section,
+# then tag vX.Y.Z (scripts/nexus-release.sh).
 version:
   stage: .pre
   image: alpine:latest
@@ -45,21 +59,30 @@ version:
   before_script:
     - apk add --no-cache git
   script:
-    # AGENT version: MUST change only when the agent code changes
-    # (otherwise a backend/frontend commit would signal an "update available" on all
-    # agents even though the binary is identical). We combine:
-    #   - the latest reachable tag (real release versioning), or 0.0.0-dev;
-    #   - the sha of the LATEST commit touching agent/ (build metadata +agent.<sha>).
-    # Result: the version only moves on a new tag OR an agent change.
-    # The "update available" comparison is a simple equality of this string.
-    - BASE="$(git describe --tags --abbrev=0 2>/dev/null || true)"
-    - '[ -z "$BASE" ] && BASE="0.0.0-dev"'
-    - BASE="${BASE#v}" # strips the leading 'v' (v0.2.0 -> 0.2.0)
-    - 'AGENT_REV="$(git rev-list -1 HEAD -- agent/ 2>/dev/null | cut -c1-7)"'
-    - '[ -z "$AGENT_REV" ] && AGENT_REV="none"'
-    - VERSION="${BASE}+agent.${AGENT_REV}"
-    - echo "AGENT_VERSION=$VERSION" > version.env
-    - cat version.env
+    - |
+      set -eu
+      semver_tags() { git tag --merged HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V || true; }
+      LAST_TAG="$(semver_tags | tail -n 1)"
+      BASE="${LAST_TAG#v}"; [ -n "$BASE" ] || BASE="0.0.0-dev"
+      AGENT_COMMIT="$(git rev-list -1 HEAD -- agent/)"
+      AGENT_TAG=""
+      if [ -n "$AGENT_COMMIT" ]; then
+        AGENT_TAG="$(git tag --merged HEAD --contains "$AGENT_COMMIT" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | head -n 1 || true)"
+      fi
+      if [ -n "$AGENT_TAG" ]; then
+        AGENT_VERSION="${AGENT_TAG#v}"
+      else
+        AGENT_VERSION="${BASE}+agent.$(printf '%s' "${AGENT_COMMIT:-none}" | cut -c1-7)"
+      fi
+      PKG="$(sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' backend/package.json | head -n 1)"
+      [ -n "$PKG" ] || { echo "backend/package.json: no version"; exit 1; }
+      if printf '%s' "${CI_COMMIT_TAG:-}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+        NEXUS_VERSION="${CI_COMMIT_TAG#v}"
+      else
+        NEXUS_VERSION="${PKG}-dev+${CI_COMMIT_SHORT_SHA}"
+      fi
+      printf 'AGENT_VERSION=%s\nNEXUS_VERSION=%s\n' "$AGENT_VERSION" "$NEXUS_VERSION" > version.env
+      cat version.env
   artifacts:
     reports:
       dotenv: version.env
@@ -67,6 +90,29 @@ version:
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
     - if: '$CI_COMMIT_TAG'
+
+# RELEASE-R1 — a release tag must match the code it tags: vX.Y.Z = backend AND
+# frontend package.json = a "## [X.Y.Z]" section in CHANGELOG.md. Otherwise no
+# image, no agent binary is built from that tag (optional `needs` below).
+release-version-check:
+  stage: .pre
+  image: alpine:latest
+  script:
+    - |
+      set -eu
+      V="${CI_COMMIT_TAG#v}"
+      pkg() { sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' "$1" | head -n 1; }
+      B="$(pkg backend/package.json)"; F="$(pkg frontend/package.json)"
+      ok=1
+      [ "$B" = "$V" ] || { echo "backend/package.json is '$B', tag is $CI_COMMIT_TAG"; ok=0; }
+      [ "$F" = "$V" ] || { echo "frontend/package.json is '$F', tag is $CI_COMMIT_TAG"; ok=0; }
+      grep -Eq "^## \[$(printf '%s' "$V" | sed 's/\./\\./g')\]" CHANGELOG.md || { echo "CHANGELOG.md has no '## [$V]' section"; ok=0; }
+      [ "$ok" = 1 ] || { echo "Release $CI_COMMIT_TAG refused: bump both package.json and add the CHANGELOG section, then tag again."; exit 1; }
+      echo "Release $CI_COMMIT_TAG: package.json (backend, frontend) and CHANGELOG agree."
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
 
 # ===========================================
 # Test & Build checks
@@ -278,13 +324,16 @@ build-backend:
     - |
       set -euo pipefail
       IMG="$CI_REGISTRY_IMAGE/backend"
-      docker build -f backend/Dockerfile --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" -t "$IMG:$CI_COMMIT_SHA" .
+      docker build -f backend/Dockerfile --build-arg NEXUS_VERSION="$NEXUS_VERSION" --label "org.opencontainers.image.version=$NEXUS_VERSION" --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" -t "$IMG:$CI_COMMIT_SHA" .
       docker tag "$IMG:$CI_COMMIT_SHA" "$IMG:latest"
       push_verified "$IMG:$CI_COMMIT_SHA"
       push_verified "$IMG:latest"
   needs:
     - test-backend
     - dependency-audit-backend  # CI-AUDIT gate: no image from a failing audit
+    - version                   # NEXUS_VERSION (RELEASE-R1)
+    - job: release-version-check  # tag pipelines only (RELEASE-R1)
+      optional: true
 
 build-frontend:
   extends: .docker-build
@@ -292,13 +341,16 @@ build-frontend:
     - |
       set -euo pipefail
       IMG="$CI_REGISTRY_IMAGE/frontend"
-      docker build --no-cache --pull -f frontend/Dockerfile --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" -t "$IMG:$CI_COMMIT_SHA" ./frontend
+      docker build --no-cache --pull -f frontend/Dockerfile --label "org.opencontainers.image.version=$NEXUS_VERSION" --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" -t "$IMG:$CI_COMMIT_SHA" ./frontend
       docker tag "$IMG:$CI_COMMIT_SHA" "$IMG:latest"
       push_verified "$IMG:$CI_COMMIT_SHA"
       push_verified "$IMG:latest"
   needs:
     - test-frontend
     - dependency-audit-frontend  # CI-AUDIT gate
+    - version                    # NEXUS_VERSION (RELEASE-R1)
+    - job: release-version-check   # tag pipelines only (RELEASE-R1)
+      optional: true
 
 # The agent is statically compiled in Go — we build the Docker image
 # but in prod it is installed via scripts/install-agent.sh on each machine
@@ -318,6 +370,8 @@ build-agent:
     - test-agent
     - version
     - govulncheck-agent  # CI-AUDIT gate
+    - job: release-version-check  # tag pipelines only (RELEASE-R1)
+      optional: true
 
 # ===========================================
 # Release agent — build + sha256 + VERSION (signing & publishing = local script)
@@ -337,6 +391,8 @@ release-build:
     - version
     - test-agent
     - govulncheck-agent  # CI-AUDIT gate: no release binary with a reachable vuln
+    - job: release-version-check  # RELEASE-R1: no binary from a tag that disagrees with the code
+      optional: true
   script:
     # Reproducible build: -trimpath drops runner-absolute paths; the Go image is
     # pinned by digest above. Together they let anyone rebuild the exact same

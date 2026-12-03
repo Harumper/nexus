@@ -162,6 +162,7 @@ function MachineCard({ machine, latestMetric, alertCount = 0, onDeleted }: Machi
               <AgentMaintenanceBadge
                 sudoersOutdated={machine.sudoersOutdated}
                 updateAvailable={machine.agentUpdateAvailable}
+                unsupported={machine.agentSupported === false}
                 size="sm"
               />
               {machine.rebootRequired && (
