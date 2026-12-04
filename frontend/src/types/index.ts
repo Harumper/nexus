@@ -71,6 +71,8 @@ export interface BootstrapArtifacts {
   // INSTALL-4b — absent from servers that predate it
   installScript?: { sha256: string; version: string; releaseUrl: string | null; readmeUrl?: string };
   binaryKey?: "project" | "operator";
+  // INSTALL-4d — how agents verify the server's certificate
+  agentTls?: { mode: "pinned" | "public" | "untrusted" | "unreachable" | "plain"; detail?: string };
 }
 
 // INSTALL-4a — GET /api/machines/install-readiness

@@ -602,6 +602,33 @@ a guard already in place (noisy failure at install and at runtime). Do not bypas
 guard in production: `ws://` would reopen precisely the token theft + key swap that the
 enrollment seal closes.
 
+A **self-signed** server is supported (INSTALL-4d): the frontend issues its
+certificate from a local CA (`certs/public/nexus-ca.crt`; the CA private key stays
+in `certs/`, never mounted into the backend), with the hosts of `FRONTEND_URL` and
+`AGENT_BACKEND_URL` as subjectAltName. The install command carries that CA
+(`--cacert`, `--ca-file`) **only** when the backend, by a TLS handshake to
+`AGENT_BACKEND_URL`, sees a certificate issued by it and valid for that host; the
+agent then **pins** it (`NEXUS_CA_FILE`: it replaces the system roots for `wss://`
+and the upgrade download; unusable file = fatal at boot, never a fallback). Like
+the rest of the command, the CA comes from the backend: a backend already
+compromised at install time is §6.7.
+
+**Possible improvement — `nameConstraints` on the local CA (not done).** The CA
+could be limited (`permitted`) to the hosts of `FRONTEND_URL` / `AGENT_BACKEND_URL`.
+Not done because the gain is small: agents use this CA **only** for their own
+connection to this server (`wss://`, upgrade download), never as a system trust
+anchor, so a certificate it issued for another host is useless against them; the
+CA key lives on the server, whose compromise is §6.5/§6.7 anyway. The cost would be
+real: today a host change re-issues the server certificate from the SAME CA
+(agents keep their pin); with name constraints it would require a NEW CA and
+re-pinning every agent. To reconsider if the CA is ever installed in a system
+trust store.
+
+> **For the auditor.** `frontend/docker-entrypoint.sh` (CA, SAN, re-issue, certificates
+> it did not issue never touched), `backend/src/services/agent-tls.ts` (probe),
+> `agent/internal/tlspin/`, `scripts/install-agent.sh` (`--ca-file`),
+> `backend/tests/e2e/install-4d.test.ts`.
+
 ### 7.4 Configure the REQUIRED variables (checklist)
 
 A default "safe for local dev" often breaks **silently** in production. Minimal

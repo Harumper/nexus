@@ -99,6 +99,33 @@ the "Supply chain & agent integrity" section of the README.
     extraction fallback is removed.
   - Manual installs now need the binary's `.minisig` (next to it, or
     `--binary-signature`).
+- **A self-signed Nexus that agents can verify** (INSTALL-4d). The frontend's
+  self-signed certificate used to be CN-only with no CA: agents (system roots,
+  Go ignores the CN) could not connect to it at all.
+  - On first start (no certificate), the frontend creates a **local CA**
+    (`certs/nexus-ca.key`, `certs/public/nexus-ca.crt`) that issues the server
+    certificate with the hosts of `FRONTEND_URL` and `AGENT_BACKEND_URL` as
+    subjectAltName — re-issued by the same CA when they change (agents keep their
+    pin) or 30 days before expiry. A certificate it did not issue (yours, or the
+    old CN-only one) is **never modified**.
+  - The backend mounts `certs/public` read-only (never the CA key) and carries the
+    CA in the install command (`--cacert` on every `curl` to the server,
+    `install-agent.sh --ca-file`) **only** when a TLS handshake to
+    `AGENT_BACKEND_URL` shows a certificate it issued, valid for that host —
+    behind a proxy with a public certificate nothing changes. The UI says which
+    case applies (pinned / public / untrusted / unreachable).
+  - The agent **pins** that CA (`NEXUS_CA_FILE=/etc/nexus/ca.crt`): it replaces
+    the system roots for `wss://` and the upgrade download; an unusable file is
+    fatal at boot. This changes the agent (`agent/`).
+  - **Upgrade note**: a self-signed install from an earlier version keeps its
+    CN-only certificate (logged at frontend start). To let agents pin a CA:
+    delete `certs/nexus.crt` and `certs/nexus.key`, restart the frontend (browsers
+    see a new certificate).
+- **The port-80 redirect keeps the public https port** (INSTALL-4d): it sent
+  `http://host:26032` to `https://host` (443, where nothing listens). It now uses
+  the port of `FRONTEND_URL` (443 behind a proxy: unchanged), else
+  `FRONTEND_TLS_PORT`. The frontend receives `FRONTEND_URL`, `AGENT_BACKEND_URL`
+  and `FRONTEND_TLS_PORT` from `docker-compose.yml`.
 - **The first-admin and login pages explain an Origin refusal** (INSTALL-4a): opening the
   UI at an address that is not in `FRONTEND_URL` used to give a generic 403
   ("Forbidden origin"); the page now names the address used and the

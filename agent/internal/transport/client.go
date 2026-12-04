@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nexus/agent/internal/tlspin"
 	"nhooyr.io/websocket"
 )
 
@@ -77,9 +78,13 @@ func (c *Client) OnMessage(handler func(Message)) {
 
 // Connect establishes the WebSocket connection
 func (c *Client) Connect() error {
-	conn, _, err := websocket.Dial(c.ctx, c.serverURL, &websocket.DialOptions{
-		CompressionMode: websocket.CompressionDisabled,
-	})
+	opts := &websocket.DialOptions{CompressionMode: websocket.CompressionDisabled}
+	// INSTALL-4d: pinned CA if configured (no client timeout: nhooyr refuses
+	// one, the context bounds the dial).
+	if pinned, _ := tlspin.Pinned(); pinned {
+		opts.HTTPClient = tlspin.HTTPClient(0)
+	}
+	conn, _, err := websocket.Dial(c.ctx, c.serverURL, opts)
 	if err != nil {
 		return fmt.Errorf("failed to connect to %s: %w", c.serverURL, err)
 	}

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { getInstallScriptInfo, type InstallScriptInfo } from "./agent-install-script.js";
+import type { AgentTlsMode } from "./agent-tls.js";
 
 export interface InstallStep {
   id: string;
@@ -18,6 +19,8 @@ export interface BootstrapArtifacts {
   // the binary is verified against the project key, or the operator's
   // (NEXUS_RELEASE_PUBKEY → --pubkey-file)
   binaryKey: "project" | "operator";
+  // INSTALL-4d — how agents will verify the server's certificate
+  agentTls: { mode: AgentTlsMode; detail?: string };
 }
 
 export function getAgentBackendUrl(): string {
@@ -87,6 +90,10 @@ interface GenerateStepsParams {
   // INSTALL-4b — sha256 + GitHub Release URL of install-agent.sh (default: this
   // server's copy and version).
   installScript?: InstallScriptInfo | null;
+  // INSTALL-4d — the local CA to pin (agent-tls.ts decided the agents will be
+  // served a certificate it issued): written in step 1, used by every curl to
+  // this server, installed by --ca-file. Absent = system roots.
+  caPem?: string | null;
 }
 
 // INSTALL-4b — NEXUS_RELEASE_PUBKEY set = operator-signed builds: the project key
@@ -124,16 +131,26 @@ NEXUS_RELEASE_PUBKEY_EOF`
   // (fallback: this server, with a warning), run ONLY if its sha256 is the one
   // shown in the UI. The binary (step 1) is then verified by the script itself.
   const scriptUrl = `${backendUrl}/api/agents/install-script?token=${scriptToken}`;
+  const caPem = (params.caPem || "").trim();
+  const cacert = caPem ? " --cacert /tmp/nexus-ca.crt" : "";
+  const caTee = caPem
+    ? `sudo rm -f /tmp/nexus-ca.crt
+sudo tee /tmp/nexus-ca.crt > /dev/null <<'NEXUS_CA_EOF'
+${caPem}
+NEXUS_CA_EOF
+`
+    : "";
+  const caFlag = caPem ? " \\\n  --ca-file /tmp/nexus-ca.crt" : "";
   const shaCheck = `echo "${script.sha256}  /tmp/install-agent.sh" | sha256sum -c - && chmod +x /tmp/install-agent.sh \\
   || { rm -f /tmp/install-agent.sh; echo "Nexus agent: install-agent.sh does NOT have sha256 ${script.sha256} — removed, do not run it" >&2; }`;
   const scriptCommand = script.releaseUrl
     ? `sudo rm -f /tmp/install-agent.sh
 curl -fsSL --max-time 60 "${script.releaseUrl}" -o /tmp/install-agent.sh \\
-  || { echo "WARNING: GitHub Release v${script.version} unreachable — falling back to the copy served by this Nexus server (the same sha256 is checked below). This command comes from that server too: if it may be compromised, compare the sha256 below with the one in ${script.readmeUrl} before running step 3." >&2; curl -fSL "${scriptUrl}" -o /tmp/install-agent.sh; }
+  || { echo "WARNING: GitHub Release v${script.version} unreachable — falling back to the copy served by this Nexus server (the same sha256 is checked below). This command comes from that server too: if it may be compromised, compare the sha256 below with the one in ${script.readmeUrl} before running step 3." >&2; curl -fSL${cacert} "${scriptUrl}" -o /tmp/install-agent.sh; }
 ${shaCheck}`
     : `sudo rm -f /tmp/install-agent.sh
 echo "WARNING: Nexus ${script.version} has no published GitHub Release — install-agent.sh comes from this Nexus server, like this command: if the server may be compromised, compare the sha256 below with the one in ${script.readmeUrl} (or the source you trust) before running step 3." >&2
-curl -fSL "${scriptUrl}" -o /tmp/install-agent.sh
+curl -fSL${cacert} "${scriptUrl}" -o /tmp/install-agent.sh
 ${shaCheck}`;
 
   return [
@@ -152,11 +169,12 @@ ${shaCheck}`;
       // single-use download token is spent.
       // INSTALL-4b: the signature first (same token, peeked — not spent: no
       // signature on the server = no download at all), then the binary.
-      command: `case "$(uname -m)" in x86_64) NEXUS_ARCH=amd64 ;; aarch64) NEXUS_ARCH=arm64 ;; *) NEXUS_ARCH= ; echo "Nexus agent: unsupported architecture $(uname -m) (supported: x86_64, aarch64)" >&2 ;; esac
+      // INSTALL-4d: the pinned CA first (self-signed server), for these curls.
+      command: `${caTee}case "$(uname -m)" in x86_64) NEXUS_ARCH=amd64 ;; aarch64) NEXUS_ARCH=arm64 ;; *) NEXUS_ARCH= ; echo "Nexus agent: unsupported architecture $(uname -m) (supported: x86_64, aarch64)" >&2 ;; esac
 case " $(sed -n -e 's/^ID=//p' -e 's/^ID_LIKE=//p' /etc/os-release 2>/dev/null | tr -d "\\"'" | tr '[:upper:]' '[:lower:]' | tr '\\n' ' ') " in *" debian "*|*" ubuntu "*) NEXUS_OS=ok ;; *) NEXUS_OS= ; echo "Nexus agent: unsupported OS (supported: Debian, Ubuntu and derivatives)" >&2 ;; esac
 [ -n "$NEXUS_ARCH" ] && [ -n "$NEXUS_OS" ] && sudo rm -f /tmp/nexus-agent /tmp/nexus-agent.minisig \\
-  && curl -fSL "${backendUrl}/api/agents/download/signature?arch=$NEXUS_ARCH&token=${binaryToken}" -o /tmp/nexus-agent.minisig \\
-  && curl -fSL "${backendUrl}/api/agents/download?arch=$NEXUS_ARCH&token=${binaryToken}" -o /tmp/nexus-agent && chmod +x /tmp/nexus-agent`,
+  && curl -fSL${cacert} "${backendUrl}/api/agents/download/signature?arch=$NEXUS_ARCH&token=${binaryToken}" -o /tmp/nexus-agent.minisig \\
+  && curl -fSL${cacert} "${backendUrl}/api/agents/download?arch=$NEXUS_ARCH&token=${binaryToken}" -o /tmp/nexus-agent && chmod +x /tmp/nexus-agent`,
     },
     {
       id: "script",
@@ -181,7 +199,7 @@ sudo /tmp/install-agent.sh \\
   --machine-id "${machineId}" \\
   --enrollment-token "${enrollmentToken}" \\
   --server-public-key-file /tmp/nexus-pubkey.pem${releaseFlag}${pubkeyFlag} \\
-  --binary /tmp/nexus-agent${insecureFlag}${reenrollFlag}`,
+  --binary /tmp/nexus-agent${caFlag}${insecureFlag}${reenrollFlag}`,
     },
   ];
 }

@@ -67,6 +67,12 @@
     "binaryProject": "Ce que cela protège : le binaire, servi par ce serveur, est vérifié par install-agent.sh contre la clé de publication du projet écrite dans le script, avant toute modification de l'hôte ; cette clé devient celle des mises à jour automatiques (/etc/nexus/release.pub). Un binaire altéré ou mal signé est refusé.",
     "binaryOperator": "Ce que cela protège : le binaire, servi par ce serveur, est vérifié par install-agent.sh contre la clé de l'opérateur (NEXUS_RELEASE_PUBKEY, passée par --pubkey-file), avant toute modification de l'hôte ; cette clé devient celle des mises à jour automatiques (/etc/nexus/release.pub). Un binaire altéré ou mal signé est refusé.",
     "limits": "Ce que cela ne protège pas : cette commande est elle-même fournie par ce serveur. Un serveur déjà compromis au moment de l'installation peut afficher une autre commande (autre URL, autre sha256, autre clé) — ce cas n'est pas couvert.",
-    "anchor": "L'ancrage indépendant est le sha256 publié dans le README de cette version sur GitHub : ouvrez-le vous-même (ne suivez pas un lien de cette page) et comparez-le à celui de la commande avant de l'exécuter —"
+    "anchor": "L'ancrage indépendant est le sha256 publié dans le README de cette version sur GitHub : ouvrez-le vous-même (ne suivez pas un lien de cette page) et comparez-le à celui de la commande avant de l'exécuter —",
+    "tls": {
+      "pinned": "TLS : le certificat d'AGENT_BACKEND_URL est émis par le CA local de ce Nexus (auto-signé). La commande transmet ce CA (--ca-file, --cacert) et l'agent n'accepte que lui pour ce serveur.",
+      "public": "TLS : le certificat d'AGENT_BACKEND_URL est reconnu par les autorités publiques ; l'agent utilise les racines système.",
+      "untrusted": "TLS : le certificat présenté par AGENT_BACKEND_URL n'est ni public ni émis par le CA local de ce Nexus (ou ne couvre pas ce nom d'hôte) — l'agent refusera la connexion. Aucun CA n'est transmis.",
+      "unreachable": "TLS : ce serveur n'a pas pu joindre AGENT_BACKEND_URL pour vérifier son certificat ; aucun CA n'est transmis. Si le certificat est auto-signé, l'agent refusera la connexion."
+    }
   }
 }

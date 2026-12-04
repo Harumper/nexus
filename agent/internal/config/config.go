@@ -14,6 +14,9 @@ type Config struct {
 	MachineID       string
 	EnrollmentToken string
 	ServerPublicKey string
+	// INSTALL-4d: CA file pinned for the connections to the server
+	// (NEXUS_CA_FILE; empty = system roots). See internal/tlspin.
+	CAFile string
 
 	// Paths
 	KeyPath    string
@@ -43,6 +46,7 @@ func Load() (*Config, error) {
 		HeartbeatInterval: getEnvInt("NEXUS_HEARTBEAT_INTERVAL", 30),
 		MetricsInterval:   getEnvInt("NEXUS_METRICS_INTERVAL", 60),
 		ProcessInterval:   getEnvInt("NEXUS_PROCESS_INTERVAL", 600),
+		CAFile:            getEnv("NEXUS_CA_FILE", ""),
 		Version:           "dev", // overwritten by main.Version (injected at build)
 	}
 

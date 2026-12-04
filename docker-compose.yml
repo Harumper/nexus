@@ -75,6 +75,13 @@ services:
       # INSTALL-4b: GitHub repository (owner/name) whose Releases hold install-agent.sh
       # for the generated install commands. Empty = Harumper/nexus; set it for a fork.
       NEXUS_GITHUB_REPO: ${NEXUS_GITHUB_REPO:-}
+      # INSTALL-4d: the local CA of the frontend's self-signed certificate
+      # (certs/public, the CA PRIVATE key is NOT mounted here): embedded in the
+      # install commands (--ca-file) only when AGENT_BACKEND_URL serves a
+      # certificate it issued.
+      NEXUS_AGENT_CA_FILE: /app/agent-ca/nexus-ca.crt
+    volumes:
+      - ${TLS_CERT_DIR:-./certs}/public:/app/agent-ca:ro
     ports:
       - "${BACKEND_PORT:-26031}:3000"
     depends_on:
@@ -109,6 +116,11 @@ services:
       # INSTALL-2b-1: IPs/CIDRs of EVERY reverse proxy in front of nginx (comma or
       # space separated), e.g. "10.0.60.10 172.28.0.0/16". Empty = none (direct access).
       TRAEFIK_IPS: ${TRAEFIK_IPS:-}
+      # INSTALL-4d: hosts of the self-signed certificate (subjectAltName) and the
+      # public https port of the port-80 redirect come from these.
+      FRONTEND_URL: ${FRONTEND_URL:-}
+      AGENT_BACKEND_URL: ${AGENT_BACKEND_URL:-}
+      FRONTEND_TLS_PORT: ${FRONTEND_TLS_PORT:-26033}
     volumes:
       - ${TLS_CERT_DIR:-./certs}:/etc/nginx/certs
     depends_on:

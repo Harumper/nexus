@@ -17,6 +17,7 @@ import {
   type BootstrapArtifacts,
 } from "../services/agent-bootstrap.js";
 import { getInstallScriptInfo } from "../services/agent-install-script.js";
+import { probeAgentTls } from "../services/agent-tls.js";
 import { dispatchAgentUpgrade } from "../services/agent-upgrade.js";
 import { evictMachine } from "../services/metrics-buffer.js";
 import {
@@ -60,6 +61,13 @@ async function buildBootstrapArtifacts(
     return null;
   }
 
+  // INSTALL-4d — the local CA is pinned only if AGENT_BACKEND_URL serves a
+  // certificate it issued (handshake from here); never on a guess.
+  const agentTls = await probeAgentTls(backendUrl);
+  if (agentTls.mode === "untrusted" || agentTls.mode === "unreachable") {
+    console.warn(`[Bootstrap] TLS of AGENT_BACKEND_URL ${agentTls.mode}: ${agentTls.detail} — no CA pinned in the install command`);
+  }
+
   const binaryTok = await generateBootstrapToken(machine.id, "install");
   const scriptTok = await generateBootstrapToken(machine.id, "install");
 
@@ -76,6 +84,7 @@ async function buildBootstrapArtifacts(
     // otherwise); checked again here so --insecure never appears without it.
     insecure: new URL(backendUrl).protocol === "http:" && process.env.ALLOW_INSECURE_AGENT_URL === "true",
     installScript,
+    caPem: agentTls.mode === "pinned" ? agentTls.caPem : null,
   });
 
   // Both tokens expire at the same time; take the earliest
@@ -87,6 +96,7 @@ async function buildBootstrapArtifacts(
     expiresAt: expiresAt.toISOString(),
     installScript,
     binaryKey: operatorReleasePubKey() ? "operator" : "project",
+    agentTls: { mode: agentTls.mode, ...(agentTls.detail ? { detail: agentTls.detail } : {}) },
   };
 }
 

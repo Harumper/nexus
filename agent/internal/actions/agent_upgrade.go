@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"aead.dev/minisign"
+	"github.com/nexus/agent/internal/tlspin"
 )
 
 // RunningVersion is the version of the agent CURRENTLY running (injected via
@@ -249,7 +250,8 @@ func (a *AgentUpgradeAction) Execute(params map[string]interface{}) (interface{}
 		return nil, fmt.Errorf("build request: %w", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	client := &http.Client{Timeout: 2 * time.Minute}
+	// INSTALL-4d: same trust as the wss:// channel (pinned CA if configured).
+	client := tlspin.HTTPClient(2 * time.Minute)
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("download failed: %w", err)

@@ -24,6 +24,7 @@ import (
 	"github.com/nexus/agent/internal/config"
 	"github.com/nexus/agent/internal/privhelper"
 	"github.com/nexus/agent/internal/security"
+	"github.com/nexus/agent/internal/tlspin"
 	"github.com/nexus/agent/internal/transport"
 )
 
@@ -202,6 +203,14 @@ func main() {
 	actions.PinnedServerURL = cfg.ServerURL
 
 	log.Printf("[Nexus Agent] Version %s starting...", Version)
+
+	// INSTALL-4d: pinned CA (self-signed Nexus server). Configured but unusable
+	// → fatal: never fall back silently to the system roots.
+	if n, err := tlspin.Load(cfg.CAFile); err != nil {
+		log.Fatalf("[Agent] FATAL: NEXUS_CA_FILE: %v — fix or remove the file (install-agent.sh --ca-file), the agent does not fall back to the system roots", err)
+	} else if n > 0 {
+		log.Printf("[Agent] TLS: %d pinned CA certificate(s) from %s (system roots NOT used)", n, cfg.CAFile)
+	}
 
 	// Parse the server's public key once at boot. Used to verify action.confirm
 	// messages (firewall/netplan watchdog cancellation).

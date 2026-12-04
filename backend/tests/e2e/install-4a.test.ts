@@ -40,6 +40,8 @@ vi.mock("../../src/services/bootstrap.js", () => ({
   invalidateInstallTokens: m.invalidateInstallTokens,
 }));
 vi.mock("../../src/websocket/dashboard.js", () => ({ broadcastToDashboard: () => {} }));
+// INSTALL-4d: no TLS handshake to the test URLs (install-4d.test.ts covers the probe)
+vi.mock("../../src/services/agent-tls.js", () => ({ probeAgentTls: async () => ({ mode: "public" }) }));
 
 import { agentInstallUrlProblem } from "../../src/services/agent-install-url.js";
 import { machineRoutes } from "../../src/routes/machines.js";

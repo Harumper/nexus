@@ -645,7 +645,8 @@ function InfoRow({
 // sha256) and what the script checks the binary against.
 function ScriptTrust({ bootstrap }: { bootstrap: BootstrapArtifacts }) {
   const { t } = useTranslation("enroll");
-  const { installScript, binaryKey } = bootstrap;
+  const { installScript, binaryKey, agentTls } = bootstrap;
+  const tlsWarn = agentTls?.mode === "untrusted" || agentTls?.mode === "unreachable";
   if (!installScript) return null;
   return (
     <div className="rounded-lg border border-border bg-card px-4 py-3 text-sm space-y-1.5">
@@ -665,6 +666,12 @@ function ScriptTrust({ bootstrap }: { bootstrap: BootstrapArtifacts }) {
       <p className="text-xs text-muted-foreground">
         {binaryKey === "operator" ? t("scriptTrust.binaryOperator") : t("scriptTrust.binaryProject")}
       </p>
+      {agentTls && agentTls.mode !== "plain" && (
+        <p className={`text-xs ${tlsWarn ? "text-amber-500" : "text-muted-foreground"}`}>
+          {t(`scriptTrust.tls.${agentTls.mode}`)}
+          {agentTls.detail && <code className="ml-1 font-mono break-all">{agentTls.detail}</code>}
+        </p>
+      )}
       <p className="text-xs text-amber-500">{t("scriptTrust.limits")}</p>
       <p className="text-xs text-foreground">
         {t("scriptTrust.anchor")}{" "}

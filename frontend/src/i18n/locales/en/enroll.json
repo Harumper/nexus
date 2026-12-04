@@ -67,6 +67,12 @@
     "binaryProject": "What this protects: the binary, served by this server, is verified by install-agent.sh against the project release key written in the script, before anything changes on the host; that key becomes the auto-upgrade key (/etc/nexus/release.pub). A tampered or wrongly signed binary is refused.",
     "binaryOperator": "What this protects: the binary, served by this server, is verified by install-agent.sh against the operator's key (NEXUS_RELEASE_PUBKEY, passed with --pubkey-file), before anything changes on the host; that key becomes the auto-upgrade key (/etc/nexus/release.pub). A tampered or wrongly signed binary is refused.",
     "limits": "What this does not protect: this command itself comes from this server. A server already compromised at install time can show a different command (another URL, sha256 or key) — that case is not covered.",
-    "anchor": "The independent anchor is the sha256 published in the README of this version on GitHub: open it yourself (do not follow a link from this page) and compare it with the one in the command before running it —"
+    "anchor": "The independent anchor is the sha256 published in the README of this version on GitHub: open it yourself (do not follow a link from this page) and compare it with the one in the command before running it —",
+    "tls": {
+      "pinned": "TLS: AGENT_BACKEND_URL's certificate is issued by this Nexus's local CA (self-signed). The command carries that CA (--ca-file, --cacert) and the agent trusts only it for this server.",
+      "public": "TLS: AGENT_BACKEND_URL's certificate is trusted by public authorities; the agent uses the system roots.",
+      "untrusted": "TLS: the certificate served by AGENT_BACKEND_URL is neither public nor issued by this Nexus's local CA (or does not cover that host name) — the agent will refuse the connection. No CA is carried.",
+      "unreachable": "TLS: this server could not reach AGENT_BACKEND_URL to check its certificate; no CA is carried. If the certificate is self-signed, the agent will refuse the connection."
+    }
   }
 }
