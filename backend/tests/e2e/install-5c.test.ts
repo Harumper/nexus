@@ -94,12 +94,38 @@ describe("install.sh — re-run", () => {
   it(".env is KEPT byte for byte (secrets, URLs, version), the stack is brought up again", () => {
     expect(install(["--host", "nexus.lan"]).code).toBe(0);
     const before = envOf();
-    const r = install(["--host", "other.lan", "--version", "9.9.9"], { ps: "nexus-frontend\n" });
+    const r = install(["--host", "other.lan"], { ps: "nexus-frontend\n" });
     expect(r.code, r.err).toBe(0);
     expect(envOf()).toBe(before);
     expect(r.out).toContain(".env exists: KEPT as is");
-    expect(r.err).toContain("runs NEXUS_VERSION=" + JSON.parse(read("backend/package.json")).version + ", not 9.9.9: kept");
     expect(r.out).toContain("Open: https://nexus.lan:26033");
+  });
+
+  it("an installer of another version than the kept .env's is refused before any change (UPGRADING.md: change NEXUS_VERSION first)", () => {
+    expect(install(["--host", "nexus.lan"]).code).toBe(0);
+    const v = JSON.parse(read("backend/package.json")).version;
+    const composePath = join(dir, "nexus", "docker-compose.release.yml");
+    writeFileSync(composePath, "# the running version's compose file\n");
+    const before = envOf();
+    rmSync(join(dir, "docker.log"), { force: true });
+    const r = install(["--version", "9.9.9"], { ps: "nexus-frontend\n" });
+    expect(r.code).toBe(1);
+    expect(r.err).toContain(`.env runs NEXUS_VERSION=${v}, this would install 9.9.9 — nothing changed`);
+    expect(r.err).toContain("set NEXUS_VERSION=9.9.9");
+    expect(envOf()).toBe(before);
+    expect(readFileSync(composePath, "utf8")).toBe("# the running version's compose file\n");
+    expect(r.docker).not.toMatch(/compose -f docker-compose.release.yml (pull|up)/);
+  });
+
+  it("after NEXUS_VERSION is changed in .env, the installer of that version upgrades: its compose file, pull, up", () => {
+    expect(install(["--host", "nexus.lan"]).code).toBe(0);
+    const envPath = join(dir, "nexus", ".env");
+    const v = JSON.parse(read("backend/package.json")).version;
+    writeFileSync(envPath, readFileSync(envPath, "utf8").replace(`NEXUS_VERSION=${v}`, "NEXUS_VERSION=9.9.9"));
+    rmSync(join(dir, "docker.log"), { force: true });
+    const r = install(["--version", "9.9.9"], { ps: "nexus-frontend\n" });
+    expect(r.code, r.err).toBe(0);
+    expect(r.docker).toMatch(/compose -f docker-compose.release.yml pull --quiet\ncompose -f docker-compose.release.yml up -d/);
   });
 
   it("a re-run checks the ports of the KEPT .env, not the defaults", () => {
@@ -117,7 +143,7 @@ describe("install.sh — re-run", () => {
   it("an incomplete existing .env is refused, never rewritten", () => {
     mkdirSync(join(dir, "nexus"), { recursive: true });
     writeFileSync(join(dir, "nexus", ".env"), "NEXUS_VERSION=1.0.0\nJWT_SECRET=x\n");
-    const r = install([]);
+    const r = install(["--version", "1.0.0"]);
     expect(r.code).toBe(1);
     expect(r.err).toMatch(/lacks: POSTGRES_USER POSTGRES_PASSWORD ECDSA_MASTER_SECRET FRONTEND_URL/);
     expect(envOf()).toBe("NEXUS_VERSION=1.0.0\nJWT_SECRET=x\n");

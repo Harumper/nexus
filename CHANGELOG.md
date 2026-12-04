@@ -149,6 +149,20 @@ the "Supply chain & agent integrity" section of the README.
     `NEXUS_INSTALL_VERSION` (its default version) must equal the release:
     checked by `release-version-check` and by `nexus-release.sh` before the tag
     is created.
+- **Operator docs, followed as is** (INSTALL-5d). README quick start: Docker
+  from Docker's apt repository, then download `install.sh` of the Release,
+  check it with `sha256sum -c` against the value in the README (same as the
+  Release notes) — never `curl | bash` — and run it. New `UPGRADING.md`
+  (back up, change `NEXUS_VERSION`, run the new `install.sh`; automatic
+  migrations; rollback = restore the backup, a migration is not undone; agents:
+  self-upgrade from the UI, sudoers refresh with `install-agent.sh` without a
+  token), `BACKUP.md` (`pg_dump`/`pg_restore`, `.env` and `certs/` with the CA
+  key; restore on the same or a new host) and `UNINSTALL.md` (agents, server).
+  The README no longer describes the v1 channel (ECDSA + AES-256-GCM).
+- **`install.sh` refuses a `.env` of another version** (INSTALL-5d), before any
+  change: it used to warn and replace the compose file only, leaving images of
+  one version with the compose file of another. Upgrade = change
+  `NEXUS_VERSION` in `.env` first (UPGRADING.md).
 - **`docker-compose.release.yml`: run a released version without building**
   (INSTALL-5b). Self-contained (same settings and `.env` as
   `docker-compose.yml`, which stays the build-from-source file used by the
@@ -181,6 +195,11 @@ the "Supply chain & agent integrity" section of the README.
   `deploy-prod` stays a manual click.
 
 ### Fixed
+- **`install-agent.sh --uninstall` / `--reenroll` deleted `/opt/nexus`**
+  (INSTALL-5d): the agent's (empty) home, but also the default directory of the
+  server installed by `install.sh` — `.env` and `certs/` with the CA key — on a
+  self-monitored host. Only the agent's own `keys/` and `modules/` are removed
+  now, then the directory if it is empty.
 - **`nexus-release.sh` waited forever on a release tag** (v0.2.0): it read
   release-build's `dist/VERSION` through GitLab's "latest successful pipeline of
   the ref" artifact endpoint, but since RELEASE-R4 a tag pipeline stays blocked

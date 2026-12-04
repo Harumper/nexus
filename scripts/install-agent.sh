@@ -197,7 +197,12 @@ wipe_agent() {
     ok "Binary removed: $BIN_PATH"
 
     # 3. Keys, shared secret, server key, config, state/snapshots (+ logs if not kept)
-    rm -rf "$KEY_DIR" /opt/nexus/keys /var/lib/nexus /opt/nexus
+    # $INSTALL_DIR (/opt/nexus) is only the agent's empty home — and the default
+    # directory of the Nexus SERVER (install.sh: .env, certs/ with the CA key)
+    # on a self-monitored host: remove only the agent's legacy subdirectories,
+    # then the directory itself if (and only if) it is empty. Never rm -rf it.
+    rm -rf "$KEY_DIR" "$INSTALL_DIR/keys" "$INSTALL_DIR/modules" /var/lib/nexus
+    rmdir "$INSTALL_DIR" 2>/dev/null || true
     rm -rf "$CONFIG_DIR"
     rm -rf "$AGENT_SCRIPT_DIR"        # /var/lib/nexus-agent (snapshots/inbox/scripts/tempfiles)
     if [ "$keep_logs" = "keep-logs" ]; then

@@ -101,6 +101,12 @@ if [ -f "$DIR/.env" ]; then
   HTTPS_PORT="$(env_value FRONTEND_TLS_PORT)"; HTTPS_PORT="${HTTPS_PORT:-26033}"
   HTTP_PORT="$(env_value FRONTEND_PORT)"; HTTP_PORT="${HTTP_PORT:-26032}"
   BACKEND_PORT="$(env_value BACKEND_PORT)"; BACKEND_PORT="${BACKEND_PORT:-26031}"
+  # The compose file and the images must be of ONE version: an installer of
+  # another version than the kept .env's would replace the compose file only.
+  ENV_VERSION="$(env_value NEXUS_VERSION)"
+  if [ -n "$ENV_VERSION" ] && [ "$ENV_VERSION" != "$VERSION" ]; then
+    die "$DIR/.env runs NEXUS_VERSION=$ENV_VERSION, this would install $VERSION — nothing changed. To upgrade: set NEXUS_VERSION=$VERSION in $DIR/.env first (UPGRADING.md). To re-run $ENV_VERSION: --version $ENV_VERSION."
+  fi
 else
   EXISTING_ENV=false
   [ -n "$HOST" ] || die "--host is required (the name or IPv4 address browsers and agents use to reach this server)."
@@ -179,8 +185,6 @@ if [ "$EXISTING_ENV" = true ]; then
     [ -n "$(env_value "$k")" ] || missing="$missing $k"
   done
   [ -z "$missing" ] || die "$DIR/.env lacks:$missing — complete it (see .env.example), it is never rewritten."
-  ENV_VERSION="$(env_value NEXUS_VERSION)"
-  [ "$ENV_VERSION" = "$VERSION" ] || warn "$DIR/.env runs NEXUS_VERSION=$ENV_VERSION, not $VERSION: kept (to upgrade, change NEXUS_VERSION in .env — UPGRADING.md)."
   PUBLIC_URL="$(env_value FRONTEND_URL | cut -d, -f1)"
   chmod 600 "$DIR/.env"
   ok "$DIR/.env kept."

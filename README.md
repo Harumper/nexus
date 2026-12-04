@@ -8,7 +8,7 @@ Self-hosted infrastructure management platform. Agent-based, multi-machine, with
 - **Agent**: Go (static binary, systemd service)
 - **Frontend**: React + Vite + TypeScript
 - **Auth**: local (JWT) or Keycloak OIDC
-- **Communication**: ECDSA P-256 + AES-256-GCM over WebSocket
+- **Agent ↔ server**: WebSocket over TLS (`wss://`); enrollment sealed to the pinned server key, then an ECDHE X25519 handshake per connection and signed messages (protocol v2) — see [THREAT-MODEL.md](THREAT-MODEL.md)
 
 ## Features
 
@@ -85,15 +85,105 @@ machine**.
 
 ## Quick start
 
-### Server (Docker Compose)
+Installs a **released** version of the server (images from `ghcr.io`, nothing is
+built) on one Linux host, in `/opt/nexus`. Every command below runs as is, on a
+fresh Debian 12/13 or Ubuntu 22.04/24.04 host, as a user with `sudo`.
+
+You need:
+
+- a **name** (DNS) or an **IPv4 address** of this host that browsers **and** the
+  machines you will manage can reach — it ends up in the certificate and in the
+  agents' configuration;
+- TCP **26033** (https) and **26032** (http, redirects to https) reachable from
+  them. The backend port 26031 is bound to 127.0.0.1 only.
+
+### 1. Docker Engine and Compose v2
+
+Skip if `docker compose version` already prints v2 or later. Otherwise, from
+Docker's own apt repository (Debian and Ubuntu):
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl openssl
+sudo install -m 0755 -d /etc/apt/keyrings
+. /etc/os-release
+sudo curl -fsSL "https://download.docker.com/linux/$ID/gpg" -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/$ID $VERSION_CODENAME stable" \
+  | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+sudo docker compose version
+```
+
+### 2. Download `install.sh`, verify it, run it
+
+Never pipe it into a shell: download it, check its sha256 against the value
+below, then run it.
+
+<!-- install-sh: kept equal to scripts/install.sh (version and sha256) by backend/tests/e2e/install-5d.test.ts -->
+```bash
+V=0.2.0
+curl -fsSLO "https://github.com/Harumper/nexus/releases/download/v$V/install.sh"
+echo "333226ce4245b789f1008e0945a29f564ef2f97d80f21bc40601494bef86fb28  install.sh" | sha256sum -c -
+```
+
+It must print `install.sh: OK`. Anything else (`FAILED`, `No such file`): stop,
+do not run it. These values are those of **v0.2.0**, the version of this
+README; for another version, take the README of that version's tag, or the
+"Install the server" section of its
+[Release notes](https://github.com/Harumper/nexus/releases), which print the
+same sha256.
+
+```bash
+HOST=nexus.mycompany.lan        # ← this host's DNS name or IPv4 address
+sudo bash install.sh --host "$HOST"
+```
+
+`install.sh` checks Docker, Compose, the host name and the ports **before**
+changing anything; downloads `docker-compose.release.yml` of the same Release and
+verifies it against the Release's `SHA256SUMS`; writes `/opt/nexus/.env`
+(`chmod 600`, random secrets); pulls and starts the stack, and waits until it is
+healthy (the database migrations run at the first start). `sudo bash install.sh
+--help` lists the options (other ports, another directory). Re-running it is
+safe: an existing `.env` is never rewritten.
+
+It ends with three things:
+
+- the **URL**: `https://<host>:26033`;
+- the **SHA-256 fingerprint of the local CA**: the certificate is self-signed by
+  a CA created on this host (`/opt/nexus/certs`), so your browser warns once.
+  Compare the fingerprint it shows for the issuer with this one, or import
+  `/opt/nexus/certs/public/nexus-ca.crt` into the browser. Agents pin this CA
+  automatically;
+- an **install token**, valid once.
+
+### 3. First administrator
+
+Open the URL, enter the install token, and create the administrator account.
+Lost the token before using it?
+`sudo docker compose -f /opt/nexus/docker-compose.release.yml restart backend`,
+then re-run `sudo bash install.sh` (no `--host` needed): it prints the new one.
+
+Then: add machines (below), and keep a backup ([BACKUP.md](BACKUP.md)) —
+`/opt/nexus/.env` and `/opt/nexus/certs` cannot be recreated.
+
+| | |
+|---|---|
+| Upgrade to a new version | [UPGRADING.md](UPGRADING.md) |
+| Backup and restore | [BACKUP.md](BACKUP.md) |
+| Uninstall (server, agents) | [UNINSTALL.md](UNINSTALL.md) |
+| Every setting | `.env.example` of the version |
+
+### Build from source (development)
+
+`docker-compose.yml` builds the images from this repository:
 
 ```bash
 cp .env.example .env
 # Edit .env: set JWT_SECRET, ECDSA_MASTER_SECRET, Postgres creds
 docker compose up -d
 ```
-
-Access at `http://localhost:26032` (or your configured port).
 
 > ⚠️ **Agent binaries.** The released backend image
 > (`ghcr.io/harumper/nexus-backend:<version>`) embeds the project's **signed** agent
@@ -140,7 +230,7 @@ the command. See [THREAT-MODEL.md](THREAT-MODEL.md) §5.1 and §6.7.
 
 <!-- install-agent-sha256: kept equal to scripts/install-agent.sh by backend/tests/e2e/install-4b.test.ts -->
 ```
-install-agent.sh sha256  b72efc8366072aa461c3a2b191a43543d2032132aad0896f4e3c27e0f3650b83
+install-agent.sh sha256  af025f0c5bb9ccf535c6063d58bf5f14ef4ffae01bb5ce68f87482517ea5d735
 ```
 
 Manual install, with the binary and its `.minisig` from the same release:
@@ -183,8 +273,10 @@ nexus/
 │       ├── pages/     # 12 pages (Dashboard, Machines, Alerts, Docs, ...)
 │       └── components/# 20+ components (per-tab, dialogs, cards)
 ├── scripts/
-│   └── install-agent.sh  # One-shot install script (user + systemd + sudoers)
-└── docker-compose.yml
+│   ├── install.sh        # Server installer (released version, docker-compose.release.yml)
+│   └── install-agent.sh  # Agent installer (user + systemd + sudoers)
+├── docker-compose.release.yml  # runs a released version (install.sh)
+└── docker-compose.yml          # builds from source
 ```
 
 ## Development
@@ -200,7 +292,7 @@ cd frontend && npm install && npm run dev
 cd agent && go build ./cmd/nexus-agent && ./nexus-agent --config ./config.yml
 
 # Tests
-cd backend && npm run test   # 317 tests (vitest, file-presence + patterns)
+cd backend && npm run test   # vitest
 cd agent && go vet ./...
 cd frontend && npx tsc --noEmit
 ```
