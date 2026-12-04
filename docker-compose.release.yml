@@ -1,0 +1,190 @@
+# Nexus — run a RELEASED version (INSTALL-5b).
+#
+#   docker compose -f docker-compose.release.yml up -d
+#
+# Images: ghcr.io/harumper/nexus-{backend,frontend}:<NEXUS_VERSION> — a fixed
+# version, never `latest` (an upgrade is a deliberate change of NEXUS_VERSION in
+# .env, see UPGRADING.md). The released backend image embeds the signed agent
+# (amd64, arm64). Nothing is built here.
+#
+# docker-compose.yml (build from source) is the maintainer's / production CI's
+# file and stays as it is; this one is self-contained (same settings, same .env).
+#
+# Required in .env: NEXUS_VERSION, POSTGRES_USER, POSTGRES_PASSWORD, JWT_SECRET,
+# ECDSA_MASTER_SECRET, FRONTEND_URL — and AGENT_BACKEND_URL to add machines (see
+# .env.example for every variable).
+
+# Prometheus /metrics — NOT reachable from a remote Prometheus as shipped: the
+# backend listens on 127.0.0.1 only, and the frontend nginx does not proxy
+# /metrics. /metrics (and the SD endpoint /api/prometheus/targets, which nginx
+# does proxy) exist only when METRICS_TOKEN is set (bearer; else 404). Two ways:
+#
+#  A. Publish the backend port on an interface the Prometheus host reaches —
+#     plain HTTP (the bearer and the whole API in clear): a private network only,
+#     firewalled to the Prometheus host. docker-compose.metrics.yml:
+#       services:
+#         backend:
+#           ports:
+#             - "10.0.0.5:26031:3000"      # your private address, not 0.0.0.0
+#     docker compose -f docker-compose.release.yml -f docker-compose.metrics.yml up -d
+#     Prometheus: targets ['10.0.0.5:26031'], authorization Bearer <METRICS_TOKEN>.
+#
+#  B. A dedicated nginx route, over the same https as the UI: copy the template
+#     of YOUR version, add the route, mount it over the image's.
+#       docker compose -f docker-compose.release.yml cp \
+#         frontend:/etc/nginx/templates/nginx-https.conf ./nginx-https.conf
+#     in the `listen 443` server, before `location /api/`:
+#       location = /metrics {
+#           proxy_pass http://nexus-backend:3000;
+#           proxy_set_header Host $host;
+#           proxy_set_header X-Forwarded-For $remote_addr;
+#       }
+#     docker-compose.metrics.yml:
+#       services:
+#         frontend:
+#           volumes:
+#             - ./nginx-https.conf:/etc/nginx/templates/nginx-https.conf:ro
+#     Prometheus: scheme https, metrics_path /metrics, authorization Bearer
+#     <METRICS_TOKEN>, tls_config.ca_file = certs/public/nexus-ca.crt if the
+#     certificate is the self-signed one. The copied template belongs to that
+#     version: copy it again (and re-add the route) at every upgrade.
+#     Anyone who can reach the UI can then reach /metrics: METRICS_TOKEN is the
+#     only gate — a long random value (openssl rand -hex 32).
+
+name: nexus
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nexus-db
+    restart: unless-stopped
+    command: >
+      postgres
+        -c shared_buffers=256MB
+        -c effective_cache_size=1GB
+        -c work_mem=16MB
+        -c maintenance_work_mem=128MB
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-nexus}
+    # Not published on the host: the backend reaches it over the `nexus` network.
+    # Admin access (psql, pg_dump): docker exec, or an override binding
+    # 127.0.0.1 only (docker-compose.override.example.yml) — never 0.0.0.0.
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - nexus
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nexus}"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: ${NEXUS_REGISTRY:-ghcr.io/harumper}/nexus-backend:${NEXUS_VERSION:?Set NEXUS_VERSION in .env (the release to run, e.g. 0.3.0)}
+    container_name: nexus-backend
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgresql://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-nexus}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      ECDSA_MASTER_SECRET: ${ECDSA_MASTER_SECRET:?Set ECDSA_MASTER_SECRET in .env}
+      ENROLLMENT_TOKEN_EXPIRY_HOURS: ${ENROLLMENT_TOKEN_EXPIRY_HOURS:-24}
+      HEARTBEAT_TIMEOUT_SECONDS: ${HEARTBEAT_TIMEOUT_SECONDS:-90}
+      AUTH_MODE: ${AUTH_MODE:-local}
+      SECURE_COOKIES: ${SECURE_COOKIES:-}
+      KEYCLOAK_URL: ${KEYCLOAK_URL:-}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
+      KEYCLOAK_ROLE_ADMIN: ${KEYCLOAK_ROLE_ADMIN:-nexus-admin}
+      KEYCLOAK_ROLE_OPERATOR: ${KEYCLOAK_ROLE_OPERATOR:-nexus-operator}
+      KEYCLOAK_ROLE_READONLY: ${KEYCLOAK_ROLE_READONLY:-nexus-readonly}
+      # The exact https origin of the UI (CORS + WebSocket Origin check).
+      FRONTEND_URL: ${FRONTEND_URL:?Set FRONTEND_URL in .env (the exact origin of the UI, e.g. https://nexus.example.com)}
+      # The https:// URL the target hosts reach; until set, adding machines is disabled.
+      AGENT_BACKEND_URL: ${AGENT_BACKEND_URL:-}
+      ALLOW_INSECURE_AGENT_URL: ${ALLOW_INSECURE_AGENT_URL:-false}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      ALLOW_REMOTE_SCRIPT: ${ALLOW_REMOTE_SCRIPT:-false}
+      ALLOW_USER_PRIVILEGE_MGMT: ${ALLOW_USER_PRIVILEGE_MGMT:-false}
+      NODE_ENV: production
+      NEXUS_RELEASE_PUBKEY: ${NEXUS_RELEASE_PUBKEY:-}
+      NEXUS_GITHUB_REPO: ${NEXUS_GITHUB_REPO:-}
+      # Local CA of the self-signed certificate (certs/public only — never the CA key).
+      NEXUS_AGENT_CA_FILE: /app/agent-ca/nexus-ca.crt
+    volumes:
+      - ${TLS_CERT_DIR:-./certs}/public:/app/agent-ca:ro
+    # Loopback only: browsers and agents go through the frontend (https, /api,
+    # /ws). This port is for local checks (curl 127.0.0.1:26031/health). A remote
+    # Prometheus cannot reach /metrics here: see "Prometheus /metrics" at the top.
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-26031}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - nexus
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    healthcheck:
+      # 127.0.0.1 (same form as the frontend check, which needs it: nginx is IPv4-only)
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # the entrypoint runs `prisma migrate deploy` before the app listens
+      start_period: 60s
+
+  frontend:
+    image: ${NEXUS_REGISTRY:-ghcr.io/harumper}/nexus-frontend:${NEXUS_VERSION:?Set NEXUS_VERSION in .env (the release to run, e.g. 0.3.0)}
+    container_name: nexus-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-26032}:80"
+      - "${FRONTEND_TLS_PORT:-26033}:443"
+    environment:
+      TLS_ENABLED: ${TLS_ENABLED:-true}
+      CSP_AUTH_ORIGIN: ${CSP_AUTH_ORIGIN:-}
+      TRAEFIK_IPS: ${TRAEFIK_IPS:-}
+      FRONTEND_URL: ${FRONTEND_URL:?Set FRONTEND_URL in .env (the exact origin of the UI, e.g. https://nexus.example.com)}
+      AGENT_BACKEND_URL: ${AGENT_BACKEND_URL:-}
+      FRONTEND_TLS_PORT: ${FRONTEND_TLS_PORT:-26033}
+    volumes:
+      - ${TLS_CERT_DIR:-./certs}:/etc/nginx/certs
+    # The UI is served only once the backend is healthy (migrations done): the
+    # first visit never lands on a 502.
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - nexus
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/nginx-health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres_data:
+
+networks:
+  nexus:
+    driver: bridge

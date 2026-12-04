@@ -126,6 +126,20 @@ the "Supply chain & agent integrity" section of the README.
   the port of `FRONTEND_URL` (443 behind a proxy: unchanged), else
   `FRONTEND_TLS_PORT`. The frontend receives `FRONTEND_URL`, `AGENT_BACKEND_URL`
   and `FRONTEND_TLS_PORT` from `docker-compose.yml`.
+- **`docker-compose.release.yml`: run a released version without building**
+  (INSTALL-5b). Self-contained (same settings and `.env` as
+  `docker-compose.yml`, which stays the build-from-source file used by the
+  production CI): images `ghcr.io/harumper/nexus-{backend,frontend}:<NEXUS_VERSION>`
+  — a fixed version, never `latest`, required (`NEXUS_REGISTRY` for a mirror or
+  a fork); `FRONTEND_URL` and `POSTGRES_PASSWORD` required (no development
+  default); the UI starts only once the backend is healthy (migrations done);
+  backend port on 127.0.0.1 only (browsers and agents go through the frontend),
+  PostgreSQL not published; `no-new-privileges` everywhere, backend with no
+  capability, log rotation (10 MB × 5); fixed project name `nexus`.
+  - Consequence: `/metrics` is not reachable from a remote Prometheus as shipped
+    (backend on loopback, nginx does not proxy it). The file documents the two
+    ways — publish the backend port on a private interface (plain HTTP), or a
+    dedicated nginx `/metrics` route over https — both behind `METRICS_TOKEN`.
 - **Frontend healthcheck fixed**: `wget http://localhost/` failed in
   `nginx:alpine` (`localhost` = `::1`, nginx listens on IPv4), and since the
   INSTALL-4d redirect it would also have followed the 301 to the public port,
