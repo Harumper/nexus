@@ -40,7 +40,7 @@ contain: [BACKUP.md](BACKUP.md).
 ## 2. Get the `install.sh` of the new version, and verify it
 
 ```bash
-NEW=0.3.0          # ← the version you upgrade to
+NEW=0.4.0          # ← the version you upgrade to
 cd /root
 mkdir -p nexus-$NEW && cd nexus-$NEW
 curl -fsSLO "https://github.com/Harumper/nexus/releases/download/v$NEW/install.sh"
@@ -102,7 +102,7 @@ the Release, one run installs both the new binary and the new sudoers. On the
 host, as root, with `NEW` = the server version:
 
 ```bash
-NEW=0.3.0          # ← the server version
+NEW=0.4.0          # ← the server version
 ARCH=$(dpkg --print-architecture)         # amd64 or arm64
 BASE="https://github.com/Harumper/nexus/releases/download/v$NEW"
 mkdir -p /root/nexus-agent-$NEW && cd /root/nexus-agent-$NEW
@@ -142,8 +142,8 @@ therefore **restoring the backup of step 1**, with the previous version:
 everything done since that backup (machines added, history, audit) is lost.
 
 ```bash
-OLD=0.2.0                  # ← the version before the upgrade
-DUMP=/var/backups/nexus/nexus-db-0.2.0-20261204-101500.dump   # ← its dump (step 1)
+OLD=0.3.0                  # ← the version before the upgrade
+DUMP=/var/backups/nexus/nexus-db-0.3.0-20261204-101500.dump   # ← its dump (step 1)
 cd /opt/nexus
 docker compose -f docker-compose.release.yml stop frontend backend
 docker exec nexus-db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'

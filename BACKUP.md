@@ -61,7 +61,7 @@ file); to go back to an earlier version, see "Rollback" in
 [UPGRADING.md](UPGRADING.md).
 
 ```bash
-DUMP=/var/backups/nexus/nexus-db-0.2.0-20261204-031500.dump   # ← the dump
+DUMP=/var/backups/nexus/nexus-db-0.3.0-20261204-031500.dump   # ← the dump
 cd /opt/nexus
 docker compose -f docker-compose.release.yml stop frontend backend
 docker exec nexus-db sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
@@ -84,8 +84,8 @@ reconnect by themselves.
 2. Put back `.env` and `certs/`, and get the compose file of that version:
 
 ```bash
-CONF=/root/nexus-config-0.2.0-20261204-031500.tar.gz   # ← the config archive
-DUMP=/root/nexus-db-0.2.0-20261204-031500.dump         # ← the dump
+CONF=/root/nexus-config-0.3.0-20261204-031500.tar.gz   # ← the config archive
+DUMP=/root/nexus-db-0.3.0-20261204-031500.dump         # ← the dump
 mkdir -p /opt/nexus
 tar -xzpf "$CONF" -C /opt/nexus
 V=$(sed -n 's/^NEXUS_VERSION=//p' /opt/nexus/.env)

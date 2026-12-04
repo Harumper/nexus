@@ -391,9 +391,8 @@ refuses a backend that still has the override.
 2. **Release** `vX.Y.Z` with `scripts/nexus-release.sh` (it signs; it no longer
    touches the server). In the tag pipeline: **`assemble-backend`**, then
    **`deploy-prod`** (the compose file without `/release` is copied; the job checks
-   the embedded agent), then publish (`v0.2.0`: its pipeline predates the buttons
-   and still has the single `publish-release` job, which relies on the GitLab
-   mirror for the tag; from the next release on: the three buttons above).
+   the embedded agent), then publish with the buttons above (`v0.2.0` stays
+   internal — never published; `v0.3.0` is the first public release).
 3. **Check production**: the sidebar shows `X.Y.Z`; `docker exec nexus-backend cat
    /app/agent/VERSION`; on ONE machine, upgrade the agent from the UI (or install a
    test host), then the rest of the fleet.

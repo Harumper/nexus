@@ -10,6 +10,12 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
+First public release: images on ghcr.io, GitHub Release with the signed agent,
+server installed with `install.sh` (README, "Quick start"). Versions 0.1.0 and
+0.2.0 were internal and never published.
+
 ### Publication — two manual buttons on master, one way to publish each thing (PUBLISH-BUTTONS)
 - **`publish-github`** (master): pushes the pipeline's commit as GitHub `master`
   and the tags it contains — fast-forward only, never `--force` (a diverged GitHub
@@ -552,6 +558,7 @@ Baseline for the first public release. Highlights of the current feature set:
 - RBAC (ADMIN / OPERATOR / READONLY), critical-machine protection
 - Offline-signed, reproducible agent binaries with fail-closed verification
 
-[Unreleased]: https://github.com/Harumper/nexus/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/Harumper/nexus/releases/tag/v0.2.0
-[0.1.0]: https://github.com/Harumper/nexus/releases/tag/v0.1.0
+[Unreleased]: https://github.com/Harumper/nexus/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Harumper/nexus/releases/tag/v0.3.0
+[0.2.0]: https://github.com/Harumper/nexus/tree/v0.2.0
+[0.1.0]: https://github.com/Harumper/nexus/tree/v0.1.0
