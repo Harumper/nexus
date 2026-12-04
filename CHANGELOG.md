@@ -61,6 +61,44 @@ the "Supply chain & agent integrity" section of the README.
     agent (`agent/`): the next release carries a new agent version, and the
     sudoers hash changes — enrolled agents show "sudoers outdated" until their
     install is refreshed (`install-agent.sh` without `--enrollment-token`).
+- **The install command no longer trusts the Nexus server for what it runs**
+  (INSTALL-4b). A compromised server served both the binary and the script that
+  was supposed to check it.
+  - **`install-agent.sh` comes from the GitHub Release of the server's version**
+    (`…/releases/download/vX.Y.Z/install-agent.sh`, published by `publish-ghcr`
+    with its sha256 in `SHA256SUMS` and the notes) and runs only if its sha256 is
+    the one shown in the UI and in the README (a test keeps the README equal to
+    the script). GitHub unreachable, or a version without a Release (`-dev`) →
+    the server's copy, with an explicit warning, the same sha256 checked; a
+    different script from GitHub is removed, without fallback.
+  - **The binary, still served by the server, is verified by the script before
+    any change on the host**, against the project release key written in
+    `install-agent.sh` — `minisign` if installed, else OpenSSL ≥ 3.0 (key id,
+    Ed25519 signature, trusted comment). The signature is fetched just before the
+    binary (`GET /api/agents/download/signature`, same token, not spent: no
+    signature on the server = no download). Checks run on a root-owned copy,
+    which is what gets installed.
+  - **`/etc/nexus/release.pub` is the key that verified the binary** (the
+    project key written in the script, or `--pubkey-file`), no longer the key the
+    command supplies: a `--release-pubkey-file` holding anything else is refused
+    before any change, so a compromised server cannot plant its own upgrade key.
+    An existing `release.pub` is still kept. Key rotation will be a separate
+    mechanism.
+  - **What it does not protect**: the command itself comes from the server, so a
+    server already compromised when it generates the command is not covered. The
+    independent anchor is the sha256 in the README of the version on GitHub — the
+    UI, the fallback WARNING and THREAT-MODEL (§5.1, §6.7) say so.
+  - `NEXUS_GITHUB_REPO` (owner/name, default `Harumper/nexus`): the repository
+    whose Releases the command uses, for forks (declared in `docker-compose.yml`,
+    `.env.example`). An invalid value → no GitHub URL (the server's copy, with
+    its warning), never another repository.
+  - `--pubkey-file <minisign .pub>`: operator-signed builds (the command adds it
+    when the server sets `NEXUS_RELEASE_PUBKEY`). `--binary-signature` names
+    another `.minisig`; `--allow-unsigned-binary` installs your own `go build`
+    without a check (never in the generated commands). The Docker-image binary
+    extraction fallback is removed.
+  - Manual installs now need the binary's `.minisig` (next to it, or
+    `--binary-signature`).
 - **The first-admin and login pages explain an Origin refusal** (INSTALL-4a): opening the
   UI at an address that is not in `FRONTEND_URL` used to give a generic 403
   ("Forbidden origin"); the page now names the address used and the

@@ -106,14 +106,14 @@ describe("bootstrap command — OS checked before the download token is spent", 
   })[0].command;
 
   it("same rule as install-agent.sh, on the real generated command", () => {
-    expect(step1).toContain('[ -n "$NEXUS_ARCH" ] && [ -n "$NEXUS_OS" ] && sudo rm -f /tmp/nexus-agent && curl');
+    expect(step1).toContain('[ -n "$NEXUS_ARCH" ] && [ -n "$NEXUS_OS" ] && sudo rm -f /tmp/nexus-agent /tmp/nexus-agent.minisig');
     for (const [name, content, ok] of SAMPLES) {
       withOsRelease((path) => {
         writeFileSync(path, content);
         // curl/sudo stubbed: we only want to know whether the download would run
         const cmd = step1
           .replaceAll("/etc/os-release", path)
-          .replace("sudo rm -f /tmp/nexus-agent && curl", "echo DOWNLOAD #");
+          .replace("sudo rm -f /tmp/nexus-agent /tmp/nexus-agent.minisig", "echo DOWNLOAD #");
         const out = execFileSync("sh", ["-c", `${cmd.split("\n").slice(0, 3).join("\n")}\ntrue`], {
           encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
         });

@@ -1,24 +1,14 @@
 import type { FastifyInstance } from "fastify";
-import { createReadStream, existsSync, statSync } from "node:fs";
-import { resolve } from "node:path";
+import { createReadStream, statSync } from "node:fs";
 import { peekBootstrapToken, validateBootstrapToken } from "../services/bootstrap.js";
+import { installScriptPath } from "../services/agent-install-script.js";
 import {
   DEFAULT_AGENT_ARCH,
   SUPPORTED_AGENT_ARCHS,
   isSupportedAgentArch,
   resolveAgentBinary,
+  signatureExists,
 } from "../services/agent-binaries.js";
-
-// Install script baked in the image (dev fallback: the repo's copy).
-const INSTALL_SCRIPT_PATH =
-  process.env.NEXUS_INSTALL_SCRIPT_PATH || "/app/scripts/install-agent.sh";
-const DEV_INSTALL_SCRIPT = resolve(process.cwd(), "../scripts/install-agent.sh");
-
-function resolvePath(primary: string, fallback: string): string | null {
-  if (existsSync(primary)) return primary;
-  if (existsSync(fallback)) return fallback;
-  return null;
-}
 
 export async function agentDownloadRoutes(app: FastifyInstance): Promise<void> {
   // GET /api/agents/download?arch=<amd64|arm64>&token=...
@@ -81,7 +71,55 @@ export async function agentDownloadRoutes(app: FastifyInstance): Promise<void> {
     }
   );
 
+  // GET /api/agents/download/signature?arch=<amd64|arm64>&token=...
+  // INSTALL-4b — the detached minisign signature of the binary that
+  // /api/agents/download serves, fetched by the bootstrap command JUST BEFORE the
+  // binary, with the same token: PEEKED here, never claimed (the binary download
+  // claims it). install-agent.sh verifies the binary against the project key it
+  // carries — this server only relays the signature. No signature → 503 and the
+  // token stays valid (no unsigned binary is ever downloaded by the command).
+  app.get(
+    "/api/agents/download/signature",
+    {
+      config: { rateLimit: { max: 5, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
+      const { token, arch: archParam } = request.query as { token?: string; arch?: string };
+      if (!token) {
+        return reply.code(400).send({ error: "Missing token query parameter" });
+      }
+      const arch = archParam === undefined || archParam === "" ? DEFAULT_AGENT_ARCH : archParam;
+      if (!isSupportedAgentArch(arch)) {
+        return reply.code(400).send({
+          error: `Unsupported agent architecture "${String(arch).slice(0, 32)}" (supported: ${SUPPORTED_AGENT_ARCHS.join(", ")})`,
+        });
+      }
+      if (!(await peekBootstrapToken(token, "install"))) {
+        return reply.code(401).send({ error: "Invalid or expired token" });
+      }
+      const resolved = resolveAgentBinary(arch);
+      if (!resolved.ok) {
+        request.log.error(`[AgentDownload] ${resolved.error}`);
+        return reply.code(503).send({ error: resolved.error });
+      }
+      if (!signatureExists(resolved.binary)) {
+        const error = `Agent signature (.minisig) for ${arch} not available on server — refusing to hand out an unsigned binary`;
+        request.log.error(`[AgentDownload] ${error}`);
+        return reply.code(503).send({ error });
+      }
+      const sigPath = resolved.binary.signaturePath;
+      reply
+        .header("Content-Type", "text/plain; charset=utf-8")
+        .header("Content-Disposition", 'attachment; filename="nexus-agent.minisig"')
+        .header("Content-Length", statSync(sigPath).size.toString())
+        .header("X-Agent-Arch", arch);
+      return reply.send(createReadStream(sigPath));
+    }
+  );
+
   // GET /api/agents/install-script?token=...
+  // INSTALL-4b: fallback only — the generated command takes the script from the
+  // GitHub Release of the version, and checks the same sha256 either way.
   app.get(
     "/api/agents/install-script",
     {
@@ -98,11 +136,9 @@ export async function agentDownloadRoutes(app: FastifyInstance): Promise<void> {
         return reply.code(401).send({ error: "Invalid or expired token" });
       }
 
-      const scriptPath = resolvePath(INSTALL_SCRIPT_PATH, DEV_INSTALL_SCRIPT);
+      const scriptPath = installScriptPath();
       if (!scriptPath) {
-        request.log.error(
-          `[AgentDownload] Install script not found at ${INSTALL_SCRIPT_PATH} or ${DEV_INSTALL_SCRIPT}`
-        );
+        request.log.error("[AgentDownload] Install script not found (NEXUS_INSTALL_SCRIPT_PATH, /app/scripts or ../scripts)");
         return reply.code(500).send({ error: "Install script not available on server" });
       }
 

@@ -59,5 +59,14 @@
       "placeholder": "<code>AGENT_BACKEND_URL</code> (<code>{{url}}</code>) is the documentation example, not the address of this Nexus."
     },
     "fix": "Set, in the server's <code>.env</code>, the https:// URL your machines use to reach this Nexus (e.g. <code>AGENT_BACKEND_URL=https://nexus.mydomain.com</code>), then <code>docker compose up -d backend</code>."
+  },
+  "scriptTrust": {
+    "title": "What the command checks",
+    "github": "Step 2: install-agent.sh is downloaded from the GitHub Release v{{version}} (falling back to this server, with a warning, if GitHub is unreachable) and runs only if its sha256 is:",
+    "server": "Step 2: Nexus {{version}} has no published GitHub Release — install-agent.sh comes from this server and runs only if its sha256 is:",
+    "binaryProject": "What this protects: the binary, served by this server, is verified by install-agent.sh against the project release key written in the script, before anything changes on the host; that key becomes the auto-upgrade key (/etc/nexus/release.pub). A tampered or wrongly signed binary is refused.",
+    "binaryOperator": "What this protects: the binary, served by this server, is verified by install-agent.sh against the operator's key (NEXUS_RELEASE_PUBKEY, passed with --pubkey-file), before anything changes on the host; that key becomes the auto-upgrade key (/etc/nexus/release.pub). A tampered or wrongly signed binary is refused.",
+    "limits": "What this does not protect: this command itself comes from this server. A server already compromised at install time can show a different command (another URL, sha256 or key) — that case is not covered.",
+    "anchor": "The independent anchor is the sha256 published in the README of this version on GitHub: open it yourself (do not follow a link from this page) and compare it with the one in the command before running it —"
   }
 }

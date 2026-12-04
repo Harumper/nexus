@@ -147,7 +147,8 @@ test-backend:
   image: node:22-alpine
   before_script:
     # bash + curl + jq: the tests run nexus-release.sh, ci-publish-agent-package.sh and ci-release-lib.sh for real.
-    - apk add --no-cache bash curl jq git
+    # openssl: install-4b runs install-agent.sh's signature check (OpenSSL path) for real.
+    - apk add --no-cache bash curl jq git openssl
     - cd backend
     - npm ci
     - npx prisma generate

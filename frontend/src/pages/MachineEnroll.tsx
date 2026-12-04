@@ -13,6 +13,7 @@ import {
   Loader2,
   RefreshCw,
   AlertTriangle,
+  ShieldCheck,
 } from "lucide-react";
 import { api, ApiError } from "../services/api";
 import type {
@@ -340,6 +341,8 @@ export default function MachineEnroll() {
                 </label>
               )}
 
+              <ScriptTrust bootstrap={bootstrap} />
+
               <div className="space-y-4">
                 {displaySteps.map((s, i) => (
                   <CommandCard
@@ -638,6 +641,39 @@ function InfoRow({
 }
 
 // INSTALL-4a — why the wizard is disabled, and how to fix it.
+// INSTALL-4b — what step 2 checks (where install-agent.sh comes from, its
+// sha256) and what the script checks the binary against.
+function ScriptTrust({ bootstrap }: { bootstrap: BootstrapArtifacts }) {
+  const { t } = useTranslation("enroll");
+  const { installScript, binaryKey } = bootstrap;
+  if (!installScript) return null;
+  return (
+    <div className="rounded-lg border border-border bg-card px-4 py-3 text-sm space-y-1.5">
+      <div className="flex items-center gap-2 font-medium text-foreground">
+        <ShieldCheck className="w-4 h-4 text-emerald-500" />
+        {t("scriptTrust.title")}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {installScript.releaseUrl
+          ? t("scriptTrust.github", { version: installScript.version })
+          : t("scriptTrust.server", { version: installScript.version })}
+      </p>
+      <div className="text-xs">
+        <span className="text-muted-foreground">sha256 </span>
+        <code className="font-mono break-all text-foreground">{installScript.sha256}</code>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {binaryKey === "operator" ? t("scriptTrust.binaryOperator") : t("scriptTrust.binaryProject")}
+      </p>
+      <p className="text-xs text-amber-500">{t("scriptTrust.limits")}</p>
+      <p className="text-xs text-foreground">
+        {t("scriptTrust.anchor")}{" "}
+        <code className="font-mono break-all">{installScript.readmeUrl}</code>
+      </p>
+    </div>
+  );
+}
+
 function InstallUnavailable({ readiness }: { readiness: InstallReadiness }) {
   const { t } = useTranslation("enroll");
   const reason = readiness.reason ?? "unset";

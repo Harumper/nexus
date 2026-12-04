@@ -299,7 +299,7 @@ describe("install: bootstrap command and install-agent.sh pick the architecture"
     });
     const dl = steps.find((s) => s.id === "binary")!.command;
     expect(dl).toContain('case "$(uname -m)" in x86_64) NEXUS_ARCH=amd64 ;; aarch64) NEXUS_ARCH=arm64 ;;');
-    expect(dl).toContain('[ -n "$NEXUS_ARCH" ] && [ -n "$NEXUS_OS" ] && sudo rm -f /tmp/nexus-agent && curl'); // INSTALL-4c: + OS
+    expect(dl).toContain('[ -n "$NEXUS_ARCH" ] && [ -n "$NEXUS_OS" ] && sudo rm -f /tmp/nexus-agent /tmp/nexus-agent.minisig'); // INSTALL-4c: + OS, 4b: + signature
     expect(dl).toContain("/api/agents/download?arch=$NEXUS_ARCH&token=btok");
     // Executed for real: the case statement picks the right value per uname.
     const caseStmt = dl.split("\n")[0];
@@ -360,7 +360,7 @@ describe("install: bootstrap command and install-agent.sh pick the architecture"
     expect(gate).toBeGreaterThan(sh.indexOf('do_uninstall\n    exit 0')); // uninstall works on any host
     expect(gate).toBeLessThan(sh.indexOf("===================== 1."));
     expect(sh).toContain("Unsupported architecture: $UNAME_M. The Nexus agent is built for x86_64 (amd64) and aarch64 (arm64) only — nothing was installed.");
-    expect(sh).toContain('BINARY_ARCH="$(elf_agent_arch "$SRC_BINARY")"');
+    expect(sh).toContain('BINARY_ARCH="$(elf_agent_arch "$STAGED_BINARY")"'); // INSTALL-4b: on the verified copy
   });
 });
 

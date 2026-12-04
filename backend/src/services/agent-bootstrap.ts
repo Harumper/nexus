@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { getInstallScriptInfo, type InstallScriptInfo } from "./agent-install-script.js";
 
 export interface InstallStep {
   id: string;
@@ -12,6 +13,11 @@ export interface BootstrapArtifacts {
   installSteps: InstallStep[];
   installCommand: string;
   expiresAt: string;
+  // INSTALL-4b — shown in the UI: what step 2 checks before running the script
+  installScript: InstallScriptInfo;
+  // the binary is verified against the project key, or the operator's
+  // (NEXUS_RELEASE_PUBKEY → --pubkey-file)
+  binaryKey: "project" | "operator";
 }
 
 export function getAgentBackendUrl(): string {
@@ -78,6 +84,16 @@ interface GenerateStepsParams {
   // ALLOW_INSECURE_AGENT_URL=true → `--insecure`, without which install-agent.sh
   // refuses the ws:// server URL (and the agent logs a WARNING on every boot).
   insecure?: boolean;
+  // INSTALL-4b — sha256 + GitHub Release URL of install-agent.sh (default: this
+  // server's copy and version).
+  installScript?: InstallScriptInfo | null;
+}
+
+// INSTALL-4b — NEXUS_RELEASE_PUBKEY set = operator-signed builds: the project key
+// written in install-agent.sh would refuse them, so the command passes the
+// operator's key with --pubkey-file (visible in the command, like everything else).
+export function operatorReleasePubKey(): string {
+  return (process.env.NEXUS_RELEASE_PUBKEY || "").trim();
 }
 
 export function generateInstallSteps(params: GenerateStepsParams): InstallStep[] {
@@ -86,6 +102,8 @@ export function generateInstallSteps(params: GenerateStepsParams): InstallStep[]
   const wsUrl = getWsAgentUrl(backendUrl);
   const reenrollFlag = reenroll ? " \\\n  --reenroll" : "";
   const insecureFlag = insecure ? " \\\n  --insecure" : "";
+  const script = params.installScript === undefined ? getInstallScriptInfo() : params.installScript;
+  if (!script) throw new Error("install-agent.sh not found on this server — install commands not generated");
 
   // Design A: if the operator configured a release key on the backend, we
   // write it to a temp file and pass --release-pubkey-file → placed in
@@ -100,12 +118,29 @@ NEXUS_RELEASE_PUBKEY_EOF`
   const releaseFlag = releasePubKey
     ? " \\\n  --release-pubkey-file /tmp/nexus-release.pub"
     : "";
+  const pubkeyFlag = releasePubKey && operatorReleasePubKey() ? " \\\n  --pubkey-file /tmp/nexus-release.pub" : "";
+
+  // INSTALL-4b — step 2: the script from the GitHub Release of this version
+  // (fallback: this server, with a warning), run ONLY if its sha256 is the one
+  // shown in the UI. The binary (step 1) is then verified by the script itself.
+  const scriptUrl = `${backendUrl}/api/agents/install-script?token=${scriptToken}`;
+  const shaCheck = `echo "${script.sha256}  /tmp/install-agent.sh" | sha256sum -c - && chmod +x /tmp/install-agent.sh \\
+  || { rm -f /tmp/install-agent.sh; echo "Nexus agent: install-agent.sh does NOT have sha256 ${script.sha256} — removed, do not run it" >&2; }`;
+  const scriptCommand = script.releaseUrl
+    ? `sudo rm -f /tmp/install-agent.sh
+curl -fsSL --max-time 60 "${script.releaseUrl}" -o /tmp/install-agent.sh \\
+  || { echo "WARNING: GitHub Release v${script.version} unreachable — falling back to the copy served by this Nexus server (the same sha256 is checked below). This command comes from that server too: if it may be compromised, compare the sha256 below with the one in ${script.readmeUrl} before running step 3." >&2; curl -fSL "${scriptUrl}" -o /tmp/install-agent.sh; }
+${shaCheck}`
+    : `sudo rm -f /tmp/install-agent.sh
+echo "WARNING: Nexus ${script.version} has no published GitHub Release — install-agent.sh comes from this Nexus server, like this command: if the server may be compromised, compare the sha256 below with the one in ${script.readmeUrl} (or the source you trust) before running step 3." >&2
+curl -fSL "${scriptUrl}" -o /tmp/install-agent.sh
+${shaCheck}`;
 
   return [
     {
       id: "binary",
       title: "Download the agent binary",
-      description: "Fetches the nexus-agent binary for this host's architecture (x86_64 → amd64, aarch64 → arm64) from the server into /tmp.",
+      description: "Fetches the nexus-agent binary for this host's architecture (x86_64 → amd64, aarch64 → arm64) and its signature from the server into /tmp — install-agent.sh verifies it before installing anything.",
       // RELEASE-R2: the architecture comes from `uname -m` (same mapping as
       // install-agent.sh). Any other architecture stops HERE, before the
       // download: the single-use token is not spent.
@@ -115,17 +150,21 @@ NEXUS_RELEASE_PUBKEY_EOF`
       // INSTALL-4c: the OS too (Debian/Ubuntu + derivatives, same rule as
       // install-agent.sh — /etc/os-release parsed, never sourced), before the
       // single-use download token is spent.
+      // INSTALL-4b: the signature first (same token, peeked — not spent: no
+      // signature on the server = no download at all), then the binary.
       command: `case "$(uname -m)" in x86_64) NEXUS_ARCH=amd64 ;; aarch64) NEXUS_ARCH=arm64 ;; *) NEXUS_ARCH= ; echo "Nexus agent: unsupported architecture $(uname -m) (supported: x86_64, aarch64)" >&2 ;; esac
 case " $(sed -n -e 's/^ID=//p' -e 's/^ID_LIKE=//p' /etc/os-release 2>/dev/null | tr -d "\\"'" | tr '[:upper:]' '[:lower:]' | tr '\\n' ' ') " in *" debian "*|*" ubuntu "*) NEXUS_OS=ok ;; *) NEXUS_OS= ; echo "Nexus agent: unsupported OS (supported: Debian, Ubuntu and derivatives)" >&2 ;; esac
-[ -n "$NEXUS_ARCH" ] && [ -n "$NEXUS_OS" ] && sudo rm -f /tmp/nexus-agent && curl -fSL "${backendUrl}/api/agents/download?arch=$NEXUS_ARCH&token=${binaryToken}" \\
-  -o /tmp/nexus-agent && chmod +x /tmp/nexus-agent`,
+[ -n "$NEXUS_ARCH" ] && [ -n "$NEXUS_OS" ] && sudo rm -f /tmp/nexus-agent /tmp/nexus-agent.minisig \\
+  && curl -fSL "${backendUrl}/api/agents/download/signature?arch=$NEXUS_ARCH&token=${binaryToken}" -o /tmp/nexus-agent.minisig \\
+  && curl -fSL "${backendUrl}/api/agents/download?arch=$NEXUS_ARCH&token=${binaryToken}" -o /tmp/nexus-agent && chmod +x /tmp/nexus-agent`,
     },
     {
       id: "script",
       title: "Download the installation script",
-      description: "Fetches the install-agent.sh script that configures the Linux user, sudoers and systemd.",
-      command: `sudo rm -f /tmp/install-agent.sh && curl -fSL "${backendUrl}/api/agents/install-script?token=${scriptToken}" \\
-  -o /tmp/install-agent.sh && chmod +x /tmp/install-agent.sh`,
+      description: script.releaseUrl
+        ? `Fetches install-agent.sh from the GitHub Release v${script.version} (fallback: this server) and checks its sha256 — it carries the project key the binary is verified against.`
+        : `Fetches install-agent.sh from this server (no GitHub Release for ${script.version}) and checks its sha256.`,
+      command: scriptCommand,
     },
     {
       id: "run",
@@ -141,7 +180,7 @@ sudo /tmp/install-agent.sh \\
   --server-url "${wsUrl}" \\
   --machine-id "${machineId}" \\
   --enrollment-token "${enrollmentToken}" \\
-  --server-public-key-file /tmp/nexus-pubkey.pem${releaseFlag} \\
+  --server-public-key-file /tmp/nexus-pubkey.pem${releaseFlag}${pubkeyFlag} \\
   --binary /tmp/nexus-agent${insecureFlag}${reenrollFlag}`,
     },
   ];

@@ -72,6 +72,9 @@ services:
       # committed in keys/nexus-release.pub (RELEASE-R2); set it only if you sign
       # your own builds. Public key = no risk.
       NEXUS_RELEASE_PUBKEY: ${NEXUS_RELEASE_PUBKEY:-}
+      # INSTALL-4b: GitHub repository (owner/name) whose Releases hold install-agent.sh
+      # for the generated install commands. Empty = Harumper/nexus; set it for a fork.
+      NEXUS_GITHUB_REPO: ${NEXUS_GITHUB_REPO:-}
     ports:
       - "${BACKEND_PORT:-26031}:3000"
     depends_on:

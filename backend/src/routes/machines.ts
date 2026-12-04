@@ -13,8 +13,10 @@ import {
   generateInstallSteps,
   stepsToSingleCommand,
   getAgentBackendUrl,
+  operatorReleasePubKey,
   type BootstrapArtifacts,
 } from "../services/agent-bootstrap.js";
+import { getInstallScriptInfo } from "../services/agent-install-script.js";
 import { dispatchAgentUpgrade } from "../services/agent-upgrade.js";
 import { evictMachine } from "../services/metrics-buffer.js";
 import {
@@ -50,6 +52,13 @@ async function buildBootstrapArtifacts(
     return null;
   }
   const backendUrl = getAgentBackendUrl();
+  // INSTALL-4b — the command checks the sha256 of install-agent.sh: no script on
+  // this server, no command (and no token generated).
+  const installScript = getInstallScriptInfo();
+  if (!installScript) {
+    console.warn("[Bootstrap] install-agent.sh not found on this server — install commands not generated");
+    return null;
+  }
 
   const binaryTok = await generateBootstrapToken(machine.id, "install");
   const scriptTok = await generateBootstrapToken(machine.id, "install");
@@ -66,6 +75,7 @@ async function buildBootstrapArtifacts(
     // Reached only through the dev opt-in (agentInstallUrlProblem refuses http://
     // otherwise); checked again here so --insecure never appears without it.
     insecure: new URL(backendUrl).protocol === "http:" && process.env.ALLOW_INSECURE_AGENT_URL === "true",
+    installScript,
   });
 
   // Both tokens expire at the same time; take the earliest
@@ -75,6 +85,8 @@ async function buildBootstrapArtifacts(
     installSteps,
     installCommand: stepsToSingleCommand(installSteps),
     expiresAt: expiresAt.toISOString(),
+    installScript,
+    binaryKey: operatorReleasePubKey() ? "operator" : "project",
   };
 }
 

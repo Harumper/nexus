@@ -59,5 +59,14 @@
       "placeholder": "<code>AGENT_BACKEND_URL</code> (<code>{{url}}</code>) est l'exemple de la documentation, pas l'adresse de ce Nexus."
     },
     "fix": "Mettez dans le <code>.env</code> du serveur l'URL https:// par laquelle vos machines joignent ce Nexus (ex. <code>AGENT_BACKEND_URL=https://nexus.mondomaine.fr</code>), puis <code>docker compose up -d backend</code>."
+  },
+  "scriptTrust": {
+    "title": "Ce que la commande vérifie",
+    "github": "Étape 2 : install-agent.sh est téléchargé depuis la Release GitHub v{{version}} (repli sur ce serveur, avec avertissement, si GitHub est injoignable) et n'est exécuté que si son sha256 est :",
+    "server": "Étape 2 : Nexus {{version}} n'a pas de Release GitHub publiée — install-agent.sh vient de ce serveur et n'est exécuté que si son sha256 est :",
+    "binaryProject": "Ce que cela protège : le binaire, servi par ce serveur, est vérifié par install-agent.sh contre la clé de publication du projet écrite dans le script, avant toute modification de l'hôte ; cette clé devient celle des mises à jour automatiques (/etc/nexus/release.pub). Un binaire altéré ou mal signé est refusé.",
+    "binaryOperator": "Ce que cela protège : le binaire, servi par ce serveur, est vérifié par install-agent.sh contre la clé de l'opérateur (NEXUS_RELEASE_PUBKEY, passée par --pubkey-file), avant toute modification de l'hôte ; cette clé devient celle des mises à jour automatiques (/etc/nexus/release.pub). Un binaire altéré ou mal signé est refusé.",
+    "limits": "Ce que cela ne protège pas : cette commande est elle-même fournie par ce serveur. Un serveur déjà compromis au moment de l'installation peut afficher une autre commande (autre URL, autre sha256, autre clé) — ce cas n'est pas couvert.",
+    "anchor": "L'ancrage indépendant est le sha256 publié dans le README de cette version sur GitHub : ouvrez-le vous-même (ne suivez pas un lien de cette page) et comparez-le à celui de la commande avant de l'exécuter —"
   }
 }

@@ -107,18 +107,55 @@ Access at `http://localhost:26032` (or your configured port).
 ### Enroll an agent
 
 1. Go to **Machines → Add a machine**
-2. Copy the install command provided
-3. Run on the target host as root
+2. Copy the install command provided (three steps)
+3. Run it on the target host (Debian or Ubuntu, x86_64 or aarch64, systemd)
+
+What the command trusts — and what it does not:
+
+- **`install-agent.sh` does not come from your Nexus server.** Step 2 downloads it
+  from the GitHub Release of the server's version
+  (`https://github.com/Harumper/nexus/releases/download/vX.Y.Z/install-agent.sh`)
+  and runs it only if its sha256 is the one below — the same value the UI shows.
+  If GitHub is unreachable (or the version has no Release, e.g. a `-dev` build),
+  it falls back to the server's copy **with a warning**, and checks the same sha256.
+- **The binary comes from your Nexus server, and is verified by the script** before
+  anything is changed on the host: its minisign signature must be valid for the
+  project release key written in `install-agent.sh` (`minisign` if installed, else
+  OpenSSL ≥ 3.0). A tampered binary or a wrong signature stops the install.
+  Operator-signed builds: `--pubkey-file <your .pub>` (the command adds it when the
+  server sets `NEXUS_RELEASE_PUBKEY`).
+- **The auto-upgrade key is the key that verified the binary.**
+  `/etc/nexus/release.pub` gets the project key (or `--pubkey-file`); a
+  `--release-pubkey-file` holding anything else is refused, so the server cannot
+  plant its own upgrade key.
+- Forks: `NEXUS_GITHUB_REPO=owner/name` on the server points the command at your
+  own Releases.
+
+**What this does not protect:** the command itself comes from your Nexus server.
+A server **already compromised when it generates the command** can show a
+different one (another URL, sha256 or key) — that case is not covered. The
+independent anchor is the sha256 below, in this README **on GitHub, for the version
+you run**: open it yourself and compare it with the one in step 2 before running
+the command. See [THREAT-MODEL.md](THREAT-MODEL.md) §5.1 and §6.7.
+
+<!-- install-agent-sha256: kept equal to scripts/install-agent.sh by backend/tests/e2e/install-4b.test.ts -->
+```
+install-agent.sh sha256  8631a78140cb66b855e4d17aba57b2242129f40d80bda04028319c81ca950e9a
+```
+
+Manual install, with the binary and its `.minisig` from the same release:
 
 ```bash
 sudo bash install-agent.sh \
   --server-url wss://nexus.example.com/ws/agent \
   --machine-id <id> \
   --enrollment-token <token> \
-  --server-public-key <pem>
+  --server-public-key-file server-public-key.pem \
+  --binary nexus-agent-linux-amd64 --binary-signature nexus-agent-linux-amd64.minisig
 ```
 
-The agent registers via ECDSA handshake, derives a shared AES-256-GCM secret, and starts sending heartbeats.
+The agent enrolls (sealed request + signature pinned to the server key) and starts
+sending heartbeats.
 
 ### Self-monitoring
 

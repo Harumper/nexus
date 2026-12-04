@@ -71,6 +71,73 @@ unsupported_os_reason() {
     [ -x /usr/bin/apt-get ] || { echo "/usr/bin/apt-get not found"; return 0; }
 }
 
+# INSTALL-4b — the agent binary is verified BEFORE any change on the host,
+# against a key that does NOT come from the Nexus server: this script is meant to
+# be fetched from the project's GitHub Release (its sha256 is in the README of
+# the version), and the project's release key is written below. A compromised
+# server can serve another binary, never one signed by this key.
+# Operator-signed builds: --pubkey-file <minisign .pub> replaces it.
+NEXUS_PROJECT_RELEASE_PUBKEY="RWRo+LdKCdUi1/4rXyYU206e9dw8+TOxBGI/YC0cIrK56hlAdjpJBIyY"
+
+# Bytes of a file as lowercase hex, no separator.
+hex_of() { od -An -tx1 -v "$1" | tr -d ' \n'; }
+
+# minisign_verify_openssl <file> <.minisig> <public key "RW…"> — the minisign
+# verification (same as `minisign -V`: key id, Ed25519 signature of the file —
+# legacy "Ed" or prehashed "ED" = BLAKE2b-512 — and the global signature over
+# signature + trusted comment), with OpenSSL ≥ 3.0 only. Reason on stderr.
+minisign_verify_openssl() (
+    set -eu
+    file="$1"; sig="$2"; pub="$3"
+    d="$(mktemp -d)"; trap 'rm -rf "$d"' EXIT
+    fail() { echo "$1" >&2; exit 1; }
+    printf '%s' "$pub" | base64 -d > "$d/pub" 2>/dev/null || fail "unreadable public key"
+    [ "$(wc -c < "$d/pub")" -eq 42 ] && [ "$(head -c 2 "$d/pub")" = "Ed" ] || fail "not a minisign Ed25519 public key"
+    sed -n 2p "$sig" | base64 -d > "$d/sig" 2>/dev/null || fail "unreadable signature file"
+    [ "$(wc -c < "$d/sig")" -eq 74 ] || fail "malformed signature file"
+    alg="$(head -c 2 "$d/sig")"
+    # (head | tail, never tail | head: no SIGPIPE under pipefail)
+    head -c 10 "$d/pub" | tail -c 8 > "$d/pubid"; head -c 10 "$d/sig" | tail -c 8 > "$d/sigid"
+    [ "$(hex_of "$d/pubid")" = "$(hex_of "$d/sigid")" ] || fail "signed with another key (key id $(hex_of "$d/sigid"), expected $(hex_of "$d/pubid"))"
+    tail -c 32 "$d/pub" > "$d/pk32"; tail -c 64 "$d/sig" > "$d/s64"
+    # Ed25519 SubjectPublicKeyInfo (DER) = fixed 12-byte prefix + the 32-byte key
+    { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; cat "$d/pk32"; } > "$d/pk.der"
+    case "$alg" in
+        ED) openssl dgst -blake2b512 -binary "$file" > "$d/msg" 2>/dev/null || fail "openssl has no BLAKE2b-512" ;;
+        Ed) cp "$file" "$d/msg" ;;
+        *) fail "unknown signature algorithm" ;;
+    esac
+    ed_ok() { openssl pkeyutl -verify -pubin -keyform DER -inkey "$d/pk.der" -rawin -in "$1" -sigfile "$2" >/dev/null 2>&1; }
+    ed_ok "$d/msg" "$d/s64" || fail "invalid signature (file altered, or not signed by this key)"
+    tc="$(sed -n 3p "$sig")"
+    case "$tc" in "trusted comment: "*) ;; *) fail "malformed signature file (trusted comment)" ;; esac
+    sed -n 4p "$sig" | base64 -d > "$d/g64" 2>/dev/null || fail "unreadable global signature"
+    [ "$(wc -c < "$d/g64")" -eq 64 ] || fail "malformed global signature"
+    { cat "$d/s64"; printf '%s' "${tc#trusted comment: }"; } > "$d/gmsg"
+    ed_ok "$d/gmsg" "$d/g64" || fail "invalid global signature (trusted comment altered)"
+)
+
+# verify_agent_binary <file> <.minisig> <public key> — minisign if installed,
+# else OpenSSL (≥ 3.0). Prints the tool used; reason on stderr on failure.
+verify_agent_binary() {
+    local reason
+    [ -f "$2" ] || { echo "signature file $2 not found" >&2; return 1; }
+    if command -v minisign >/dev/null 2>&1; then
+        reason="$(minisign -V -q -m "$1" -x "$2" -P "$3" 2>&1 >/dev/null)" && { echo minisign; return 0; }
+        echo "minisign: ${reason:-invalid signature}" >&2; return 1
+    fi
+    if command -v openssl >/dev/null 2>&1; then
+        if ! grep -q -- '-rawin' <<<"$(openssl pkeyutl -help 2>&1)"; then
+            echo "OpenSSL $(openssl version 2>/dev/null | cut -d' ' -f2) cannot verify Ed25519 files (3.0 or later needed) — install minisign (apt-get install minisign)" >&2
+            return 1
+        fi
+        minisign_verify_openssl "$1" "$2" "$3" && { echo openssl; return 0; }
+        return 1
+    fi
+    echo "neither minisign nor openssl is installed — apt-get install minisign (or openssl)" >&2
+    return 1
+}
+
 # Architecture of an ELF binary (e_machine, little-endian at offset 18):
 # 0x3e = x86-64 → amd64, 0xb7 = AArch64 → arm64. Empty if not an ELF or other.
 elf_agent_arch() {
@@ -175,6 +242,10 @@ SCRIPT_SIGNING_PUBKEY=""
 ALLOW_REMOTE_SCRIPT="false"   # opt-in: emits the bash nexus-script sudoers line
 INSECURE="false"             # dev opt-in: allows a non-wss:// server-url (NEXUS_ALLOW_INSECURE)
 AGENT_BINARY=""
+BINARY_SIGNATURE=""          # INSTALL-4b: default <binary>.minisig
+VERIFY_PUBKEY="$NEXUS_PROJECT_RELEASE_PUBKEY"
+VERIFY_PUBKEY_SOURCE="project key"
+ALLOW_UNSIGNED_BINARY="false"
 HEARTBEAT_INTERVAL=30
 METRICS_INTERVAL=60
 MODE="install"          # install | uninstall | reenroll
@@ -193,10 +264,9 @@ while [[ $# -gt 0 ]]; do
             SERVER_PUBLIC_KEY="$(cat "$2")"
             shift 2 ;;
         --release-pubkey-file)
-            # minisign accept-list of release public keys (auto-upgrade).
-            # Key(s) generated offline by the operator; only the public
-            # half is placed here. Without this file, the agent refuses any
-            # auto-update (fail-closed).
+            # INSTALL-4b: optional, and must hold exactly the key the binary
+            # is verified against (project key, or --pubkey-file) — that key
+            # is what release.pub gets either way.
             if [ ! -f "$2" ]; then
                 error "Release public key file not found: $2"
                 exit 1
@@ -223,6 +293,25 @@ while [[ $# -gt 0 ]]; do
             # NEXUS_ALLOW_INSECURE=1 (the agent then logs a WARNING on every boot).
             INSECURE="true"; shift ;;
         --binary)           AGENT_BINARY="$2";      shift 2 ;;
+        --binary-signature) BINARY_SIGNATURE="$2";  shift 2 ;;
+        --pubkey-file)
+            # INSTALL-4b: operator-signed builds — the minisign public key the
+            # binary must be signed with, instead of the project key.
+            if [ ! -f "$2" ]; then
+                error "Public key file not found: $2"
+                exit 1
+            fi
+            VERIFY_PUBKEY="$(grep -m1 -E '^RW[A-Za-z0-9+/]{54}$' "$2" || true)"
+            if [ -z "$VERIFY_PUBKEY" ]; then
+                error "$2 holds no minisign public key (a line RW…)."
+                exit 1
+            fi
+            VERIFY_PUBKEY_SOURCE="key of $2"
+            shift 2 ;;
+        --allow-unsigned-binary)
+            # A binary you built yourself (go build): installed WITHOUT signature
+            # check. Never in the commands generated by the Nexus UI.
+            ALLOW_UNSIGNED_BINARY="true"; shift ;;
         --heartbeat)        HEARTBEAT_INTERVAL="$2"; shift 2 ;;
         --metrics)          METRICS_INTERVAL="$2";  shift 2 ;;
         --uninstall|--purge) MODE="uninstall";      shift ;;
@@ -232,9 +321,12 @@ while [[ $# -gt 0 ]]; do
         -h|--help)
             echo "Usage:"
             echo "  install-agent.sh --server-url URL --machine-id ID --enrollment-token TOKEN [--server-public-key-file F] [--release-pubkey-file F]"
-            echo "       --release-pubkey-file F : minisign release public key(s) → /etc/nexus/release.pub (signed auto-upgrade; without it, auto-upgrade is refused)"
+            echo "       --release-pubkey-file F : optional; must hold exactly the key the binary is verified against (refused otherwise). /etc/nexus/release.pub (signed auto-upgrade) gets THAT key: the project key, or --pubkey-file"
             echo "       --script-signing-pubkey-file F : minisign script signing public key(s) → /etc/nexus/script-signing.pub"
             echo "       --allow-remote-script : emit the sudoers line allowing script.execute (OFF by default; root-RCE capability absent otherwise)"
+            echo "       --binary F [--binary-signature S] : agent binary + its minisign signature (default F.minisig), verified BEFORE any change"
+            echo "       --pubkey-file F : verify the binary against this minisign public key instead of the project key, and pin it in /etc/nexus/release.pub (operator-signed builds)"
+            echo "       --allow-unsigned-binary : install a binary WITHOUT signature check (your own go build) — never in the generated commands"
             echo "       --insecure : allow a non-wss:// --server-url (NEXUS_ALLOW_INSECURE=1; WARNING on every boot) — LOCAL DEV only"
             echo "  install-agent.sh --server-url URL --machine-id ID                                              # REFRESH sudoers+service (agent already enrolled)"
             echo "  install-agent.sh --reenroll  --server-url URL --machine-id ID --enrollment-token TOKEN [...]   # CLEAN WIPE (sudoers/user/binary, logs kept) + reinstall"
@@ -268,17 +360,58 @@ if ! AGENT_ARCH="$(detect_agent_arch)"; then
     error "Unsupported architecture: $UNAME_M. The Nexus agent is built for x86_64 (amd64) and aarch64 (arm64) only — nothing was installed."
     exit 1
 fi
-# The binary that step 3 would install: --binary, else ./nexus-agent.
+# The binary that step 3 would install: --binary, else ./nexus-agent, else the
+# repository's agent/nexus-agent. None = refresh of an enrolled agent (binary
+# kept) — checked further down.
 SRC_BINARY="$AGENT_BINARY"
+if [ -n "$SRC_BINARY" ] && [ ! -f "$SRC_BINARY" ]; then
+    error "Binary not found: $SRC_BINARY — nothing was installed."
+    exit 1
+fi
 if [ -z "$SRC_BINARY" ] && [ -f "./nexus-agent" ]; then SRC_BINARY="./nexus-agent"; fi
-if [ -n "$SRC_BINARY" ] && [ -f "$SRC_BINARY" ]; then
-    BINARY_ARCH="$(elf_agent_arch "$SRC_BINARY")"
+if [ -z "$SRC_BINARY" ] && [ -f "$(dirname "$0")/../agent/nexus-agent" ]; then SRC_BINARY="$(dirname "$0")/../agent/nexus-agent"; fi
+STAGE_DIR=""
+STAGED_BINARY=""
+trap 'rm -rf "$STAGE_DIR"' EXIT
+if [ -n "$SRC_BINARY" ]; then
+    # INSTALL-4b — checks run on a root-owned COPY, which is what gets installed:
+    # the file in /tmp cannot be swapped between the check and the install.
+    STAGE_DIR="$(mktemp -d -t nexus-agent-install.XXXXXX)"
+    STAGED_BINARY="$STAGE_DIR/nexus-agent"
+    cp "$SRC_BINARY" "$STAGED_BINARY"
+    BINARY_ARCH="$(elf_agent_arch "$STAGED_BINARY")"
     if [ "$BINARY_ARCH" != "$AGENT_ARCH" ]; then
         error "$SRC_BINARY is ${BINARY_ARCH:-not a supported Linux binary} but this host is $UNAME_M ($AGENT_ARCH) — download the $AGENT_ARCH binary. Nothing was installed."
         exit 1
     fi
+    if [ "$ALLOW_UNSIGNED_BINARY" = "true" ]; then
+        warn "--allow-unsigned-binary: $SRC_BINARY is installed WITHOUT signature check. Only for a binary you built yourself."
+    else
+        SIG_FILE="${BINARY_SIGNATURE:-$SRC_BINARY.minisig}"
+        if ! VERIFIED_WITH="$(verify_agent_binary "$STAGED_BINARY" "$SIG_FILE" "$VERIFY_PUBKEY" 2>"$STAGE_DIR/reason")"; then
+            error "Agent binary REFUSED: $(tr '\n' ' ' < "$STAGE_DIR/reason" | sed 's/ *$//') — checked against the $VERIFY_PUBKEY_SOURCE ($VERIFY_PUBKEY)."
+            error "Nothing was installed. Get the binary and its .minisig from the same release, or --pubkey-file for an operator-signed build."
+            exit 1
+        fi
+        ok "Agent binary signature verified ($VERIFIED_WITH, $VERIFY_PUBKEY_SOURCE)."
+    fi
 fi
 info "Architecture: $UNAME_M ($AGENT_ARCH)"
+
+# INSTALL-4b — /etc/nexus/release.pub (the key every later auto-upgrade is
+# verified against) is the key that verified this binary: the project key written
+# in this script, or --pubkey-file. A --release-pubkey-file comes with the
+# command, i.e. from the server: accepted only if it holds exactly that key, so a
+# compromised server cannot plant its own upgrade key. Refused BEFORE any change.
+# (Key rotation will be a separate mechanism.)
+if [ -n "$RELEASE_PUBKEY" ]; then
+    RELEASE_KEYS="$(grep -E '^RW[A-Za-z0-9+/]{54}$' <<<"$RELEASE_PUBKEY" || true)"
+    if [ "$RELEASE_KEYS" != "$VERIFY_PUBKEY" ]; then
+        error "--release-pubkey-file must hold exactly the key the binary is verified against — the $VERIFY_PUBKEY_SOURCE ($VERIFY_PUBKEY) — got: $(tr '\n' ' ' <<<"${RELEASE_KEYS:-no minisign key}" | sed 's/ *$//')."
+        error "Nothing was installed. For an operator-signed build, pass the same file to --pubkey-file."
+        exit 1
+    fi
+fi
 
 # Interactive mode if the params are missing
 if [ -z "$SERVER_URL" ]; then
@@ -325,6 +458,13 @@ if [ "$HAS_LOCAL_IDENTITY" = true ] && [ -n "$ENROLLMENT_TOKEN" ]; then
     error "  - Only refresh sudoers/binary (KEEP the current identity):"
     error "      re-run WITHOUT --enrollment-token."
     error "Refusal is deliberate: wiping the identity is destructive and is never done automatically."
+    exit 1
+fi
+
+# No binary to install is only valid for the refresh of an enrolled agent whose
+# binary is in place — otherwise refuse NOW, before any change on the host.
+if [ -z "$STAGED_BINARY" ] && { [ "$HAS_LOCAL_IDENTITY" = false ] || [ ! -f "$BIN_PATH" ]; }; then
+    error "nexus-agent binary not found. Use --binary <path> (with its .minisig) — nothing was installed."
     exit 1
 fi
 
@@ -441,7 +581,7 @@ chmod 0750 "$AGENT_SCRIPT_DIR/inbox"
 
 # Create the sudoers file in a secure temp
 SUDOERS_TEMP=$(mktemp -t nexus-agent-sudoers.XXXXXX)
-trap "rm -f '$SUDOERS_TEMP'" EXIT
+trap 'rm -f "$SUDOERS_TEMP"; rm -rf "$STAGE_DIR"' EXIT
 
 cat > "$SUDOERS_TEMP" << 'SUDOERS'
 # Nexus Agent - Sudoers
@@ -672,34 +812,17 @@ info "Installing the binary..."
 # binary in place. This is intentional — this mode serves to refresh sudoers/service
 # (which self-upgrade cannot update) without overwriting/downgrading the binary that
 # self-upgrade may have installed.
-if [ "$HAS_LOCAL_IDENTITY" = true ] && [ -z "$AGENT_BINARY" ] && [ ! -f "./nexus-agent" ] && [ -f "$BIN_PATH" ]; then
+if [ "$HAS_LOCAL_IDENTITY" = true ] && [ -z "$STAGED_BINARY" ] && [ -f "$BIN_PATH" ]; then
     chown root:root "$BIN_PATH"
     chmod 755 "$BIN_PATH"
     ok "Refresh: existing binary kept ($BIN_PATH, $(du -h "$BIN_PATH" | cut -f1)) — managed by self-upgrade."
 else
-    if [ -n "$AGENT_BINARY" ] && [ -f "$AGENT_BINARY" ]; then
-        # Skip cp if source and destination are the same file (case where the binary
-        # was downloaded directly into $BIN_PATH before the install)
-        if [ "$(readlink -f "$AGENT_BINARY")" != "$(readlink -f "$BIN_PATH")" ]; then
-            cp "$AGENT_BINARY" "$BIN_PATH"
-        else
-            ok "Binary already in place: $BIN_PATH"
-        fi
-    elif [ -f "./nexus-agent" ]; then
-        cp "./nexus-agent" "$BIN_PATH"
-    elif [ -f "$(dirname "$0")/../agent/nexus-agent" ]; then
-        cp "$(dirname "$0")/../agent/nexus-agent" "$BIN_PATH"
+    # INSTALL-4b: always the verified copy (staged before any host change).
+    if [ -n "$STAGED_BINARY" ]; then
+        cp "$STAGED_BINARY" "$BIN_PATH"
     else
-        # Try to extract from the Docker image
-        if docker image inspect nexus-agent:latest &>/dev/null; then
-            info "Extracting the binary from the Docker image..."
-            CONTAINER_ID=$(docker create nexus-agent:latest)
-            docker cp "$CONTAINER_ID:/usr/local/bin/nexus-agent" "$BIN_PATH"
-            docker rm "$CONTAINER_ID" > /dev/null
-        else
-            error "nexus-agent binary not found. Use --binary <path>"
-            exit 1
-        fi
+        error "nexus-agent binary not found. Use --binary <path>"
+        exit 1
     fi
 
     chown root:root "$BIN_PATH"
@@ -729,23 +852,21 @@ fi
 # reads it. Absent ⇒ the agent refuses the auto-upgrade (fail-closed), but runs
 # normally for everything else.
 #
-# Design A: the key is generally supplied by the bootstrap command (the
-# backend embeds NEXUS_RELEASE_PUBKEY) → placed at install AND at reenroll
-# (which purges $CONFIG_DIR, so the file does not exist → we write it).
+# INSTALL-4b: the key written is the one that verified the binary (project key
+# in this script, or --pubkey-file) — never a key supplied by the server (a
+# different --release-pubkey-file was refused before any change). Written at
+# install AND at reenroll (which purges $CONFIG_DIR).
 # "Do not overwrite an existing pin" RULE: if a release.pub is ALREADY present
-# (e.g. placed out-of-band by a high-assurance operator), we do NOT overwrite it,
-# even if --release-pubkey-file is supplied. To change it: remove it then
-# reinstall, or --reenroll (clean slate of $CONFIG_DIR).
+# (e.g. placed out-of-band by a high-assurance operator), we do NOT overwrite it.
+# To change it: remove it then reinstall, or --reenroll (clean slate of $CONFIG_DIR).
 RELEASE_PUBKEY_FILE="$CONFIG_DIR/release.pub"
-if [ -n "${RELEASE_PUBKEY:-}" ]; then
-    if [ -f "$RELEASE_PUBKEY_FILE" ]; then
-        info "release.pub already present — pin kept (not overwritten)."
-    else
-        printf '%s\n' "$RELEASE_PUBKEY" > "$RELEASE_PUBKEY_FILE"
-        chown root:root "$RELEASE_PUBKEY_FILE"
-        chmod 644 "$RELEASE_PUBKEY_FILE"
-        info "release.pub deployed (signed auto-upgrade verification)."
-    fi
+if [ -f "$RELEASE_PUBKEY_FILE" ]; then
+    info "release.pub already present — pin kept (not overwritten)."
+else
+    printf 'untrusted comment: Nexus release key (%s)\n%s\n' "$VERIFY_PUBKEY_SOURCE" "$VERIFY_PUBKEY" > "$RELEASE_PUBKEY_FILE"
+    chown root:root "$RELEASE_PUBKEY_FILE"
+    chmod 644 "$RELEASE_PUBKEY_FILE"
+    info "release.pub deployed: $VERIFY_PUBKEY_SOURCE (signed auto-upgrade verification)."
 fi
 
 # Accept-list DEDICATED to script signing (channel-independent lock for
