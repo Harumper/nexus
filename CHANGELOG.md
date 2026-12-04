@@ -126,6 +126,12 @@ the "Supply chain & agent integrity" section of the README.
   the port of `FRONTEND_URL` (443 behind a proxy: unchanged), else
   `FRONTEND_TLS_PORT`. The frontend receives `FRONTEND_URL`, `AGENT_BACKEND_URL`
   and `FRONTEND_TLS_PORT` from `docker-compose.yml`.
+- **Frontend healthcheck fixed**: `wget http://localhost/` failed in
+  `nginx:alpine` (`localhost` = `::1`, nginx listens on IPv4), and since the
+  INSTALL-4d redirect it would also have followed the 301 to the public port,
+  which does not exist inside the container. It now checks
+  `http://127.0.0.1/nginx-health`, answered on port 80 without redirect (both
+  nginx configurations).
 - **The first-admin and login pages explain an Origin refusal** (INSTALL-4a): opening the
   UI at an address that is not in `FRONTEND_URL` used to give a generic 403
   ("Forbidden origin"); the page now names the address used and the
