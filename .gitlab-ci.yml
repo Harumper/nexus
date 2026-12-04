@@ -129,8 +129,10 @@ release-version-check:
       [ "$B" = "$V" ] || { echo "backend/package.json is '$B', tag is $CI_COMMIT_TAG"; ok=0; }
       [ "$F" = "$V" ] || { echo "frontend/package.json is '$F', tag is $CI_COMMIT_TAG"; ok=0; }
       grep -Eq "^## \[$(printf '%s' "$V" | sed 's/\./\\./g')\]" CHANGELOG.md || { echo "CHANGELOG.md has no '## [$V]' section"; ok=0; }
-      [ "$ok" = 1 ] || { echo "Release $CI_COMMIT_TAG refused: bump both package.json and add the CHANGELOG section, then tag again."; exit 1; }
-      echo "Release $CI_COMMIT_TAG: package.json (backend, frontend) and CHANGELOG agree."
+      I="$(sed -n 's/^NEXUS_INSTALL_VERSION="\([^"]*\)".*/\1/p' scripts/install.sh)"
+      [ "$I" = "$V" ] || { echo "scripts/install.sh NEXUS_INSTALL_VERSION is '$I', tag is $CI_COMMIT_TAG"; ok=0; }
+      [ "$ok" = 1 ] || { echo "Release $CI_COMMIT_TAG refused: bump both package.json and NEXUS_INSTALL_VERSION (scripts/install.sh), add the CHANGELOG section, then tag again."; exit 1; }
+      echo "Release $CI_COMMIT_TAG: package.json (backend, frontend), install.sh and CHANGELOG agree."
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
       when: never

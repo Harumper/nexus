@@ -262,6 +262,9 @@ if [ "$MODE" = "create" ]; then
   pkg_f="$(fetch_file frontend/package.json "$REF" | pkg_version)"
   case "$pkg_b" in [0-9]*.[0-9]*.[0-9]*) : ;; *) die "backend/package.json at $REF: version '$pkg_b' is not X.Y.Z." ;; esac
   [ "$pkg_f" = "$pkg_b" ] || die "versions differ at $REF: backend $pkg_b, frontend $pkg_f — bump both package.json."
+  # INSTALL-5c: the server installer's default version is the release's.
+  inst_v="$(fetch_file scripts/install.sh "$REF" | sed -n 's/^NEXUS_INSTALL_VERSION="\([^"]*\)".*/\1/p')"
+  [ "$inst_v" = "$pkg_b" ] || die "scripts/install.sh at $REF: NEXUS_INSTALL_VERSION is '$inst_v', package.json is $pkg_b — bump it too."
   # Here-string, never `… | grep -q` on a multi-KB input: grep -q exits at the first
   # match, the writer then gets SIGPIPE and, under pipefail, a section that IS there
   # is reported missing (seen on v0.2.0, CHANGELOG ~25 KB).

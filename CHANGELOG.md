@@ -126,6 +126,29 @@ the "Supply chain & agent integrity" section of the README.
   the port of `FRONTEND_URL` (443 behind a proxy: unchanged), else
   `FRONTEND_TLS_PORT`. The frontend receives `FRONTEND_URL`, `AGENT_BACKEND_URL`
   and `FRONTEND_TLS_PORT` from `docker-compose.yml`.
+- **`install.sh`: install a released server in one command** (INSTALL-5c).
+  `curl -fsSLO …/releases/download/vX.Y.Z/install.sh`, check its sha256 (Release
+  notes), `sudo bash install.sh --host <name>`. In order, nothing changed before
+  the checks pass:
+  - checks Docker (daemon reachable), Compose v2, `curl`/`sha256sum`, the host
+    (DNS name or IPv4; documentation placeholders refused, loopback warned) and
+    that the three ports are free;
+  - downloads `docker-compose.release.yml` of the version from the GitHub
+    Release and checks it against the Release's `SHA256SUMS`;
+  - writes `.env` (`chmod 600`): 4 generated secrets (`POSTGRES_PASSWORD`,
+    `JWT_SECRET`, `ECDSA_MASTER_SECRET`, `METRICS_TOKEN`), `FRONTEND_URL` and
+    `AGENT_BACKEND_URL` derived from `--host` and the https port. **An existing
+    `.env` is kept byte for byte** (an incomplete one is refused, never
+    rewritten); a re-run brings the stack up again;
+  - `pull`, `up -d`, waits until the three containers are healthy (else shows
+    their states and logs);
+  - prints the URL, the SHA-256 fingerprint of the local CA, and the FIRST-RUN
+    token of the current boot (or that an administrator exists).
+  - `publish-ghcr` adds `install.sh` and `docker-compose.release.yml` to the
+    Release and its `SHA256SUMS`, with `install.sh`'s sha256 in the notes.
+    `NEXUS_INSTALL_VERSION` (its default version) must equal the release:
+    checked by `release-version-check` and by `nexus-release.sh` before the tag
+    is created.
 - **`docker-compose.release.yml`: run a released version without building**
   (INSTALL-5b). Self-contained (same settings and `.env` as
   `docker-compose.yml`, which stays the build-from-source file used by the

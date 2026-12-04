@@ -191,7 +191,9 @@ same trust model as the in-product signed auto-upgrade.
 ## Maintainer automation (GitLab)
 
 Before a release, commit the version: `backend/package.json` and
-`frontend/package.json` at `X.Y.Z`, and a `## [X.Y.Z]` section in `CHANGELOG.md`.
+`frontend/package.json` at `X.Y.Z`, `NEXUS_INSTALL_VERSION="X.Y.Z"` in
+`scripts/install.sh` (the server installer's default — INSTALL-5c), and a
+`## [X.Y.Z]` section in `CHANGELOG.md`.
 The tag pipeline refuses a `vX.Y.Z` tag that disagrees with them
 (`release-version-check`), and `nexus-release.sh` proposes exactly that version
 and checks it before creating the tag.

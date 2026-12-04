@@ -517,7 +517,7 @@ describe("sha256 of install-agent.sh: README, GitHub Release, UI", () => {
     const body = lib.slice(lib.indexOf("\npublish_ghcr() ("), lib.indexOf("\n)\n", lib.indexOf("\npublish_ghcr() (")));
     const at = (x: string) => { const i = body.indexOf(x); expect(i, x).toBeGreaterThan(-1); return i; };
     expect(at('cp scripts/install-agent.sh "$a/install-agent.sh"')).toBeLessThan(at('github_release "$tag"'));
-    expect(body).toContain('(cd "$a" && sha256sum install-agent.sh >> SHA256SUMS)');
+    expect(body).toContain('(cd "$a" && sha256sum install-agent.sh install.sh docker-compose.release.yml >> SHA256SUMS)');
     expect(body).toContain("`install-agent.sh` sha256: `%s`");
   });
 
