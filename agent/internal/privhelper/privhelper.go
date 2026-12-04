@@ -323,7 +323,7 @@ func doSvc(args []string) int {
 
 // doPkg installs/removes distro packages as root. Names are validated (no
 // leading dash → no option injection), the argv is FIXED, and the manager is
-// exec'd directly (no NOEXEC) so it can spawn its download methods + dpkg/rpm.
+// exec'd directly (no NOEXEC) so it can spawn its download methods + dpkg.
 func doPkg(args []string) int {
 	if len(args) < 2 {
 		return fail("usage: privhelper pkg <install|remove> <name>...")
@@ -337,24 +337,16 @@ func doPkg(args []string) int {
 			return fail("pkg: invalid package name: " + n)
 		}
 	}
-	// Fixed paths (no PATH lookup); first available manager wins.
-	var argv, env []string
-	switch {
-	case fileExecutable("/usr/bin/apt-get"):
-		argv = append([]string{"/usr/bin/apt-get", verb, "-y", "-qq"}, names...)
-		env = append(os.Environ(), "DEBIAN_FRONTEND=noninteractive")
-	case fileExecutable("/usr/bin/dnf"):
-		argv = append([]string{"/usr/bin/dnf", verb, "-y", "-q"}, names...)
-	case fileExecutable("/usr/bin/yum"):
-		argv = append([]string{"/usr/bin/yum", verb, "-y", "-q"}, names...)
-	default:
-		return fail("pkg: no supported package manager (apt-get/dnf/yum)")
+	// Fixed path (no PATH lookup). INSTALL-4c: apt only — install-agent.sh
+	// refuses any OS other than Debian/Ubuntu (dnf/yum paths removed).
+	if !fileExecutable("/usr/bin/apt-get") {
+		return fail("pkg: /usr/bin/apt-get not found (the Nexus agent supports Debian/Ubuntu)")
 	}
+	argv := append([]string{"/usr/bin/apt-get", verb, "-y", "-qq"}, names...)
+	env := append(os.Environ(), "DEBIAN_FRONTEND=noninteractive")
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if env != nil {
-		cmd.Env = env
-	}
+	cmd.Env = env
 	if err := cmd.Run(); err != nil {
 		if ee, ok := err.(*exec.ExitError); ok {
 			return ee.ExitCode()

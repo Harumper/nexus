@@ -133,24 +133,10 @@ func executeUpdate(pm collector.PackageManager, securityOnly bool, requestID str
 		}
 		cmd.Env = aptUpdateEnv()
 
-	case collector.PMDnf:
-		sendProgress("Installing updates...", 20)
-		if securityOnly {
-			cmd = exec.Command("/usr/bin/sudo", "/usr/bin/dnf", "update", "--security", "-y", "-q")
-		} else {
-			cmd = exec.Command("/usr/bin/sudo", "/usr/bin/dnf", "upgrade", "-y", "-q")
-		}
-
-	case collector.PMYum:
-		sendProgress("Installing updates...", 20)
-		if securityOnly {
-			cmd = exec.Command("/usr/bin/sudo", "/usr/bin/yum", "update", "--security", "-y", "-q")
-		} else {
-			cmd = exec.Command("/usr/bin/sudo", "/usr/bin/yum", "update", "-y", "-q")
-		}
-
+	// INSTALL-4c: Debian/Ubuntu only (apt). The dnf/yum paths were removed with
+	// their sudoers lines: install-agent.sh refuses any other OS.
 	default:
-		return nil, fmt.Errorf("unsupported package manager: %s", pm)
+		return nil, fmt.Errorf("unsupported package manager: %s (the Nexus agent supports Debian/Ubuntu, apt)", pm)
 	}
 
 	// Execute with output streaming

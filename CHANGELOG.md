@@ -49,6 +49,18 @@ the "Supply chain & agent integrity" section of the README.
     `--insecure` by itself for an `http://` URL; a placeholder is refused even then.
   - **Upgrade note**: check that your `.env` sets `AGENT_BACKEND_URL` to the
     `https://` URL your hosts reach — otherwise adding machines is disabled.
+- **The agent supports Debian and Ubuntu (and derivatives) only — clear refusal
+  elsewhere** (INSTALL-4c). `install-agent.sh` reads `/etc/os-release` (parsed,
+  never sourced: `ID`/`ID_LIKE` must contain `debian` or `ubuntu`) and requires
+  systemd running and `/usr/bin/apt-get`; otherwise it stops with the reason
+  **before any change on the host** (`--uninstall` still works anywhere). The
+  bootstrap command checks the OS too, before the single-use download token is
+  spent.
+  - The `dnf`/`yum` sudoers lines are removed, with the agent's dnf/yum update
+    paths and `privhelper pkg`'s dnf/yum branches (apt only). This changes the
+    agent (`agent/`): the next release carries a new agent version, and the
+    sudoers hash changes — enrolled agents show "sudoers outdated" until their
+    install is refreshed (`install-agent.sh` without `--enrollment-token`).
 - **The first-admin and login pages explain an Origin refusal** (INSTALL-4a): opening the
   UI at an address that is not in `FRONTEND_URL` used to give a generic 403
   ("Forbidden origin"); the page now names the address used and the

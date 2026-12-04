@@ -112,8 +112,12 @@ NEXUS_RELEASE_PUBKEY_EOF`
       // rm -f first: on a host that already has a /tmp/nexus-agent from a
       // previous run (different owner), fs.protected_regular refuses the write
       // even as root. So we delete before re-downloading.
+      // INSTALL-4c: the OS too (Debian/Ubuntu + derivatives, same rule as
+      // install-agent.sh — /etc/os-release parsed, never sourced), before the
+      // single-use download token is spent.
       command: `case "$(uname -m)" in x86_64) NEXUS_ARCH=amd64 ;; aarch64) NEXUS_ARCH=arm64 ;; *) NEXUS_ARCH= ; echo "Nexus agent: unsupported architecture $(uname -m) (supported: x86_64, aarch64)" >&2 ;; esac
-[ -n "$NEXUS_ARCH" ] && sudo rm -f /tmp/nexus-agent && curl -fSL "${backendUrl}/api/agents/download?arch=$NEXUS_ARCH&token=${binaryToken}" \\
+case " $(sed -n -e 's/^ID=//p' -e 's/^ID_LIKE=//p' /etc/os-release 2>/dev/null | tr -d "\\"'" | tr '[:upper:]' '[:lower:]' | tr '\\n' ' ') " in *" debian "*|*" ubuntu "*) NEXUS_OS=ok ;; *) NEXUS_OS= ; echo "Nexus agent: unsupported OS (supported: Debian, Ubuntu and derivatives)" >&2 ;; esac
+[ -n "$NEXUS_ARCH" ] && [ -n "$NEXUS_OS" ] && sudo rm -f /tmp/nexus-agent && curl -fSL "${backendUrl}/api/agents/download?arch=$NEXUS_ARCH&token=${binaryToken}" \\
   -o /tmp/nexus-agent && chmod +x /tmp/nexus-agent`,
     },
     {

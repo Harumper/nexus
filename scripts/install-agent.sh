@@ -47,6 +47,30 @@ detect_agent_arch() {
     esac
 }
 
+# INSTALL-4c — supported OS: Debian, Ubuntu and their derivatives (ID or
+# ID_LIKE of /etc/os-release), with systemd and apt. The agent's update,
+# package and sudoers paths are apt/dpkg-only; anything else is refused here,
+# before any change on the host. /etc/os-release is PARSED, never sourced.
+# Prints "<ID> <ID_LIKE…>" (lowercase, unquoted); fails if unreadable.
+os_release_ids() {
+    [ -r /etc/os-release ] || return 1
+    sed -n -e 's/^ID=//p' -e 's/^ID_LIKE=//p' /etc/os-release \
+        | tr -d "\"'" | tr '[:upper:]' '[:lower:]' | tr '\n' ' '
+}
+# Empty output = supported; otherwise the reason.
+unsupported_os_reason() {
+    local ids
+    if ! ids="$(os_release_ids)"; then
+        echo "no readable /etc/os-release"; return 0
+    fi
+    case " $ids " in
+        *" debian "*|*" ubuntu "*) ;;
+        *) echo "OS '$(echo "$ids" | sed 's/ *$//')' is not Debian/Ubuntu"; return 0 ;;
+    esac
+    [ -d /run/systemd/system ] || { echo "systemd is not running (PID 1)"; return 0; }
+    [ -x /usr/bin/apt-get ] || { echo "/usr/bin/apt-get not found"; return 0; }
+}
+
 # Architecture of an ELF binary (e_machine, little-endian at offset 18):
 # 0x3e = x86-64 → amd64, 0xb7 = AArch64 → arm64. Empty if not an ELF or other.
 elf_agent_arch() {
@@ -228,6 +252,13 @@ done
 if [ "$MODE" = "uninstall" ]; then
     do_uninstall
     exit 0
+fi
+
+# INSTALL-4c — refuse an unsupported OS BEFORE touching the system.
+OS_REASON="$(unsupported_os_reason)"
+if [ -n "$OS_REASON" ]; then
+    error "Unsupported system: $OS_REASON. The Nexus agent supports Debian and Ubuntu (and derivatives) with systemd — nothing was installed."
+    exit 1
 fi
 
 # RELEASE-R2 — refuse an unsupported host, and a binary built for another
@@ -449,15 +480,6 @@ nexus-agent ALL=(root) NOPASSWD: /bin/cat /etc/sudoers.d/nexus-agent
 nexus-agent ALL=(root) NOPASSWD: /usr/bin/apt-get update
 nexus-agent ALL=(root) NOPASSWD: /usr/bin/apt-get upgrade -y -q
 nexus-agent ALL=(root) NOPASSWD: /usr/bin/unattended-upgrades --minimal_upgrade_steps
-
-# === Package management (DNF/YUM) === (exact arguments, see system_update.go)
-# install/remove go through `privhelper pkg` (see NEXUS-AGENT-010 above), not a
-# wildcard line here. Only the exact-argument update/upgrade calls remain.
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/dnf update --security -y -q
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/dnf update -y -q
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/dnf upgrade -y -q
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/yum update --security -y -q
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/yum update -y -q
 
 # === Processes (explicit signals only) ===
 # Signal delivery goes through the compiled privhelper (`privhelper kill <SIG>

@@ -299,7 +299,7 @@ describe("install: bootstrap command and install-agent.sh pick the architecture"
     });
     const dl = steps.find((s) => s.id === "binary")!.command;
     expect(dl).toContain('case "$(uname -m)" in x86_64) NEXUS_ARCH=amd64 ;; aarch64) NEXUS_ARCH=arm64 ;;');
-    expect(dl).toContain('[ -n "$NEXUS_ARCH" ] && sudo rm -f /tmp/nexus-agent && curl');
+    expect(dl).toContain('[ -n "$NEXUS_ARCH" ] && [ -n "$NEXUS_OS" ] && sudo rm -f /tmp/nexus-agent && curl'); // INSTALL-4c: + OS
     expect(dl).toContain("/api/agents/download?arch=$NEXUS_ARCH&token=btok");
     // Executed for real: the case statement picks the right value per uname.
     const caseStmt = dl.split("\n")[0];
