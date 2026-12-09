@@ -1,8 +1,15 @@
 const API_BASE = "/api";
 
+/** BUGS-R0 1a — Keycloak session hooks (services/kc-session.ts). */
+export interface ApiAuthSession {
+  ensureFresh(): Promise<void>;
+  recover(staleToken: string | null): Promise<boolean>;
+}
+
 class ApiClient {
   private token: string | null = null;
   private onUnauthorized: (() => void) | null = null;
+  private authSession: ApiAuthSession | null = null;
 
   setToken(token: string | null) {
     this.token = token;
@@ -19,15 +26,31 @@ class ApiClient {
     return this.token ? { Authorization: `Bearer ${this.token}` } : {};
   }
 
-  /** Register a callback triggered on 401 responses (token expired/invalid) */
+  /** Register a callback triggered on 401 responses (token expired/invalid) — LOCAL auth only. */
   setOnUnauthorized(callback: () => void) {
     this.onUnauthorized = callback;
   }
 
+  /**
+   * Keycloak auth (BUGS-R0 1a): the token is refreshed before each call if it
+   * expires within 30 s, and a 401 forces ONE refresh then ONE retry — it never
+   * logs out (only a refresh REFUSED by Keycloak ends the session, handled by
+   * the session itself). null = local auth.
+   */
+  setAuthSession(session: ApiAuthSession | null) {
+    this.authSession = session;
+  }
+
   private async request<T>(
     path: string,
-    options: RequestInit = {}
+    options: RequestInit = {},
+    retried = false
   ): Promise<T> {
+    if (this.authSession) {
+      await this.authSession.ensureFresh();
+    }
+    const sentToken = this.token;
+
     const headers: Record<string, string> = {
       ...((options.headers as Record<string, string>) || {}),
     };
@@ -53,11 +76,17 @@ class ApiClient {
     });
 
     if (!response.ok) {
-      // 401 on a protected endpoint = expired session → force logout.
-      // We exempt /auth/* (login, me, logout) to avoid a loop:
-      // at boot, /me can return 401 if not logged in, which is legitimate
-      // (the useAuth hook handles this by simply staying unauthenticated).
-      if (response.status === 401 && !path.startsWith("/auth/")) {
+      if (response.status === 401 && this.authSession) {
+        // Keycloak: the token was refused (expired while the tab slept, clock
+        // skew…). One forced refresh — shared with the other tabs — then one retry.
+        if (!retried && (await this.authSession.recover(sentToken))) {
+          return this.request<T>(path, options, true);
+        }
+      } else if (response.status === 401 && !path.startsWith("/auth/")) {
+        // LOCAL auth: 401 on a protected endpoint = expired session → force logout.
+        // We exempt /auth/* (login, me, logout) to avoid a loop:
+        // at boot, /me can return 401 if not logged in, which is legitimate
+        // (the useAuth hook handles this by simply staying unauthenticated).
         this.onUnauthorized?.();
       }
       const error = await response.json().catch(() => ({ error: response.statusText }));

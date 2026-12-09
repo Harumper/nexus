@@ -59,8 +59,13 @@ describe("Security Audit — Critical Fixes", () => {
 
   it("should use sessionStorage instead of localStorage for tokens", () => {
     const authHook = readFileSync(resolve(frontendSrc, "hooks/useAuth.tsx"), "utf8");
-    expect(authHook).not.toContain("localStorage");
+    // BUGS-R0 1a: the ONLY localStorage use is the Keycloak session's cross-tab
+    // generation marker (kc-session.ts) — a number, never a token.
+    expect(authHook.match(/localStorage/g)).toEqual(["localStorage"]);
+    expect(authHook).toContain("store: localStorage,");
     expect(authHook).toContain("sessionStorage");
+    const kcSession = readFileSync(resolve(frontendSrc, "services/kc-session.ts"), "utf8");
+    expect(kcSession.match(/store\?\.setItem\([^\n]*/g)).toEqual(["store?.setItem(KC_GENERATION_KEY, String(iat()));"]);
   });
 
   it("should use sessionStorage in all components", () => {

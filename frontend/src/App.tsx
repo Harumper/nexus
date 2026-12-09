@@ -1,13 +1,15 @@
-import { Routes, Route, Navigate, Outlet } from "react-router-dom";
-import { lazy, Suspense } from "react";
+import { Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { useAuth } from "./hooks/useAuth";
+import { clearReturnTo, peekReturnTo, saveReturnTo } from "./services/return-to";
 import { PageLoader } from "./components/ui";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import SetupGate from "./components/SetupGate";
+import AuthStuckGuard from "./components/AuthStuckGuard";
 import Dashboard from "./pages/Dashboard";
 import Machines from "./pages/Machines";
 import MachineEnroll from "./pages/MachineEnroll";
@@ -26,16 +28,36 @@ const Account = lazy(() => import("./pages/Account"));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
-    return <PageLoader />;
+    // BUGS-R0 — never a spinner without a way out (F5 waiting on Keycloak).
+    return (
+      <AuthStuckGuard awaitingAuth>
+        <PageLoader />
+      </AuthStuckGuard>
+    );
   }
 
   if (!isAuthenticated) {
+    // BUGS-R0 1b — come back here after signing in (idempotent write).
+    saveReturnTo(location, sessionStorage);
     return <Navigate to="/login" replace />;
   }
 
   return <>{children}</>;
+}
+
+// BUGS-R0 1b — once authenticated, /login goes back to the remembered page
+// (F5 with Keycloak, kc.login() after an expired session, local login after a
+// 401), "/" otherwise. Read during render (same value on StrictMode's double
+// render), cleared after the commit.
+function AfterLogin() {
+  const to = peekReturnTo(sessionStorage);
+  useEffect(() => {
+    clearReturnTo(sessionStorage);
+  }, []);
+  return <Navigate to={to} replace />;
 }
 
 export default function App() {
@@ -61,7 +83,7 @@ export default function App() {
       <Route
         path="/login"
         element={
-          isAuthenticated ? <Navigate to="/" replace /> : <Login />
+          isAuthenticated ? <AfterLogin /> : <Login />
         }
       />
       <Route

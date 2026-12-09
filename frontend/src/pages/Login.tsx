@@ -4,8 +4,28 @@ import { useAuth } from "../hooks/useAuth";
 import { KeyRound, LogIn } from "lucide-react";
 import { getErrorMessage } from "../services/errors";
 import { ApiError } from "../services/api";
+import AuthStuckGuard from "../components/AuthStuckGuard";
 
+const hasOidcReturn = () =>
+  window.location.hash.includes("code=") || window.location.search.includes("code=");
+
+// BUGS-R0 — the screen waits for authentication, not for the user, while the
+// auth is loading, an OIDC code is being exchanged, or Keycloak-only mode is
+// about to redirect: AuthStuckGuard makes sure that never lasts silently.
 export default function Login() {
+  const { loading, authConfig } = useAuth();
+  const awaitingAuth =
+    loading ||
+    hasOidcReturn() ||
+    (authConfig?.mode === "keycloak" && authConfig.keycloak != null);
+  return (
+    <AuthStuckGuard awaitingAuth={awaitingAuth}>
+      <LoginScreen />
+    </AuthStuckGuard>
+  );
+}
+
+function LoginScreen() {
   const { t } = useTranslation("auth");
   const { login, loginKeycloak, authConfig, loading: authLoading } = useAuth();
   const [username, setUsername] = useState("");
@@ -20,9 +40,7 @@ export default function Login() {
   // the AuthProvider is exchanging the code) OR if auth is still loading.
   useEffect(() => {
     if (authLoading) return;
-    const hasOidcCode =
-      window.location.hash.includes("code=") || window.location.search.includes("code=");
-    if (hasOidcCode) return;
+    if (hasOidcReturn()) return;
     if (authConfig?.mode === "keycloak" && authConfig.keycloak) {
       loginKeycloak();
     }

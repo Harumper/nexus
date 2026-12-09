@@ -10,6 +10,24 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Fixed — Keycloak sessions no longer reload the page and lose it (BUGS-R0 1a/1b)
+- A failed token refresh (Wi-Fi blip, laptop waking up, Keycloak restarting) no
+  longer redirects to Keycloak: it is retried at the next tick, when the tab
+  becomes visible again or when the browser is back online. Only a refresh
+  **refused** by Keycloak (session over) signs in again.
+- A 401 from the API with Keycloak now forces one token refresh and retries the
+  call once — it no longer ends the SSO session (`kc.logout()`).
+- Tabs coordinate: one tab refreshes at a time (Web Locks), the others adopt its
+  tokens (BroadcastChannel) — one refresh for all tabs, none spending a refresh
+  token another tab already rotated. A frozen or stuck tab never blocks the
+  others (bounded waits).
+- The current page is kept across every sign-in round trip: F5, sign-in again
+  after an expired session, local sign-in after a 401 — no more landing on the
+  dashboard.
+- The sign-in screen is never silent: if authentication has not completed after
+  a few seconds, a valid Keycloak session is taken over, otherwise the page is
+  reloaded once, then a clear message with a "Sign in again" button is shown.
+
 ## [0.3.0] - 2026-12-04
 
 First public release: images on ghcr.io, GitHub Release with the signed agent,
