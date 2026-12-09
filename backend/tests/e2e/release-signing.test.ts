@@ -364,7 +364,9 @@ describe("nexus-release.sh — signing both architectures", () => {
     expect(r.stdout).toContain("DIE CHANGELOG.md at master has no '## [9.9.9]' section");
     expect(r.stdout).toContain("REFUSED");
     expect(r.stdout).not.toContain("NOT-REACHED");
-  });
+    // 40 rounds × 50 ms of simulated latency = 2 s minimum, ~2.7 s on an idle
+    // Alpine container: the default 5 s is too tight on a loaded CI runner.
+  }, 30_000);
 
   it("after signing, starts assemble-backend of the tag pipeline — best effort, never fatal (real function, fake GitLab)", async () => {
     const s = read("scripts/nexus-release.sh");
