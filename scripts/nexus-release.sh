@@ -154,8 +154,8 @@ check_token_scope() {
   code="${resp##*$'\n'}"; body="${resp%$'\n'*}"
   case "$code" in
     200)
-      scopes="$(printf '%s' "$body" | grep -oE '"scopes":\[[^]]*\]' | head -n 1)"
-      printf '%s' "$scopes" | grep -q '"api"' \
+      scopes="$(printf '%s' "$body" | grep -oE '"scopes":\[[^]]*\]' | sed -n 1p)"
+      [[ $scopes == *'"api"'* ]] \
         || die "GITLAB_TOKEN lacks the 'api' scope (${scopes:-scopes unknown}) — it creates the tag and uploads the signatures to the Package Registry. Create a project access token with 'api' (Developer role; Maintainer if 'v*' tags are protected)."
       log "token: api scope OK (expires $(printf '%s' "$body" | grep -oE '"expires_at":("[^"]*"|null)' | cut -d: -f2 | tr -d '"'))." ;;
     401) die "GITLAB_TOKEN rejected (HTTP 401) — expired or revoked?" ;;
@@ -189,7 +189,7 @@ fetch_file() {
   [ "$code" = 200 ] || die "cannot read $path at '$ref' (HTTP $code)."
   printf '%s' "$body"
 }
-pkg_version() { sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' | head -n 1; }
+pkg_version() { sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' | sed -n 1p; }
 
 # Creates the tag via the API (api scope). 201 = created; explicit error codes.
 create_tag() {

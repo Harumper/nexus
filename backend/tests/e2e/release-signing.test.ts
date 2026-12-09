@@ -357,7 +357,7 @@ describe("nexus-release.sh — signing both architectures", () => {
     const big = join(ROOT, "CHANGELOG.md");
     const r = await run("bash", ["-c", `set -Eeuo pipefail; die() { echo "DIE $*"; exit 1; }
       fetch_file() { local b; b="$(cat "${big}")"; sleep 0.05; printf '%s' "$b"; }; REF=master
-      v=$(sed -n 's/^## \\[\\([0-9][0-9.]*\\)\\].*/\\1/p' "${big}" | head -n 1)
+      v=$(sed -n 's/^## \\[\\([0-9][0-9.]*\\)\\].*/\\1/p' "${big}" | sed -n 1p)
       for i in $(seq 40); do pkg_b="$v"; ${check}; done; echo PRESENT-OK
       ( pkg_b=9.9.9; ${check}; echo NOT-REACHED ) || echo REFUSED`], { env: { PATH: process.env.PATH } });
     expect(r.stdout).toContain("PRESENT-OK");

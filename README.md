@@ -125,7 +125,7 @@ below, then run it.
 ```bash
 V=0.3.0
 curl -fsSLO "https://github.com/Harumper/nexus/releases/download/v$V/install.sh"
-echo "9696d4b2bbbe826312ef1f0602e26510d37866c398fa0e1fc4ee233a7736883f  install.sh" | sha256sum -c -
+echo "170e34a53e361f1091580b65247fbb9a3f3aa3cb80ed6f4af03cfdd8a0276272  install.sh" | sha256sum -c -
 ```
 
 It must print `install.sh: OK`. Anything else (`FAILED`, `No such file`): stop,

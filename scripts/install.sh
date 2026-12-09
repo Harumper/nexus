@@ -162,7 +162,7 @@ curl -fsSL --max-time 60 "$BASE/$COMPOSE_FILE" -o "$TMP/$COMPOSE_FILE" \
   || die "cannot download $BASE/$COMPOSE_FILE — does release v$VERSION exist? (--version, --release-url)"
 curl -fsSL --max-time 60 "$BASE/SHA256SUMS" -o "$TMP/SHA256SUMS" || die "cannot download $BASE/SHA256SUMS."
 grep -E "^[0-9a-f]{64}  $COMPOSE_FILE\$" "$TMP/SHA256SUMS" > "$TMP/compose.sum" || die "SHA256SUMS of v$VERSION does not list $COMPOSE_FILE."
-(cd "$TMP" && sha256sum -c --quiet compose.sum) >/dev/null 2>&1 || die "$COMPOSE_FILE does NOT match the SHA256SUMS of v$VERSION — nothing changed."
+(cd "$TMP" && sha256sum -c compose.sum) >/dev/null 2>&1 || die "$COMPOSE_FILE does NOT match the SHA256SUMS of v$VERSION — nothing changed."
 ok "$COMPOSE_FILE of v$VERSION downloaded and checked (SHA256SUMS)."
 
 mkdir -p "$DIR"
