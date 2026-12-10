@@ -57,6 +57,13 @@
       "INDEX_UPDATE_FAILED": "La mise à jour de l'index (apt-get update) a échoué : dépôts injoignables ou mal configurés. Aucun paquet n'a été modifié. Détail dans le journal.",
       "DPKG_FAILED": "dpkg a échoué pendant l'installation des paquets. Détail dans le journal.",
       "UPDATE_FAILED": "La mise à jour a échoué. Détail dans le journal. {{error}}"
-    }
-  }
+    },
+    "expired": "Pas de réponse de l'agent avant la limite de la mise à jour (60 min). Vérifie l'état réel de la machine (« Revérifier ») avant de relancer."
+  },
+  "recheck": "Revérifier",
+  "checkedAt": "Liste vérifiée le {{date}}.",
+  "resumed": "Mise à jour en cours sur cette machine : suivi en direct repris.",
+  "checkFailed": "La vérification des mises à jour a échoué : {{error}}",
+  "checkTimeout": "La vérification des mises à jour n'a pas répondu. Réessaie avec « Revérifier ».",
+  "aptBusy": "Une vérification apt est en cours sur cette machine : réessaie dans un instant."
 }

@@ -111,7 +111,7 @@ describe("BUGS-R0 3a — the update's real outcome", () => {
 
   it("handler: the audit log and the failure counter use the real outcome", () => {
     const h = read("backend/src/websocket/handler.ts");
-    expect(h).toMatch(/const updateOutcome = relayUpdateResponse\(machineId, payload, \{\s*broadcast: broadcastToDashboard,\s*\}\);\s*const succeeded = updateOutcome \?\? payload\.success;/);
+    expect(h).toMatch(/const updateOutcome = relayUpdateResponse\(machineId, payload, \{\s*broadcast: broadcastToDashboard,[\s\S]*?\}\);\s*const succeeded = updateOutcome \?\? payload\.success;/);
     expect(h).toContain('const action = succeeded ? "ACTION_COMPLETE" : "ACTION_FAILED";');
     expect(h).toContain("success: succeeded,");
   });
@@ -134,7 +134,7 @@ describe("BUGS-R0 3a — the UI", () => {
     expect(requestEventOwner("a", null)).toBe("pending");
     expect(panel).toMatch(/if \(owner === "pending"\) pendingRef\.current\.push\(msg\);\s*else if \(owner === "mine"\) finish\(msg\.data as UpdateResultEvent\);/);
     expect(panel).toMatch(/requestIdRef\.current = res\.request_id;[\s\S]*?for \(const msg of pending\)/);
-    expect(batch).toMatch(/requestIdsRef\.current\[d\.machineId\] = d\.requestId;[\s\S]*?idsKnownRef\.current = true;[\s\S]*?for \(const msg of pending\) handleResult\(msg\);/);
+    expect(batch).toMatch(/requestIdsRef\.current\[r\.machineId\] = r\.requestId;[\s\S]*?idsKnownRef\.current = true;[\s\S]*?for \(const msg of pending\) handleResult\(msg\);/);
   });
 
   it("both dispatch once their WebSocket listens (at most a few seconds), and the panel never spins forever", () => {

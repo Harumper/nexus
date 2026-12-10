@@ -65,16 +65,19 @@ describe("BUGS-R0 2c — task-managed actions are refused by the generic routes"
   });
 
   it("the list: only known task kinds, each with its own route; lookalikes are not caught", () => {
-    expect(Object.keys(TASK_MANAGED_ACTIONS)).toEqual(["security.audit"]);
+    expect(Object.keys(TASK_MANAGED_ACTIONS)).toEqual(["security.audit", "system.package_list", "system.update", "system.update_security"]);
     expect(taskManagedRefusal("security.audit.progress")).toBeNull();
     expect(taskManagedRefusal("toString")).toBeNull();
     expect(taskManagedRefusal(undefined)).toBeNull();
     for (const { route } of Object.values(TASK_MANAGED_ACTIONS)) expect(route).toMatch(/^POST \/api\/machines\/:id\//);
   });
 
-  it("bulk dispatch allows none of them (2c-2 must decide how a bulk run becomes tasks before adding one)", () => {
-    const bulk = read("backend/src/routes/bulk.ts");
-    const set = bulk.slice(bulk.indexOf("const BULK_ALLOWED_ACTIONS = new Set(["), bulk.indexOf("]);", bulk.indexOf("const BULK_ALLOWED_ACTIONS")));
-    for (const a of Object.keys(TASK_MANAGED_ACTIONS)) expect(set).not.toContain(`"${a}"`);
-  });
+  for (const a of ["system.update", "system.update_security", "system.package_list"]) {
+    it(`${a} is refused by the generic routes too`, async () => {
+      const res = await post("/api/machines/m1/actions/sync", { action_id: a });
+      expect(res.status).toBe(409);
+      expect(res.body.route).toBe(TASK_MANAGED_ACTIONS[a].route);
+      expect(m.sent).toEqual([]);
+    });
+  }
 });

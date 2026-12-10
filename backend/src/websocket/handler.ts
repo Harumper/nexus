@@ -28,7 +28,9 @@ import { relayUpdateResponse } from "../services/update-result-relay.js";
 import { lynisStateFromPackageAction, recordToolState } from "../services/machine-tools.js";
 import { isLynisInstallRequest } from "../services/lynis-ops.js";
 import { recordSignalFromResponse } from "../services/machine-signals.js";
-import { appendTaskProgress, finishTask } from "../services/machine-tasks.js";
+import { APT_UPDATE_KINDS, appendTaskProgress, finishTask } from "../services/machine-tasks.js";
+import { startPackageCheck } from "../services/package-check.js";
+import { packageCheckDeps } from "../services/package-check-deps.js";
 import { updateMachineMetrics, actionsFailed } from "../services/prometheus.js";
 import { redactSensitive } from "../services/audit-redact.js";
 import type {
@@ -316,14 +318,21 @@ async function handleAuthenticatedMessage(
       await handleActionResponse(machineId, payload);
       break;
 
-    case MSG_TYPES.UPDATE_PROGRESS:
-      // Relay the progress (apt system update) to the dashboard clients
+    case MSG_TYPES.UPDATE_PROGRESS: {
+      // Relay the progress (apt system update) to the dashboard clients.
+      // BUGS-R0 2c-2 — also kept on the running update task (live resume; agent
+      // 0.3.0 sends no request_id here: the apt lock = one update per machine).
+      const taskId = await appendTaskProgress(machineId, APT_UPDATE_KINDS, payload?.line, payload?.percent).catch((err) => {
+        console.error("[Tasks] progress update failed:", err);
+        return null;
+      });
       broadcastToDashboard({
         type: "update.progress",
         machine_id: machineId,
-        data: payload,
+        data: { ...payload, task_id: taskId },
       });
       break;
+    }
 
     case MSG_TYPES.AGENT_UPGRADE_PROGRESS:
       // Relay the agent self-upgrade progress (download/install/restart phases,
@@ -397,6 +406,9 @@ async function handleActionResponse(
   // used for the audit log and the failure counter.
   const updateOutcome = relayUpdateResponse(machineId, payload, {
     broadcast: broadcastToDashboard,
+    finishTask: (requestId, outcome) => finishTask(requestId, outcome),
+    // internal start (no user): the list re-check after a successful update
+    onSucceeded: (id) => startPackageCheck(id, undefined, packageCheckDeps),
   });
   const succeeded = updateOutcome ?? payload.success;
 

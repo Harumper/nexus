@@ -5,6 +5,8 @@ import { logAudit } from "../middleware/audit.js";
 import { dispatchAction } from "../services/action-dispatcher.js";
 import { waitForResponse } from "../services/action-response.js";
 import { getAgentSession } from "../websocket/sessions.js";
+import { TASK_MANAGED_ACTIONS } from "../services/machine-tasks.js";
+import { startTaskedAction } from "../services/task-dispatch.js";
 
 // Actions allowed in bulk. We exclude the watchdog-revert actions (netplan,
 // firewall) because they require individual confirmation.
@@ -93,7 +95,11 @@ export async function bulkRoutes(app: FastifyInstance): Promise<void> {
         select: { id: true, name: true, status: true, isCritical: true },
       });
 
-      const mode = body.mode || "sync";
+      // BUGS-R0 2c-2 — a task-managed action (system update) becomes ONE TASK
+      // PER MACHINE: never the raw action, always followed (fire: the outcome
+      // comes per machine over WS and stays in each task).
+      const asTasks = Object.prototype.hasOwnProperty.call(TASK_MANAGED_ACTIONS, body.action_id);
+      const mode = asTasks ? "fire" : body.mode || "sync";
       const timeout = body.timeout || 30_000;
 
       // Dispatch in parallel with concurrency limited to 10
@@ -118,6 +124,37 @@ export async function bulkRoutes(app: FastifyInstance): Promise<void> {
             success: false,
             error: "Agent not connected",
             skipped: true,
+          };
+        }
+        if (asTasks) {
+          const started = await startTaskedAction(machine.id, body.action_id, body.params, { sub: user?.sub, role: user?.role });
+          if (started.ok) {
+            return {
+              machineId: machine.id,
+              machineName: machine.name,
+              success: true,
+              requestId: started.requestId,
+              taskId: started.taskId,
+              async: true,
+            };
+          }
+          if (started.reason === "busy") {
+            // Another apt task holds the machine: skipped, with the reason.
+            return {
+              machineId: machine.id,
+              machineName: machine.name,
+              success: false,
+              skipped: true,
+              code: "TASK_RUNNING",
+              runningTaskId: started.running.id,
+              error: `An apt task (${started.running.kind}) is already running on this machine`,
+            };
+          }
+          return {
+            machineId: machine.id,
+            machineName: machine.name,
+            success: false,
+            error: started.reason === "not_found" ? "Machine not found" : started.refusal.error || "dispatch failed",
           };
         }
         try {

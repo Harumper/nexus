@@ -7,5 +7,9 @@
   "pending": "Pending...",
   "result": "Dispatched: {{dispatched}} | Failed: {{failed}}",
   "start": "Start",
-  "inProgress": "In progress..."
+  "inProgress": "In progress...",
+  "skippedAptBusy": "Skipped: an apt task (check or update) is already running on this machine.",
+  "resultWithSkipped": "Started: {{dispatched}} | Failed: {{failed}} | Skipped: {{skipped}}",
+  "closeKeepsRunning": "Closing stops nothing: each machine goes on with its update (followed in its Updates tab).",
+  "closeWhileRunning": "Close (updates keep running)"
 }

@@ -327,7 +327,7 @@ export default function BulkActionDialog({ machines, onClose, onCompleted }: Pro
                         )}
                       </td>
                       <td className="px-3 py-1.5 truncate max-w-md text-muted-foreground">
-                        {r.error || (r.data ? t("executed") : "—")}
+                        {r.error || (r.taskId ? t("taskStarted") : r.data ? t("executed") : "—")}
                       </td>
                     </tr>
                   ))}

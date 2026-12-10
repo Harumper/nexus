@@ -57,6 +57,13 @@
       "INDEX_UPDATE_FAILED": "Refreshing the package index (apt-get update) failed: repositories unreachable or misconfigured. No package was changed. Details in the log.",
       "DPKG_FAILED": "dpkg failed while installing the packages. Details in the log.",
       "UPDATE_FAILED": "The update failed. Details in the log. {{error}}"
-    }
-  }
+    },
+    "expired": "No answer from the agent before the update's limit (60 min). Check the machine's real state (\"Check again\") before running it again."
+  },
+  "recheck": "Check again",
+  "checkedAt": "List checked on {{date}}.",
+  "resumed": "An update is running on this machine: following it live.",
+  "checkFailed": "The update check failed: {{error}}",
+  "checkTimeout": "The update check did not answer. Try again with \"Check again\".",
+  "aptBusy": "An apt check is running on this machine: try again in a moment."
 }

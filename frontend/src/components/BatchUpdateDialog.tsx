@@ -1,9 +1,10 @@
 import { useState, useCallback, useRef } from "react";
-import { X, Download, Shield, Loader2, CheckCircle2, XCircle } from "lucide-react";
+import { X, Download, Shield, Loader2, CheckCircle2, XCircle, MinusCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useWebSocket } from "../hooks/useWebSocket";
 import type { Machine, WSDashboardMessage } from "../types";
 import { api } from "../services/api";
+import { getErrorMessage } from "../services/errors";
 import { requestEventOwner } from "../services/request-owner";
 import { UPDATE_WS_WAIT_MS, updateFailureKey, type UpdateResultEvent } from "../services/update-result";
 
@@ -13,7 +14,7 @@ interface Props {
 }
 
 interface MachineProgress {
-  status: "pending" | "updating" | "success" | "error";
+  status: "pending" | "updating" | "success" | "error" | "skipped";
   percent: number;
   line: string;
 }
@@ -26,6 +27,7 @@ export default function BatchUpdateDialog({ machines, onClose }: Props) {
   const [result, setResult] = useState<{
     dispatched: number;
     failed: number;
+    skipped: number;
   } | null>(null);
 
   const onlineMachines = machines.filter((m) => m.status === "ONLINE");
@@ -71,8 +73,8 @@ export default function BatchUpdateDialog({ machines, onClose }: Props) {
       if (msg.type === "update.progress" && msg.machine_id) {
         setProgress((prev) => {
           const cur = prev[msg.machine_id!];
-          // a finished machine keeps its outcome
-          if (cur?.status === "success" || cur?.status === "error") return prev;
+          // a finished / skipped machine keeps its outcome
+          if (cur?.status === "success" || cur?.status === "error" || cur?.status === "skipped") return prev;
           return {
             ...prev,
             [msg.machine_id!]: {
@@ -90,6 +92,9 @@ export default function BatchUpdateDialog({ machines, onClose }: Props) {
   );
 
   const { connected } = useWebSocket({ onMessage: handleWsMessage, enabled: running });
+
+  // BUGS-R0 2c-2 — each machine runs its own SYSTEM_UPDATE task on the backend:
+  // closing this dialog stops nothing (each machine's Updates tab follows it).
   const connectedRef = useRef(false);
   connectedRef.current = connected;
 
@@ -115,53 +120,49 @@ export default function BatchUpdateDialog({ machines, onClose }: Props) {
     }
 
     try {
-      const response = await fetch("/api/machines/actions/batch", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...api.authHeaders(),
-        },
-        body: JSON.stringify({
-          action_id: securityOnly ? "system.update_security" : "system.update",
-          machine_ids: onlineMachines.map((m) => m.id),
-        }),
+      // One task per machine (/api/bulk/dispatch); a machine already running an
+      // apt task is skipped, with the reason.
+      const data = await api.bulkDispatch({
+        action_id: securityOnly ? "system.update_security" : "system.update",
+        machineIds: onlineMachines.map((m) => m.id),
       });
-
-      const data = await response.json();
-      for (const d of data.results?.dispatched ?? []) {
-        if (d.machineId && d.requestId) requestIdsRef.current[d.machineId] = d.requestId;
+      const results = data.results ?? [];
+      for (const r of results) {
+        if (r.success && r.requestId) requestIdsRef.current[r.machineId] = r.requestId;
       }
       idsKnownRef.current = true;
       const pending = pendingRef.current;
       pendingRef.current = [];
       for (const msg of pending) handleResult(msg);
       setResult({
-        dispatched: data.dispatched || 0,
-        failed: data.failed || 0,
+        dispatched: results.filter((r) => r.success).length,
+        failed: results.filter((r) => !r.success && !r.skipped).length,
+        skipped: results.filter((r) => r.skipped).length,
       });
-
-      // Mark the failures
-      if (data.results?.failed) {
-        for (const f of data.results.failed) {
-          setProgress((prev) => ({
-            ...prev,
-            [f.machineId]: {
-              status: "error",
-              percent: 0,
-              line: f.error,
-            },
-          }));
-        }
+      for (const r of results) {
+        if (r.success) continue;
+        const line = r.code === "TASK_RUNNING" ? t("skippedAptBusy") : r.error || t("common:errors.generic");
+        setProgress((prev) => ({
+          ...prev,
+          [r.machineId]: { status: r.skipped ? "skipped" : "error", percent: 0, line },
+        }));
       }
     } catch (err) {
-      setResult({ dispatched: 0, failed: onlineMachines.length });
+      idsKnownRef.current = true;
+      setResult({ dispatched: 0, failed: onlineMachines.length, skipped: 0 });
+      const line = getErrorMessage(err, t("common:errors.generic"));
+      setProgress((prev) => {
+        const next = { ...prev };
+        for (const m of onlineMachines) next[m.id] = { status: "error", percent: 0, line };
+        return next;
+      });
     }
   };
 
   const allDone =
     running &&
     Object.values(progress).every(
-      (p) => p.status === "success" || p.status === "error"
+      (p) => p.status === "success" || p.status === "error" || p.status === "skipped"
     );
 
   return (
@@ -244,6 +245,9 @@ export default function BatchUpdateDialog({ machines, onClose }: Props) {
                           {p?.status === "updating" && (
                             <Loader2 className="w-4 h-4 text-primary animate-spin" />
                           )}
+                          {p?.status === "skipped" && (
+                            <MinusCircle className="w-4 h-4 text-muted-foreground" />
+                          )}
                           {p?.status === "pending" && (
                             <div className="w-4 h-4 rounded-full border-2 border-muted-foreground/30" />
                           )}
@@ -282,7 +286,7 @@ export default function BatchUpdateDialog({ machines, onClose }: Props) {
 
               {result && (
                 <div className="rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">
-                  {t("result", { dispatched: result.dispatched, failed: result.failed })}
+                  {t("resultWithSkipped", { dispatched: result.dispatched, failed: result.failed, skipped: result.skipped })}
                 </div>
               )}
             </>
@@ -313,13 +317,15 @@ export default function BatchUpdateDialog({ machines, onClose }: Props) {
               </button>
             </>
           ) : (
-            <button
-              onClick={onClose}
-              disabled={!allDone}
-              className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
-            >
-              {allDone ? t("common:actions.close") : t("inProgress")}
-            </button>
+            <div className="w-full space-y-2">
+              {!allDone && <p className="text-xs text-muted-foreground text-center">{t("closeKeepsRunning")}</p>}
+              <button
+                onClick={onClose}
+                className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+              >
+                {allDone ? t("common:actions.close") : t("closeWhileRunning")}
+              </button>
+            </div>
           )}
         </div>
       </div>

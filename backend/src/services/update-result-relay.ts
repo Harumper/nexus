@@ -77,6 +77,13 @@ export function classifyUpdateResponse(payload: {
 
 export interface UpdateRelayDeps {
   broadcast: (msg: { type: string; machine_id: string; data: unknown }) => void;
+  /** BUGS-R0 2c-2 — ends the update's MachineTask with its outcome and code. */
+  finishTask?: (
+    requestId: string,
+    outcome: { status: "SUCCEEDED" | "FAILED"; result?: unknown; errorCode?: string; error?: string },
+  ) => Promise<unknown>;
+  /** After a SUCCESSFUL update: re-check the list (the stored one is now stale). */
+  onSucceeded?: (machineId: string) => Promise<unknown>;
 }
 
 /**
@@ -90,6 +97,19 @@ export function relayUpdateResponse(
 ): boolean | undefined {
   if (!payload.action_id || !UPDATE_ACTIONS.has(payload.action_id)) return undefined;
   const outcome = classifyUpdateResponse(payload);
+  if (payload.request_id && deps.finishTask) {
+    deps
+      .finishTask(payload.request_id, {
+        status: outcome.success ? "SUCCEEDED" : "FAILED",
+        result: outcome,
+        errorCode: outcome.code ?? undefined,
+        error: outcome.error,
+      })
+      .catch((err) => console.error("[Updates] update task update failed:", err))
+      // The re-check needs the apt lock: only once the update's task is closed.
+      .then(() => (outcome.success ? deps.onSucceeded?.(machineId) : undefined))
+      .catch((err) => console.error("[Updates] list re-check after update failed:", err));
+  }
   deps.broadcast({
     type: "update.result",
     machine_id: machineId,

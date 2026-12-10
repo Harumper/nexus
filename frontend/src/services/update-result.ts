@@ -34,3 +34,59 @@ export function updateFailureKey(code: unknown): `result.errors.${UpdateFailureC
   const known = (UPDATE_FAILURE_CODES as readonly unknown[]).includes(code) ? (code as UpdateFailureCode) : "UPDATE_FAILED";
   return `result.errors.${known}`;
 }
+
+// ---- BUGS-R0 2c-2 — the apt tasks (list check, system update) ----
+
+/** The apt tasks share one lock per machine: what the panel looks for when it opens. */
+export const APT_TASK_KINDS = "PACKAGE_CHECK,SYSTEM_UPDATE,SYSTEM_UPDATE_SECURITY";
+export const UPDATE_TASK_KINDS = "SYSTEM_UPDATE,SYSTEM_UPDATE_SECURITY";
+/** The check's task expires at 3 min (backend): give up waiting a little later. */
+export const CHECK_CLIENT_TIMEOUT_MS = 4 * 60_000;
+
+export function isUpdateTaskKind(kind: unknown): boolean {
+  return kind === "SYSTEM_UPDATE" || kind === "SYSTEM_UPDATE_SECURITY";
+}
+
+interface TaskLike {
+  kind: string;
+  status: string;
+  requestId: string;
+  finishedAt: string | null;
+  errorCode?: string | null;
+  error?: string | null;
+  result?: unknown;
+}
+
+/** 409 TASK_RUNNING from an apt route: the running apt task (check or update), else null. */
+export function runningAptTaskFrom<T extends TaskLike>(err: unknown): T | null {
+  if (!err || typeof err !== "object") return null;
+  const e = err as { status?: unknown; body?: { code?: unknown; task?: unknown } };
+  if (e.status !== 409 || e.body?.code !== "TASK_RUNNING") return null;
+  const task = e.body.task as T | undefined;
+  return task && task.status === "RUNNING" && typeof task.requestId === "string" ? task : null;
+}
+
+/** Show the last update's outcome when it is newer than the list shown (else the list says it all). */
+export function lastUpdateWorthShowing(
+  lastUpdate: Pick<TaskLike, "finishedAt"> | null | undefined,
+  lastCheck: Pick<TaskLike, "finishedAt"> | null | undefined,
+): boolean {
+  if (!lastUpdate?.finishedAt) return false;
+  if (!lastCheck?.finishedAt) return true;
+  return Date.parse(lastUpdate.finishedAt) > Date.parse(lastCheck.finishedAt);
+}
+
+/** The outcome kept in a finished update task, as the live `update.result` event. null = expired (no answer). */
+export function updateEventFromTask(task: TaskLike): UpdateResultEvent | null {
+  if (task.status === "EXPIRED") return null;
+  const r = (task.result ?? {}) as Partial<UpdateResultEvent>;
+  return {
+    request_id: task.requestId,
+    success: task.status === "SUCCEEDED",
+    code: (r.code ?? (task.errorCode as UpdateFailureCode | null) ?? null) as UpdateFailureCode | null,
+    dpkg_incomplete: r.dpkg_incomplete === true,
+    package_count: typeof r.package_count === "number" ? r.package_count : 0,
+    error: typeof r.error === "string" ? r.error : task.error ?? "",
+    output_tail: typeof r.output_tail === "string" ? r.output_tail : "",
+  };
+}

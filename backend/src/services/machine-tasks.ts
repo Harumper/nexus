@@ -16,14 +16,23 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./database.js";
 
-export const TASK_KINDS = ["SECURITY_AUDIT"] as const;
+export const TASK_KINDS = ["SECURITY_AUDIT", "PACKAGE_CHECK", "SYSTEM_UPDATE", "SYSTEM_UPDATE_SECURITY"] as const;
 export type TaskKind = (typeof TASK_KINDS)[number];
 
 export const TASK_RULES: Record<TaskKind, { lockKey: string | null; maxMs: number }> = {
   // Agent 0.3.0 stops Lynis after 5 min (security_audit.go); 1 min of margin
   // for the answer to come back. 2d raises the agent limit (and this one).
   SECURITY_AUDIT: { lockKey: "lynis", maxMs: 6 * 60_000 },
+  // apt: one task at a time per machine (check, update — dpkg's own lock would
+  // make the second one fail anyway). The check waits 150 s for the list
+  // (services/package-check.ts). Agent 0.3.0 puts no limit on an update: 60 min.
+  PACKAGE_CHECK: { lockKey: "apt", maxMs: 3 * 60_000 },
+  SYSTEM_UPDATE: { lockKey: "apt", maxMs: 60 * 60_000 },
+  SYSTEM_UPDATE_SECURITY: { lockKey: "apt", maxMs: 60 * 60_000 },
 };
+
+/** The apt tasks (system update progress lines belong to the running one). */
+export const APT_UPDATE_KINDS: TaskKind[] = ["SYSTEM_UPDATE", "SYSTEM_UPDATE_SECURITY"];
 
 /**
  * Actions run ONLY as tasks, through their own route: the generic action
@@ -33,6 +42,12 @@ export const TASK_RULES: Record<TaskKind, { lockKey: string | null; maxMs: numbe
  */
 export const TASK_MANAGED_ACTIONS: Record<string, { kind: TaskKind; route: string }> = {
   "security.audit": { kind: "SECURITY_AUDIT", route: "POST /api/machines/:id/security/audit" },
+  "system.package_list": { kind: "PACKAGE_CHECK", route: "POST /api/machines/:id/updates/check" },
+  "system.update": { kind: "SYSTEM_UPDATE", route: "POST /api/machines/:id/updates/apply" },
+  "system.update_security": {
+    kind: "SYSTEM_UPDATE_SECURITY",
+    route: 'POST /api/machines/:id/updates/apply {"security_only":true}',
+  },
 };
 
 /** The refusal of a task-managed action on a generic route (409), or null. */
@@ -145,15 +160,16 @@ export async function discardTask(taskId: string, db: Db = prisma): Promise<void
  */
 export async function appendTaskProgress(
   machineId: string,
-  kind: TaskKind,
+  kind: TaskKind | TaskKind[],
   line: string | undefined,
   percent: number | undefined,
   db: Db = prisma,
 ): Promise<string | null> {
-  let live = liveByMachineKind.get(mk(machineId, kind));
+  const kinds = Array.isArray(kind) ? kind : [kind];
+  let live = kinds.map((k) => liveByMachineKind.get(mk(machineId, k))).find(Boolean);
   if (!live) {
     // Started before a backend restart: re-attach (earlier lines are lost).
-    const running = await db.machineTask.findFirst({ where: { machineId, kind, status: "RUNNING" }, orderBy: { startedAt: "desc" } });
+    const running = await db.machineTask.findFirst({ where: { machineId, kind: { in: kinds }, status: "RUNNING" }, orderBy: { startedAt: "desc" } });
     if (!running) return null;
     live = trackLive(running);
   }
@@ -292,16 +308,27 @@ export function toPublicTask(t: TaskRow, opts: { log?: boolean; result?: boolean
   return out;
 }
 
-/** The running task of this kind (live resume), with its output so far. */
-export async function getCurrentTask(machineId: string, kind: TaskKind, db: Db = prisma): Promise<PublicTask | null> {
-  const t = await db.machineTask.findFirst({ where: { machineId, kind, status: "RUNNING" }, orderBy: { startedAt: "desc" } });
+const kindsOf = (k: TaskKind | TaskKind[]) => (Array.isArray(k) ? k : [k]);
+
+/** The running task of this kind / these kinds (live resume), with its output so far. */
+export async function getCurrentTask(machineId: string, kind: TaskKind | TaskKind[], db: Db = prisma): Promise<PublicTask | null> {
+  const t = await db.machineTask.findFirst({ where: { machineId, kind: { in: kindsOf(kind) }, status: "RUNNING" }, orderBy: { startedAt: "desc" } });
   return t ? toPublicTask(t, { log: true }) : null;
 }
 
-/** The last successful task of this kind, with its full result. */
-export async function getLatestSucceeded(machineId: string, kind: TaskKind, db: Db = prisma): Promise<PublicTask | null> {
-  const t = await db.machineTask.findFirst({ where: { machineId, kind, status: "SUCCEEDED" }, orderBy: { finishedAt: "desc" } });
+/** The last successful task of this kind / these kinds, with its full result. */
+export async function getLatestSucceeded(machineId: string, kind: TaskKind | TaskKind[], db: Db = prisma): Promise<PublicTask | null> {
+  const t = await db.machineTask.findFirst({ where: { machineId, kind: { in: kindsOf(kind) }, status: "SUCCEEDED" }, orderBy: { finishedAt: "desc" } });
   return t ? toPublicTask(t, { result: true }) : null;
+}
+
+/** The last finished task (any outcome) of these kinds, with its result, log and error. */
+export async function getLatestFinished(machineId: string, kind: TaskKind | TaskKind[], db: Db = prisma): Promise<PublicTask | null> {
+  const t = await db.machineTask.findFirst({
+    where: { machineId, kind: { in: kindsOf(kind) }, status: { not: "RUNNING" } },
+    orderBy: { finishedAt: "desc" },
+  });
+  return t ? toPublicTask(t, { result: true, log: true }) : null;
 }
 
 /** History (no log, no result). */

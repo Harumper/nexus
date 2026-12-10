@@ -106,5 +106,6 @@
     "tls": "TLS (https)",
     "hostRequired": "Loki host is required.",
     "portRequired": "Port is required."
-  }
+  },
+  "taskStarted": "Task started — followed in the machine's Updates tab"
 }

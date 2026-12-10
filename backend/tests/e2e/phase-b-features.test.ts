@@ -193,7 +193,9 @@ describe("F1 — Package pinning (apt-mark)", () => {
 
   it("should show Hold column in UpdatePanel", () => {
     const content = readFileSync(resolve(frontendSrc, "components/UpdatePanel.tsx"), "utf8");
-    expect(content).toContain("packageHoldsList");
+    // BUGS-R0 2c-2 — the holds are read with each list check (package-check.ts) and kept with it
+    expect(content).toContain("if (Array.isArray(data.holds)) setHolds(new Set(data.holds));");
+    expect(readFileSync(resolve(__dirname, "../../src/services/package-check.ts"), "utf8")).toContain('action_id: "package.holds_list"');
     expect(content).toContain("toggleHold");
     expect(content).toContain("Hold");
   });

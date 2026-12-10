@@ -28,6 +28,27 @@ the "Supply chain & agent integrity" section of the README.
   a few seconds, a valid Keycloak session is taken over, otherwise the page is
   reloaded once, then a clear message with a "Sign in again" button is shown.
 
+### Fixed — the list of updates and the system update survive leaving the page (BUGS-R0 2c-2)
+- The list of pending updates is kept (a `PACKAGE_CHECK` task, with the holds
+  and its date): the Updates panel opens on it ("List checked on …") instead
+  of an empty panel, and "Check again" starts a new check. Before, the list
+  lived in the page only and vanished on a tab switch (BUG 4).
+- The system update (`SYSTEM_UPDATE` / `SYSTEM_UPDATE_SECURITY`) is a task:
+  coming back to the panel during an update follows it live (output so far,
+  then the stream); its outcome and failure code (3a) are kept, and the last
+  outcome is shown on opening when it is newer than the list. A successful
+  update re-checks the list automatically.
+- One apt task at a time per machine (check or update, `apt` lock): a second
+  start answers `409 TASK_RUNNING` and the panel follows the running update.
+- New routes `POST /api/machines/:id/updates/check` and `/updates/apply`
+  (`{"security_only": true}` for security updates only). `system.package_list`,
+  `system.update` and `system.update_security` are refused by the generic
+  action routes (`409 ACTION_REQUIRES_TASK`).
+- Fleet update: `/api/bulk/dispatch` starts ONE TASK PER MACHINE instead of
+  sending the raw action; a machine already running an apt task is skipped,
+  with the reason. The dashboard's "Update all" dialog goes through it, follows
+  each machine, and can be closed at any time without stopping anything.
+
 ### Changed — task-managed actions only run through their own route; DB tests in CI (BUGS-R0 2c)
 - The generic action routes (`/actions/sync`, `/actions`, `/actions/batch`)
   answer `409 ACTION_REQUIRES_TASK` with the route to use for an action that

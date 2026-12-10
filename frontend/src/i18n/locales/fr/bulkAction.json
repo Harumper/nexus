@@ -106,5 +106,6 @@
     "tls": "TLS (https)",
     "hostRequired": "L'hôte Loki est requis.",
     "portRequired": "Le port est requis."
-  }
+  },
+  "taskStarted": "Tâche lancée — suivie dans l'onglet Mises à jour de la machine"
 }

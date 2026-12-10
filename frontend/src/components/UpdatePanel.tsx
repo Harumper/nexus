@@ -20,15 +20,23 @@ import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { Dialog } from "./ui/Dialog";
-import type { WSDashboardMessage } from "../types";
+import type { WSDashboardMessage, MachineTaskView } from "../types";
 import { requestEventOwner } from "../services/request-owner";
 import {
+  APT_TASK_KINDS,
+  CHECK_CLIENT_TIMEOUT_MS,
   DPKG_REPAIR_COMMANDS,
   UPDATE_SILENCE_MS,
+  UPDATE_TASK_KINDS,
   UPDATE_WS_WAIT_MS,
+  isUpdateTaskKind,
+  lastUpdateWorthShowing,
+  runningAptTaskFrom,
+  updateEventFromTask,
   updateFailureKey,
   type UpdateResultEvent,
 } from "../services/update-result";
+import { formatDateTime } from "../lib/format";
 
 interface UpdatePanelProps {
   machineId: string;
@@ -88,7 +96,10 @@ export default function UpdatePanel({
   // BUGS-R0 3a — the outcome comes from update.result (the agent's REAL answer,
   // relayed by the backend), never from the 100 % progress line: the agent
   // sends it even when apt fails. Our request_id; events received before the
-  // dispatch returned it are kept and replayed then.
+  // start returned it are kept and replayed then.
+  // BUGS-R0 2c-2 — the update and the list check are apt TASKS kept by the
+  // backend: the panel opens on the last list (with its date) and, if an
+  // update is running, follows it live (output so far, then the stream).
   const requestIdRef = useRef<string | null>(null);
   const pendingRef = useRef<WSDashboardMessage[]>([]);
   const lastEventRef = useRef(0);
@@ -96,16 +107,15 @@ export default function UpdatePanel({
   useEffect(() => {
     updatingRef.current = updating;
   }, [updating]);
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
+  // A check is running (ours, another user's, or the one after an update): any
+  // updates.check.result for this machine ends the wait — the list is the machine's.
+  const checkWaitRef = useRef<number | null>(null);
 
-  const finish = useCallback(
+  const showOutcome = useCallback(
     (ev: UpdateResultEvent) => {
-      if (!updatingRef.current) return;
-      updatingRef.current = false;
-      setUpdating(false);
-      setProgress(null);
       if (ev.success) {
         setResult({ success: true, message: t("result.done", { count: ev.package_count }) });
-        setPackageData(null); // Refresh the list after update
         return;
       }
       // apt's own words: the progress stream may not have carried them
@@ -126,10 +136,66 @@ export default function UpdatePanel({
     [t]
   );
 
+  const startCheckWait = useCallback(() => {
+    checkWaitRef.current = Date.now();
+    setLoadingList(true);
+  }, []);
+
+  const finish = useCallback(
+    (ev: UpdateResultEvent) => {
+      if (!updatingRef.current) return;
+      updatingRef.current = false;
+      setUpdating(false);
+      setProgress(null);
+      showOutcome(ev);
+      // A successful update makes the backend re-check the list.
+      if (ev.success) startCheckWait();
+    },
+    [showOutcome, startCheckWait]
+  );
+
+  const failUpdate = useCallback((message: string) => {
+    updatingRef.current = false;
+    setUpdating(false);
+    setProgress(null);
+    setResult({ success: false, message });
+  }, []);
+
+  // Follow a running update task (the page came back to it, or a 409).
+  const followUpdate = useCallback(
+    (task: MachineTaskView) => {
+      requestIdRef.current = task.requestId;
+      lastEventRef.current = Date.now();
+      updatingRef.current = true;
+      setUpdating(true);
+      setResult(null);
+      const lines = task.log ?? [];
+      setLog([t("resumed"), ...lines]);
+      setProgress({ line: lines[lines.length - 1] ?? t("resumed"), percent: task.progress });
+      const pending = pendingRef.current;
+      pendingRef.current = [];
+      for (const msg of pending) {
+        if (requestEventOwner((msg.data as { request_id?: unknown })?.request_id, task.requestId) === "mine") {
+          finish(msg.data as UpdateResultEvent);
+        }
+      }
+    },
+    [t, finish]
+  );
+
+  const applyCheck = useCallback((r: { result?: unknown; finishedAt?: string | null; checked_at?: string }) => {
+    const data = (r.result ?? null) as (PackageListResult & { holds?: string[] | null }) | null;
+    if (!data) return;
+    setPackageData({ ...data, packages: data.packages ?? [] });
+    if (Array.isArray(data.holds)) setHolds(new Set(data.holds));
+    setCheckedAt(r.finishedAt ?? r.checked_at ?? null);
+  }, []);
+
   const handleWsMessage = useCallback(
     (msg: WSDashboardMessage) => {
       if (msg.machine_id !== machineId) return;
       if (msg.type === "update.progress") {
+        if (!updatingRef.current) return;
         lastEventRef.current = Date.now();
         const data = msg.data as UpdateProgress;
         setProgress(data);
@@ -140,54 +206,93 @@ export default function UpdatePanel({
         const owner = requestEventOwner((msg.data as { request_id?: unknown })?.request_id, requestIdRef.current);
         if (owner === "pending") pendingRef.current.push(msg);
         else if (owner === "mine") finish(msg.data as UpdateResultEvent);
+      } else if (msg.type === "updates.check.result") {
+        const d = msg.data as { success?: boolean; result?: unknown; checked_at?: string; error?: string };
+        checkWaitRef.current = null;
+        setLoadingList(false);
+        if (d.success) applyCheck(d);
+        else setResult({ success: false, message: t("checkFailed", { error: d.error || "" }) });
+      } else if (msg.type === "task.updated") {
+        const d = msg.data as { request_id?: unknown; status?: unknown };
+        if (d.status === "EXPIRED" && requestIdRef.current && d.request_id === requestIdRef.current && updatingRef.current) {
+          failUpdate(t("result.expired"));
+        }
       }
     },
-    [machineId, finish]
+    [machineId, finish, applyCheck, failUpdate, t]
   );
 
-  const { connected } = useWebSocket({ onMessage: handleWsMessage, enabled: updating });
+  // Always on while the panel is shown: a check started elsewhere (or after an
+  // update) refreshes the list here too.
+  const { connected } = useWebSocket({ onMessage: handleWsMessage });
+
+  // Opening the panel: the last list (with its date), a running apt task, the
+  // last update's outcome if newer than the list. No agent call.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const [current, lastCheck, lastUpdate] = await Promise.all([
+        api.currentTask(machineId, APT_TASK_KINDS).then((r) => r.task).catch(() => null),
+        api.latestTask(machineId, "PACKAGE_CHECK").then((r) => r.task).catch(() => null),
+        api.latestTask(machineId, UPDATE_TASK_KINDS, "finished").then((r) => r.task).catch(() => null),
+      ]);
+      if (cancelled) return;
+      if (lastCheck) applyCheck(lastCheck);
+      if (current && isUpdateTaskKind(current.kind)) {
+        followUpdate(current);
+      } else {
+        if (current?.kind === "PACKAGE_CHECK") startCheckWait();
+        if (lastUpdate && lastUpdateWorthShowing(lastUpdate, lastCheck)) {
+          setLog(lastUpdate.log ?? []);
+          const ev = updateEventFromTask(lastUpdate);
+          if (ev) showOutcome(ev);
+          else setResult({ success: false, message: t("result.expired") });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [machineId]);
 
   // No progress nor result for a long time: say so instead of spinning forever.
   useEffect(() => {
     if (!updating) return;
     const iv = setInterval(() => {
       if (updatingRef.current && Date.now() - lastEventRef.current > UPDATE_SILENCE_MS) {
-        updatingRef.current = false;
-        setUpdating(false);
-        setProgress(null);
-        setResult({ success: false, message: t("result.silence", { minutes: UPDATE_SILENCE_MS / 60_000 }) });
+        failUpdate(t("result.silence", { minutes: UPDATE_SILENCE_MS / 60_000 }));
       }
     }, 10_000);
     return () => clearInterval(iv);
-  }, [updating, t]);
+  }, [updating, t, failUpdate]);
 
-  // Load the package list + holds in parallel
+  // A check that never answers (backend restarted…): stop waiting.
+  useEffect(() => {
+    if (!loadingList) return;
+    const iv = setInterval(() => {
+      if (checkWaitRef.current !== null && Date.now() - checkWaitRef.current > CHECK_CLIENT_TIMEOUT_MS) {
+        checkWaitRef.current = null;
+        setLoadingList(false);
+        setResult({ success: false, message: t("checkTimeout") });
+      }
+    }, 5_000);
+    return () => clearInterval(iv);
+  }, [loadingList, t]);
+
+  // "Check again": a PACKAGE_CHECK task; the list comes as updates.check.result.
   const checkUpdates = async () => {
-    setLoadingList(true);
     setResult(null);
-    setPackageData(null);
+    startCheckWait();
     try {
-      const [resp, holdsResp] = await Promise.all([
-        api.dispatchActionSync<PackageListResult>(
-          machineId,
-          "system.package_list",
-          undefined,
-          60_000
-        ),
-        api.packageHoldsList(machineId).catch(() => null),
-      ]);
-      // Normalize packages: the agent (Go) serializes an empty slice as `null`
-      // (not `[]`) when the system is up to date → without this, the .filter/.map
-      // at render would crash (blank page after applying updates).
-      const data = resp.data;
-      setPackageData(
-        data ? { ...data, packages: data.packages ?? [] } : null
-      );
-      setHolds(new Set(holdsResp?.data?.holds || []));
+      await api.updatesCheck(machineId);
     } catch (err) {
-      setResult({ success: false, message: getErrorMessage(err, t("common:errors.generic")) });
-    } finally {
+      const running = runningAptTaskFrom<MachineTaskView>(err);
+      if (running?.kind === "PACKAGE_CHECK") return; // already checking: its result will come
+      checkWaitRef.current = null;
       setLoadingList(false);
+      if (running && isUpdateTaskKind(running.kind)) followUpdate(running);
+      else setResult({ success: false, message: getErrorMessage(err, t("common:errors.generic")) });
     }
   };
 
@@ -212,8 +317,9 @@ export default function UpdatePanel({
     }
   };
 
-  // Launch an update: the dispatch waits for our WebSocket (an `apt-get
-  // update` failure can come back within a second), at most UPDATE_WS_WAIT_MS.
+  // Launch an update (SYSTEM_UPDATE task): the start waits for our WebSocket
+  // (an `apt-get update` failure can come back within a second), at most
+  // UPDATE_WS_WAIT_MS.
   const [launch, setLaunch] = useState<{ securityOnly: boolean; at: number } | null>(null);
   const [wsWaitOver, setWsWaitOver] = useState(false);
   const startUpdate = (securityOnly: boolean) => {
@@ -237,9 +343,8 @@ export default function UpdatePanel({
     if (!launch || !(connected || wsWaitOver)) return;
     const { securityOnly } = launch;
     setLaunch(null);
-    const actionId = securityOnly ? "system.update_security" : "system.update";
     api
-      .dispatchAction(machineId, actionId)
+      .updatesApply(machineId, securityOnly)
       .then((res) => {
         requestIdRef.current = res.request_id;
         const pending = pendingRef.current;
@@ -251,12 +356,12 @@ export default function UpdatePanel({
         }
       })
       .catch((err) => {
-        updatingRef.current = false;
-        setUpdating(false);
-        setProgress(null);
-        setResult({ success: false, message: getErrorMessage(err) });
+        const running = runningAptTaskFrom<MachineTaskView>(err);
+        if (running && isUpdateTaskKind(running.kind)) followUpdate(running);
+        else if (running) failUpdate(t("aptBusy"));
+        else failUpdate(getErrorMessage(err));
       });
-  }, [launch, connected, wsWaitOver, machineId, finish]);
+  }, [launch, connected, wsWaitOver, machineId, finish, followUpdate, failUpdate, t]);
 
   const securityPkgs =
     (packageData?.packages ?? []).filter((p) => p.security_update);
@@ -290,9 +395,16 @@ export default function UpdatePanel({
           ) : (
             <RefreshCw className="w-3.5 h-3.5" />
           )}
-          {loadingList ? t("checking") : t("check")}
+          {loadingList ? t("checking") : checkedAt ? t("recheck") : t("check")}
         </button>
       </div>
+
+      {/* BUGS-R0 2c-2 — the list shown is the last check's, kept by the backend */}
+      {checkedAt && (
+        <p className="text-xs text-muted-foreground" data-testid="updates-checked-at">
+          {t("checkedAt", { date: formatDateTime(checkedAt) })}
+        </p>
+      )}
 
       {/* Result / Error */}
       {result && (

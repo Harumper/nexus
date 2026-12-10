@@ -774,10 +774,25 @@ class ApiClient {
     );
   }
 
-  async latestTask(id: string, kind: string) {
+  async latestTask(id: string, kind: string, status: "succeeded" | "finished" = "succeeded") {
     return this.request<{ task: import("../types").MachineTaskView | null }>(
-      `/machines/${id}/tasks/latest?kind=${encodeURIComponent(kind)}`
+      `/machines/${id}/tasks/latest?kind=${encodeURIComponent(kind)}&status=${status}`
     );
+  }
+
+  // BUGS-R0 2c-2 — apt tasks: the list check and the system update (202; the
+  // outcome comes over WS: updates.check.result / update.result).
+  async updatesCheck(id: string) {
+    return this.request<{ success: boolean; task_id: string; request_id: string }>(`/machines/${id}/updates/check`, {
+      method: "POST",
+    });
+  }
+
+  async updatesApply(id: string, securityOnly: boolean) {
+    return this.request<{ success: boolean; task_id: string; request_id: string }>(`/machines/${id}/updates/apply`, {
+      method: "POST",
+      body: JSON.stringify({ security_only: securityOnly }),
+    });
   }
 
   async securityScans(id: string, limit = 50) {
@@ -1073,6 +1088,10 @@ class ApiClient {
         error?: string;
         data?: any;
         skipped?: boolean;
+        /** BUGS-R0 2c-2 — a task-managed action: the task started on this machine. */
+        taskId?: string;
+        requestId?: string;
+        code?: string;
         async?: boolean;
       }>;
     }>("/bulk/dispatch", {

@@ -7,5 +7,9 @@
   "pending": "En attente...",
   "result": "Distribué : {{dispatched}} | Échec : {{failed}}",
   "start": "Lancer",
-  "inProgress": "En cours..."
+  "inProgress": "En cours...",
+  "skippedAptBusy": "Sautée : une tâche apt (vérification ou mise à jour) est déjà en cours sur cette machine.",
+  "resultWithSkipped": "Lancées : {{dispatched}} | Échec : {{failed}} | Sautées : {{skipped}}",
+  "closeKeepsRunning": "Fermer n'arrête rien : chaque machine poursuit sa mise à jour (suivie dans son onglet Mises à jour).",
+  "closeWhileRunning": "Fermer (les mises à jour continuent)"
 }
