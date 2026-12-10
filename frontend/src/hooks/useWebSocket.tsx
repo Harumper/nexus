@@ -9,11 +9,6 @@ interface UseWebSocketOptions {
 export function useWebSocket({ onMessage, enabled = true }: UseWebSocketOptions) {
   const wsRef = useRef<WebSocket | null>(null);
   const [connected, setConnected] = useState(false);
-  const reconnectTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // True as long as a connection is desired (enabled + mounted). Set to false on
-  // cleanup (enabled→false or unmount) to prevent onclose from restarting a
-  // zombie reconnection after an intentional disconnect.
-  const wantConnection = useRef(false);
 
   // Store onMessage in a ref to prevent the hook from reconnecting
   // every time the parent re-renders (onMessage = new reference on
@@ -21,33 +16,42 @@ export function useWebSocket({ onMessage, enabled = true }: UseWebSocketOptions)
   const onMessageRef = useRef(onMessage);
   onMessageRef.current = onMessage;
 
-  const connect = useCallback(() => {
-    if (!enabled) {
-      wantConnection.current = false;
-      return;
-    }
-    wantConnection.current = true;
+  // One connection LIFETIME per effect run (mount, enabled → true). Everything a
+  // socket does is ignored once its lifetime ended or once it is no longer the
+  // current socket: a socket closing late (unmount, StrictMode remount, enabled
+  // flipping) must neither reconnect nor deliver messages to a screen that
+  // left — that orphan socket was never closed and reported outcomes twice.
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    let current: WebSocket | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/ws/dashboard`;
-
-    // Local auth (post-migration): httpOnly cookie sent automatically
-    // by the browser on the WebSocket upgrade — no token on the JS side.
-    // Keycloak auth: token on the JS side (kc.token), passed via Sec-WebSocket-Protocol
-    // to avoid it appearing in logs/URL.
-    const token = sessionStorage.getItem("nexus_token");
-
-    try {
-      const ws = token
-        ? new WebSocket(wsUrl, ["nexus-auth", token])
-        : new WebSocket(wsUrl);
+    const open = () => {
+      if (!alive) return;
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const wsUrl = `${protocol}//${window.location.host}/ws/dashboard`;
+      // Local auth (post-migration): httpOnly cookie sent automatically
+      // by the browser on the WebSocket upgrade — no token on the JS side.
+      // Keycloak auth: token on the JS side (kc.token), passed via Sec-WebSocket-Protocol
+      // to avoid it appearing in logs/URL.
+      const token = sessionStorage.getItem("nexus_token");
+      let ws: WebSocket;
+      try {
+        ws = token ? new WebSocket(wsUrl, ["nexus-auth", token]) : new WebSocket(wsUrl);
+      } catch {
+        timer = setTimeout(open, 3000);
+        return;
+      }
+      current = ws;
       wsRef.current = ws;
+      const mine = () => alive && current === ws;
 
       ws.onopen = () => {
-        setConnected(true);
+        if (mine()) setConnected(true);
       };
-
       ws.onmessage = (event) => {
+        if (!mine()) return;
         try {
           const msg: WSDashboardMessage = JSON.parse(event.data);
           onMessageRef.current?.(msg);
@@ -55,36 +59,28 @@ export function useWebSocket({ onMessage, enabled = true }: UseWebSocketOptions)
           // ignore malformed messages
         }
       };
-
       ws.onclose = () => {
+        if (!mine()) return;
         setConnected(false);
-        // Auto-reconnect only if the connection is still desired.
-        // (Otherwise: intentional disconnect enabled→false or unmount → we don't
-        // restart a zombie connection that would keep receiving
-        // messages.)
-        if (wantConnection.current) {
-          reconnectTimer.current = setTimeout(connect, 3000);
-        }
+        timer = setTimeout(open, 3000);
       };
-
       ws.onerror = () => {
         ws.close();
       };
-    } catch {
-      // Retry
-      reconnectTimer.current = setTimeout(connect, 3000);
-    }
-  }, [enabled]);
-
-  useEffect(() => {
-    connect();
-    return () => {
-      // Intentional disconnect: prevent the auto-reconnect triggered by onclose.
-      wantConnection.current = false;
-      clearTimeout(reconnectTimer.current);
-      wsRef.current?.close();
     };
-  }, [connect]);
+
+    open();
+    return () => {
+      // Intentional disconnect: this lifetime ends, its socket is closed and
+      // nothing it does afterwards counts.
+      alive = false;
+      clearTimeout(timer);
+      current?.close();
+      if (wsRef.current === current) wsRef.current = null;
+      current = null;
+      setConnected(false);
+    };
+  }, [enabled]);
 
   const send = useCallback((msg: WSDashboardMessage) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {

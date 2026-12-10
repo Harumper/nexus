@@ -142,5 +142,8 @@
     "version": "Nexus {{version}}",
     "versionTitle": "Serveur {{version}} · agent servi {{agent}} · agent minimum {{min}} · protocole v{{protocol}}",
     "noAgent": "aucun"
+  },
+  "tasks": {
+    "finishedAway": "Terminé pendant ton absence, à {{time}}"
   }
 }

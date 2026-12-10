@@ -12,6 +12,7 @@ import {
   toolTaskAction,
   type ToolResultEvent,
 } from "../services/tool-task";
+import { isReplayable, isTaskResultSeen, markTaskResultSeen, toolResultFromTask, type ReplayMeta } from "../services/task-replay";
 import { useWebSocket } from "./useWebSocket";
 import type { WSDashboardMessage } from "../types";
 
@@ -19,7 +20,9 @@ import type { WSDashboardMessage } from "../types";
 // services/tool-task.ts): started through the async route, outcome = the
 // agent's answer (`tool.result`) matched by request_id, found again when the
 // screen comes back while it runs. `onDone` gets the REAL outcome (also after
-// an expiry: success false). `start` throws what the start refused (409 of
+// an expiry: success false) — and, with `meta`, the outcome of this screen's
+// task that finished while the screen was not shown (once per browser tab,
+// services/task-replay.ts). `start` throws what the start refused (409 of
 // another apt task, 403…), except a running task of this screen, which it follows.
 
 export interface ToolTaskState {
@@ -33,7 +36,7 @@ export interface ToolTaskState {
 export function useToolTask(
   machineId: string,
   actionIds: readonly string[],
-  onDone: (ev: ToolResultEvent) => void,
+  onDone: (ev: ToolResultEvent, meta?: ReplayMeta) => void,
   expiredMessage: string,
 ): ToolTaskState {
   const [running, setRunning] = useState<string | null>(null);
@@ -43,6 +46,8 @@ export function useToolTask(
   const pendingRef = useRef<WSDashboardMessage[]>([]);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
+  const expiredRef = useRef(expiredMessage);
+  expiredRef.current = expiredMessage;
   const idsKey = actionIds.join(",");
 
   const follow = useCallback((actionId: string, requestId: string | null) => {
@@ -54,6 +59,7 @@ export function useToolTask(
 
   const finish = useCallback((ev: ToolResultEvent) => {
     if (!runningRef.current) return;
+    markTaskResultSeen(ev.request_id ?? requestIdRef.current);
     runningRef.current = null;
     requestIdRef.current = null;
     pendingRef.current = [];
@@ -94,10 +100,21 @@ export function useToolTask(
     setRunning(null);
     api
       .currentTask(machineId, TOOL_TASK_KIND)
-      .then(({ task }) => {
+      .then(async ({ task }) => {
+        const ids = idsKey.split(",");
         const actionId = toolTaskAction(task);
-        if (cancelled || !task || !actionId || runningRef.current || !idsKey.split(",").includes(actionId)) return;
-        follow(actionId, task.requestId);
+        if (cancelled || runningRef.current) return;
+        if (task && actionId && ids.includes(actionId)) {
+          follow(actionId, task.requestId);
+          return;
+        }
+        // nothing running: this screen's task that finished while it was not shown
+        const { task: done } = await api.latestTask(machineId, TOOL_TASK_KIND, "finished");
+        if (cancelled || runningRef.current || !isReplayable(done, Date.now(), isTaskResultSeen)) return;
+        const ev = toolResultFromTask(done, ids, expiredRef.current);
+        if (!ev) return;
+        markTaskResultSeen(done.requestId);
+        onDoneRef.current(ev, { finishedAt: done.finishedAt });
       })
       .catch(() => undefined);
     return () => {

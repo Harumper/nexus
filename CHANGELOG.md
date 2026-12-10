@@ -10,6 +10,19 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Fixed
+- A screen that was left no longer receives live events: a WebSocket closing
+  late (page change, re-render) could reconnect on its own and keep feeding the
+  screen that left, which reported a task's outcome a second time.
+- Installer screens and the Packages tab show the outcome of their task that
+  finished while you were away (once per browser tab, within the hour), with
+  the time it finished.
+
+### Removed
+- Agent: the synchronous `privhelper pkg` operation (no caller since apt runs
+  only as a transient task). No sudoers change: it went through the existing
+  `privhelper *` line.
+
 ## [0.4.0] - 2026-12-10
 
 Reliability release (BUGS-R0): long agent tasks (updates, package installs,

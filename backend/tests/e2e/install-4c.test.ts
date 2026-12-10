@@ -139,7 +139,11 @@ describe("dnf/yum removed (Debian/Ubuntu only)", () => {
     expect(upd).not.toMatch(/"\/usr\/bin\/(dnf|yum)"/);
     const ph = read("agent/internal/privhelper/privhelper.go");
     expect(ph).not.toMatch(/"\/usr\/bin\/(dnf|yum)"/);
-    expect(ph).toContain('argv := append([]string{"/usr/bin/apt-get", verb, "-y", "-qq"}, names...)');
+    // BUGS-R0 3b: apt runs only as a transient task (task.go); `privhelper pkg` is gone
+    expect(ph).not.toContain('case "pkg":');
+    const task = read("agent/internal/privhelper/task.go");
+    expect(task).not.toMatch(/"\/usr\/bin\/(dnf|yum)"/);
+    expect(task).toContain('argv: append([]string{"/usr/bin/apt-get", "remove", "-y", "-q"}, m.Packages...)');
   });
 });
 

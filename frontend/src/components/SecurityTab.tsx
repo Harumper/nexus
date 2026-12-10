@@ -10,6 +10,8 @@ import { useConfirm, Dialog, Textarea, Button, Input } from "./ui";
 import SecurityAuditDialog from "./SecurityAuditDialog";
 import { toolStartError, useToolTask } from "../hooks/useToolTask";
 import { toolFailureDetail, type ToolResultEvent } from "../services/tool-task";
+import { replayToastOptions } from "../services/task-replay-note";
+import type { ReplayMeta } from "../services/task-replay";
 import LynisControl from "./LynisControl";
 import { offersAudit, type LynisView } from "../services/lynis-state";
 import type { SecurityAuditResult, ListeningService, SecurityScanPoint, MachineTaskView } from "../types";
@@ -202,17 +204,18 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
   // BUGS-R0 3b — fail2ban and unattended-upgrades install with apt: TOOL_INSTALL
   // tasks (apt lock), followed to the agent's real answer and found again when
   // the tab comes back (no HTTP wait that times out while apt still runs).
-  const onToolDone = (ev: ToolResultEvent) => {
+  const onToolDone = (ev: ToolResultEvent, meta?: ReplayMeta) => {
+    const note = replayToastOptions(meta);
     const f2b = ev.action_id === F2B_ACTION;
     if (!ev.success) {
-      toast.error(`${t(f2b ? "toasts.f2bError" : "toasts.remediationError")}: ${toolFailureDetail(ev) || "?"}`);
+      toast.error(`${t(f2b ? "toasts.f2bError" : "toasts.remediationError")}: ${toolFailureDetail(ev) || "?"}`, note);
       return;
     }
     if (f2b) {
-      toast.success(t("toasts.f2bConfigured"));
+      toast.success(t("toasts.f2bConfigured"), note);
       markApplied({ fail2ban_active: ev.data?.fail2ban_active === true, fail2ban_installed: ev.data?.fail2ban_installed !== false });
     } else {
-      toast.success(t("toasts.remediationApplied"));
+      toast.success(t("toasts.remediationApplied"), note);
       markApplied({ auto_updates_active: ev.data?.auto_updates_active === true });
     }
   };

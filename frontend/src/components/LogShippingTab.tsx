@@ -12,6 +12,8 @@ import { useConfirm, Button, Input } from "./ui";
 import type { LogShippingStatus } from "../types";
 import { toolStartError, useToolTask } from "../hooks/useToolTask";
 import { toolFailureDetail, type ToolResultEvent } from "../services/tool-task";
+import { replayToastOptions } from "../services/task-replay-note";
+import type { ReplayMeta } from "../services/task-replay";
 
 const SHIPPER_ACTIONS = ["logs.install_shipper"] as const;
 
@@ -72,10 +74,11 @@ export default function LogShippingTab({ machineId }: LogShippingTabProps) {
   // BUGS-R0 3b — the install is a TOOL_INSTALL task (apt lock): followed to
   // its real outcome, found again when the tab comes back.
   const onInstallDone = useCallback(
-    (ev: ToolResultEvent) => {
-      if (!ev.success) toast.error(t("install.failed", { error: toolFailureDetail(ev) || t("errors.install") }));
-      else if (ev.data?.already_installed) toast.info(t("install.already"));
-      else toast.success(t("install.done"));
+    (ev: ToolResultEvent, meta?: ReplayMeta) => {
+      const note = replayToastOptions(meta);
+      if (!ev.success) toast.error(t("install.failed", { error: toolFailureDetail(ev) || t("errors.install") }), note);
+      else if (ev.data?.already_installed) toast.info(t("install.already"), note);
+      else toast.success(t("install.done"), note);
       void refresh();
     },
     [t, refresh]

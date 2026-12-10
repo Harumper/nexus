@@ -9,6 +9,8 @@ import { useConfirm } from "./ui";
 import { useWebSocket } from "../hooks/useWebSocket";
 import type { WSDashboardMessage } from "../types";
 import { requestEventOwner } from "../services/request-owner";
+import { isReplayable, isTaskResultSeen, markTaskResultSeen, packageResultFromTask, type ReplayMeta } from "../services/task-replay";
+import { replayToastOptions } from "../services/task-replay-note";
 import {
   PACKAGE_CLIENT_TIMEOUT_MS,
   PACKAGE_TASK_KINDS,
@@ -92,21 +94,30 @@ export default function PackagesTab({ machineId }: PackagesTabProps) {
     actingRef.current = acting;
   }, [acting]);
 
+  const report = useCallback(
+    (cur: { name: string; kind: "install" | "remove" }, ev: PackageResultEvent, meta?: ReplayMeta) => {
+      const note = replayToastOptions(meta);
+      if (ev.success) {
+        toast.success(cur.kind === "install" ? t("toastInstalled", { name: cur.name }) : t("toastRemoved", { name: cur.name }), note);
+      } else {
+        const last = (ev.output_tail || "").split("\n").filter(Boolean).slice(-1)[0] ?? "";
+        toast.error(t(packageFailureKey(ev.code), { name: cur.name, error: ev.error || last }), note);
+      }
+    },
+    [t]
+  );
+
   const finish = useCallback(
     (ev: PackageResultEvent) => {
       const cur = actingRef.current;
       if (!cur) return;
+      markTaskResultSeen(ev.request_id ?? requestIdRef.current);
       actingRef.current = null;
       requestIdRef.current = null;
       setActing(null);
-      if (ev.success) {
-        toast.success(cur.kind === "install" ? t("toastInstalled", { name: cur.name }) : t("toastRemoved", { name: cur.name }));
-      } else {
-        const last = (ev.output_tail || "").split("\n").filter(Boolean).slice(-1)[0] ?? "";
-        toast.error(t(packageFailureKey(ev.code), { name: cur.name, error: ev.error || last }));
-      }
+      report(cur, ev);
     },
-    [t]
+    [report]
   );
 
   const handleWs = useCallback(
@@ -141,12 +152,23 @@ export default function PackagesTab({ machineId }: PackagesTabProps) {
     setActing(null);
     api
       .currentTask(machineId, PACKAGE_TASK_KINDS)
-      .then(({ task }) => {
-        if (cancelled || gen !== followGenRef.current || !task || actingRef.current) return;
-        requestIdRef.current = task.requestId;
-        const next = { name: taskPackages(task).join(", ") || "?", kind: task.kind === "PACKAGE_REMOVE" ? ("remove" as const) : ("install" as const) };
-        actingRef.current = next;
-        setActing(next);
+      .then(async ({ task }) => {
+        if (cancelled || gen !== followGenRef.current || actingRef.current) return;
+        if (task) {
+          requestIdRef.current = task.requestId;
+          const next = { name: taskPackages(task).join(", ") || "?", kind: task.kind === "PACKAGE_REMOVE" ? ("remove" as const) : ("install" as const) };
+          actingRef.current = next;
+          setActing(next);
+          return;
+        }
+        // nothing running: an install / remove that finished while the tab was not shown
+        const { task: done } = await api.latestTask(machineId, PACKAGE_TASK_KINDS, "finished");
+        if (cancelled || gen !== followGenRef.current || actingRef.current || !isReplayable(done, Date.now(), isTaskResultSeen)) return;
+        const ev = packageResultFromTask(done, t("expired"));
+        if (!ev) return;
+        markTaskResultSeen(done.requestId);
+        const name = (ev.packages.length ? ev.packages : taskPackages(done)).join(", ") || "?";
+        report({ name, kind: done.kind === "PACKAGE_REMOVE" ? "remove" : "install" }, ev, { finishedAt: done.finishedAt });
       })
       .catch(() => undefined);
     return () => {

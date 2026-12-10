@@ -37,13 +37,12 @@ var (
 	svcVerbRe = regexp.MustCompile(`^(start|stop|restart|reload|enable|disable)$`)
 	svcUnitRe = regexp.MustCompile(`^[a-zA-Z0-9@_.][a-zA-Z0-9@_.\-]{0,127}$`)
 
-	// NEXUS-AGENT-010 — package install/remove via the compiled wrapper. The verb
-	// is enumerated and each name is a package token with NO leading dash: only a
-	// package name can ever follow the fixed verb, so the apt/dnf/yum option-
-	// injection vectors (`-o APT::…::Pre-Invoke=`, `-c <config>`, `changelog`)
-	// are structurally impossible. Replaces the `apt-get install *` sudoers
-	// wildcard (whose NOEXEC backstop broke apt's own method/dpkg exec).
-	pkgVerbRe = regexp.MustCompile(`^(install|remove)$`)
+	// NEXUS-AGENT-010 — a package token with NO leading dash: only a package
+	// name can ever follow apt-get's fixed verb, so the option-injection vectors
+	// (`-o APT::…::Pre-Invoke=`, `-c <config>`, `changelog`) are structurally
+	// impossible. Used by the pkg-install / pkg-remove tasks (task.go); the
+	// former synchronous `privhelper pkg` was removed (BUGS-R0 3b: apt runs only
+	// as a transient task).
 	pkgNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9+.\-]*$`)
 
 	// NEXUS-AGENT-011 — signal delivery + ufw rule deletion via the wrapper. These
@@ -127,8 +126,6 @@ func Run(args []string) int {
 		return doInstallAuthkeys(rest)
 	case "svc":
 		return doSvc(rest)
-	case "pkg":
-		return doPkg(rest)
 	case "task": // BUGS-R0 3b — transient unit (task.go)
 		return doTask(rest)
 	case "task-run":
@@ -323,42 +320,6 @@ func doSvc(args []string) int {
 		}
 	}
 	return run("/usr/bin/systemctl", verb, unit)
-}
-
-// doPkg installs/removes distro packages as root. Names are validated (no
-// leading dash → no option injection), the argv is FIXED, and the manager is
-// exec'd directly (no NOEXEC) so it can spawn its download methods + dpkg.
-func doPkg(args []string) int {
-	if len(args) < 2 {
-		return fail("usage: privhelper pkg <install|remove> <name>...")
-	}
-	verb, names := args[0], args[1:]
-	if !pkgVerbRe.MatchString(verb) {
-		return fail("pkg: invalid verb")
-	}
-	for _, n := range names {
-		if !pkgNameRe.MatchString(n) {
-			return fail("pkg: invalid package name: " + n)
-		}
-	}
-	// Fixed path (no PATH lookup). INSTALL-4c: apt only — install-agent.sh
-	// refuses any OS other than Debian/Ubuntu (dnf/yum paths removed).
-	if !fileExecutable("/usr/bin/apt-get") {
-		return fail("pkg: /usr/bin/apt-get not found (the Nexus agent supports Debian/Ubuntu)")
-	}
-	argv := append([]string{"/usr/bin/apt-get", verb, "-y", "-qq"}, names...)
-	env := append(os.Environ(), "DEBIAN_FRONTEND=noninteractive")
-	cmd := exec.Command(argv[0], argv[1:]...)
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	cmd.Env = env
-	if err := cmd.Run(); err != nil {
-		if ee, ok := err.(*exec.ExitError); ok {
-			return ee.ExitCode()
-		}
-		fmt.Fprintf(os.Stderr, "privhelper: %v\n", err)
-		return 1
-	}
-	return 0
 }
 
 // doInstallFile copies a staged temp file to a FIXED allowlisted destination as
