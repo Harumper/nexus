@@ -10,6 +10,27 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Added
+- Lynis findings, one card per test with its settings inside (LYNIS-UX-1):
+  category, link to the CISOfy control page, a short explanation for the
+  common ones, and what Nexus does about each setting — fixed by a Nexus
+  remediation (the button brings its row into view; it is still applied from
+  there, with its preview and confirmation), set to another value (sshd
+  `MaxAuthTries`: Nexus 4, Lynis 3), deliberately never changed (root login
+  over SSH, `kernel.modules_disabled`, IP forwarding, `rp_filter`), or not
+  covered. Sorted by stated rules: fixable in one click, high impact (Lynis
+  warning, vulnerable packages, reboot required, no firewall, root allowed over
+  SSH), the rest (folded). PKGS-7392 opens the Updates tab and lists the
+  vulnerable packages; KRNL-5830 offers the machine's reboot.
+- The Lynis version is shown as "distribution package" (or its path), with a
+  sober note when CISOfy has a newer release; Lynis' own "this release is old"
+  line is no longer listed as a finding of the machine.
+- Backend: `GET /api/machines/:id/security/findings` — the last successful
+  audit's findings, normalized once (`services/lynis-findings.ts`). It already
+  reads the raw report lines (`report_lines`: detail, solution, `details[]`
+  settings, vulnerable packages) that the next agent version will send; with
+  current agents, Lynis' repeated lines (SSH-7408 ×10) become one finding.
+
 ### Fixed
 - A screen that was left no longer receives live events: a WebSocket closing
   late (page change, re-render) could reconnect on its own and keep feeding the

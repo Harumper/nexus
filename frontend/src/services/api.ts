@@ -763,6 +763,11 @@ class ApiClient {
     );
   }
 
+  // LYNIS-UX-1 — the last successful audit's findings, normalized by the backend.
+  async securityFindings(machineId: string) {
+    return this.request<{ audit: import("./lynis-remediation").FindingsAudit | null }>(`/machines/${machineId}/security/findings`);
+  }
+
   async latestTask(id: string, kind: string, status: "succeeded" | "finished" = "succeeded") {
     return this.request<{ task: import("../types").MachineTaskView | null }>(
       `/machines/${id}/tasks/latest?kind=${encodeURIComponent(kind)}&status=${status}`

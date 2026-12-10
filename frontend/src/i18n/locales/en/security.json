@@ -89,7 +89,6 @@
     "suggestions": "Hardening suggestions",
     "docTitle": "Lynis documentation — {{id}}"
   },
-  "lynisFooter": "Lynis {{version}} · the hardening score is an indicator of measures taken, not a percentage of \"security\".",
   "bannerDialog": {
     "defaultBanner": "*** Restricted access ***\nUnauthorized access to this system is prohibited and may be subject to\nprosecution. All activity may be logged and monitored.",
     "desc": "Warning shown BEFORE login (console + SSH). Customizable.",
@@ -179,5 +178,120 @@
       "APT_BUSY": "An apt task is running on this machine ({{kind}}): try again once it has ended."
     }
   },
-  "lastAudit": "Last audit on {{date}}."
+  "lastAudit": "Last audit on {{date}}.",
+  "lynisFindings": {
+    "title_one": "{{count}} Lynis finding",
+    "title_other": "{{count}} Lynis findings",
+    "none": "No finding in the last audit.",
+    "legacyNote": "Per-setting detail comes with a newer agent version.",
+    "section": {
+      "1": "Fixable in one click",
+      "2": "High impact",
+      "3": "Others"
+    },
+    "sectionRule": {
+      "1": "a Nexus remediation applies and is not in place yet",
+      "2": "Lynis warning, vulnerable packages, reboot required, no firewall, root allowed over SSH",
+      "3": "the rest"
+    },
+    "toggle": "Show the detail of {{id}}",
+    "settings_one": "{{count}} setting",
+    "settings_other": "{{count}} settings",
+    "reason": {
+      "oneClick": "one click",
+      "lynisWarning": "Lynis warning",
+      "vulnerablePackages": "vulnerable packages",
+      "rebootRequired": "reboot required",
+      "noFirewall": "no firewall",
+      "rootLogin": "root allowed over SSH"
+    },
+    "remedy": {
+      "fail2ban": "fail2ban",
+      "autoUpdates": "Auto updates",
+      "ssh": "Harden SSH",
+      "banner": "Legal banner",
+      "coreDumps": "Core dumps",
+      "loginDefs": "login.defs",
+      "sysctl": "Network sysctl",
+      "firewall": "Firewall"
+    },
+    "openUpdates": "Updates tab",
+    "reboot": "Reboot",
+    "packageHint": "Command to run on the machine (or Packages tab)",
+    "vulnerable_one": "{{count}} vulnerable package:",
+    "vulnerable_other": "{{count}} vulnerable packages:",
+    "coverage": {
+      "nexus": "Fixed by \"{{remedy}}\"",
+      "nexusDiffers": "\"{{remedy}}\" sets {{value}} (not Lynis' value)",
+      "unknown": "Setting not detailed by this agent version",
+      "none": "Not covered by Nexus"
+    },
+    "excluded": {
+      "lockout": "Never changed by Nexus: risk of losing SSH access",
+      "modules": "Not applied: would prevent loading any kernel module",
+      "forwarding": "Not applied: breaks Docker and routers",
+      "rpFilter": "Not applied: breaks asymmetric routing (VPN, multi-homed)"
+    },
+    "solution": "Lynis solution:",
+    "categories": {
+      "ACCT": "Accounting",
+      "AUTH": "Authentication",
+      "BANN": "Banners",
+      "BOOT": "Boot and services",
+      "CONT": "Containers",
+      "CRYP": "Cryptography",
+      "DBS": "Databases",
+      "DEB": "Debian / Ubuntu",
+      "FILE": "File systems",
+      "FINT": "File integrity",
+      "FIRE": "Firewall",
+      "HOME": "Home directories",
+      "HRDN": "Hardening",
+      "HTTP": "Web servers",
+      "INSE": "Insecure services",
+      "KRB": "Kerberos",
+      "KRNL": "Kernel",
+      "LDAP": "LDAP",
+      "LOGG": "Logging",
+      "MACF": "Mandatory access control",
+      "MAIL": "Mail",
+      "MALW": "Malware",
+      "NAME": "Name services",
+      "NETW": "Networking",
+      "PKGS": "Packages",
+      "PRNT": "Printing",
+      "PROC": "Processes",
+      "SCHD": "Scheduling",
+      "SHLL": "Shells",
+      "SNMP": "SNMP",
+      "SSH": "SSH",
+      "STRG": "Storage",
+      "TIME": "Time and NTP",
+      "TOOL": "Tools",
+      "USB": "USB"
+    },
+    "explain": {
+      "SSH-7408": "Lynis compares each SSH server setting with a recommended value. One finding per setting: the line says which one, its current value and the advised value.",
+      "KRNL-6000": "Kernel parameters (sysctl) differ from Lynis' profile. One finding per key; some keys must not be changed on every host (reason shown).",
+      "DEB-0880": "Without fail2ban, repeated SSH login attempts are never blocked.",
+      "PKGS-7420": "Security fixes are not installed automatically: the machine stays vulnerable between manual updates.",
+      "BANN-7126": "A legal banner on the console (/etc/issue) warns that unauthorized access is prohibited.",
+      "BANN-7130": "A legal banner for network logins (/etc/issue.net).",
+      "AUTH-9230": "Password hashing rounds are not set in /etc/login.defs: stolen password hashes crack faster.",
+      "AUTH-9286": "Password age limits (minimum / maximum) are not set in /etc/login.defs.",
+      "AUTH-9328": "The default umask (022) makes new files world-readable; 027 keeps them to the group.",
+      "KRNL-5820": "Core dumps can write a program's memory to disk, passwords included.",
+      "FIRE-4590": "No active firewall filters incoming traffic.",
+      "PKGS-7392": "Installed packages have pending security fixes.",
+      "KRNL-5830": "A reboot is needed to run the updated kernel or libraries.",
+      "FILE-6310": "Lynis advises a dedicated partition for this directory. On a VM or a container, this is often not applicable."
+    },
+    "version": {
+      "distro": "Lynis {{version}} — distribution package",
+      "other": "Lynis {{version}} — installed outside a package ({{path}})",
+      "unknown": "Lynis {{version}}",
+      "newer": "A newer release exists at CISOfy.",
+      "scoreNote": "The hardening score is an indicator of measures taken, not a percentage of \"security\"."
+    }
+  }
 }

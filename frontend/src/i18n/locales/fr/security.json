@@ -89,7 +89,6 @@
     "suggestions": "Suggestions de durcissement",
     "docTitle": "Documentation Lynis — {{id}}"
   },
-  "lynisFooter": "Lynis {{version}} · le score de durcissement est un indicateur des mesures prises, pas un pourcentage de « sécurité ».",
   "bannerDialog": {
     "defaultBanner": "*** Accès restreint ***\nTout accès non autorisé à ce système est interdit et peut faire l'objet de\npoursuites. Toutes les activités peuvent être journalisées et surveillées.",
     "desc": "Avertissement affiché AVANT connexion (console + SSH). Personnalisable.",
@@ -179,5 +178,120 @@
       "APT_BUSY": "Une tâche apt est en cours sur cette machine ({{kind}}) : réessaie quand elle sera terminée."
     }
   },
-  "lastAudit": "Dernier audit le {{date}}."
+  "lastAudit": "Dernier audit le {{date}}.",
+  "lynisFindings": {
+    "title_one": "{{count}} constat Lynis",
+    "title_other": "{{count}} constats Lynis",
+    "none": "Aucun constat dans le dernier audit.",
+    "legacyNote": "Détail par réglage disponible avec une version d'agent plus récente.",
+    "section": {
+      "1": "Corrigeable en un clic",
+      "2": "Impact élevé",
+      "3": "Autres"
+    },
+    "sectionRule": {
+      "1": "une remédiation Nexus s'applique et n'est pas encore en place",
+      "2": "avertissement Lynis, paquets vulnérables, redémarrage requis, pas de pare-feu, root autorisé en SSH",
+      "3": "le reste"
+    },
+    "toggle": "Afficher le détail de {{id}}",
+    "settings_one": "{{count}} réglage",
+    "settings_other": "{{count}} réglages",
+    "reason": {
+      "oneClick": "un clic",
+      "lynisWarning": "avertissement Lynis",
+      "vulnerablePackages": "paquets vulnérables",
+      "rebootRequired": "redémarrage requis",
+      "noFirewall": "pas de pare-feu",
+      "rootLogin": "root autorisé en SSH"
+    },
+    "remedy": {
+      "fail2ban": "fail2ban",
+      "autoUpdates": "Mises à jour auto",
+      "ssh": "Durcir SSH",
+      "banner": "Bannière légale",
+      "coreDumps": "Core dumps",
+      "loginDefs": "login.defs",
+      "sysctl": "sysctl réseau",
+      "firewall": "Pare-feu"
+    },
+    "openUpdates": "Onglet Mises à jour",
+    "reboot": "Redémarrer",
+    "packageHint": "Commande à lancer sur la machine (ou onglet Paquets)",
+    "vulnerable_one": "{{count}} paquet vulnérable :",
+    "vulnerable_other": "{{count}} paquets vulnérables :",
+    "coverage": {
+      "nexus": "Corrigé par « {{remedy}} »",
+      "nexusDiffers": "« {{remedy}} » met {{value}} (pas la valeur de Lynis)",
+      "unknown": "Réglage non précisé par cette version d'agent",
+      "none": "Pas couvert par Nexus"
+    },
+    "excluded": {
+      "lockout": "Jamais modifié par Nexus : risque de blocage de l'accès SSH",
+      "modules": "Non appliqué : empêcherait tout chargement de module noyau",
+      "forwarding": "Non appliqué : casse Docker et les routeurs",
+      "rpFilter": "Non appliqué : casse le routage asymétrique (VPN, multi-interfaces)"
+    },
+    "solution": "Solution Lynis :",
+    "categories": {
+      "ACCT": "Comptabilité système",
+      "AUTH": "Authentification",
+      "BANN": "Bannières",
+      "BOOT": "Démarrage et services",
+      "CONT": "Conteneurs",
+      "CRYP": "Cryptographie",
+      "DBS": "Bases de données",
+      "DEB": "Debian / Ubuntu",
+      "FILE": "Systèmes de fichiers",
+      "FINT": "Intégrité des fichiers",
+      "FIRE": "Pare-feu",
+      "HOME": "Répertoires personnels",
+      "HRDN": "Durcissement",
+      "HTTP": "Serveurs web",
+      "INSE": "Services non sûrs",
+      "KRB": "Kerberos",
+      "KRNL": "Noyau",
+      "LDAP": "LDAP",
+      "LOGG": "Journalisation",
+      "MACF": "Contrôle d'accès (MAC)",
+      "MAIL": "Messagerie",
+      "MALW": "Logiciels malveillants",
+      "NAME": "Résolution de noms",
+      "NETW": "Réseau",
+      "PKGS": "Paquets",
+      "PRNT": "Impression",
+      "PROC": "Processus",
+      "SCHD": "Tâches planifiées",
+      "SHLL": "Shells",
+      "SNMP": "SNMP",
+      "SSH": "SSH",
+      "STRG": "Stockage",
+      "TIME": "Heure et NTP",
+      "TOOL": "Outils",
+      "USB": "USB"
+    },
+    "explain": {
+      "SSH-7408": "Lynis compare chaque réglage du serveur SSH à une valeur recommandée. Un constat par réglage : la ligne dit lequel, sa valeur actuelle et la valeur conseillée.",
+      "KRNL-6000": "Des paramètres du noyau (sysctl) diffèrent du profil de Lynis. Un constat par clé ; certaines clés ne doivent pas être changées sur tous les hôtes (raison indiquée).",
+      "DEB-0880": "Sans fail2ban, les tentatives répétées de connexion SSH ne sont jamais bloquées.",
+      "PKGS-7420": "Les correctifs de sécurité ne s'installent pas tout seuls : la machine reste vulnérable entre deux mises à jour manuelles.",
+      "BANN-7126": "Une bannière légale sur la console (/etc/issue) prévient qu'un accès non autorisé est interdit.",
+      "BANN-7130": "Une bannière légale pour les connexions réseau (/etc/issue.net).",
+      "AUTH-9230": "Le nombre de tours de hachage des mots de passe n'est pas fixé dans /etc/login.defs : les mots de passe volés se cassent plus vite.",
+      "AUTH-9286": "La durée de vie des mots de passe (âge minimal / maximal) n'est pas fixée dans /etc/login.defs.",
+      "AUTH-9328": "L'umask par défaut (022) rend les nouveaux fichiers lisibles par tous ; 027 les réserve au groupe.",
+      "KRNL-5820": "Les core dumps peuvent écrire sur disque la mémoire d'un programme, mots de passe compris.",
+      "FIRE-4590": "Aucun pare-feu actif ne filtre le trafic entrant.",
+      "PKGS-7392": "Des paquets installés ont des correctifs de sécurité en attente.",
+      "KRNL-5830": "Un redémarrage est nécessaire pour utiliser le noyau ou les bibliothèques mis à jour.",
+      "FILE-6310": "Lynis conseille une partition dédiée pour ce répertoire. Sur une VM ou un conteneur, c'est souvent non applicable."
+    },
+    "version": {
+      "distro": "Lynis {{version}} — paquet de la distribution",
+      "other": "Lynis {{version}} — installé hors paquet ({{path}})",
+      "unknown": "Lynis {{version}}",
+      "newer": "Une version plus récente existe chez CISOfy.",
+      "scoreNote": "Le score de durcissement est un indicateur des mesures prises, pas un pourcentage de « sécurité »."
+    }
+  }
 }

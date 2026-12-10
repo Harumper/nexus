@@ -6,6 +6,7 @@ import {
   TaskBusyError,
   TaskMachineNotFoundError,
   discardTask,
+  getLatestSucceeded,
   startTask,
   toPublicTask,
 } from "../services/machine-tasks.js";
@@ -14,6 +15,7 @@ import { getToolState } from "../services/machine-tools.js";
 import { DispatchRefusedError, recheckLynis, startLynisInstall } from "../services/lynis-ops.js";
 import { lynisDeps } from "../services/lynis-ops-deps.js";
 import { sendTaskNotStarted } from "../services/task-http.js";
+import { normalizeAudit } from "../services/lynis-findings.js";
 
 export async function securityRoutes(app: FastifyInstance): Promise<void> {
   // Runs a Lynis audit ASYNCHRONOUSLY: we dispatch and immediately return the
@@ -105,6 +107,30 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
       const started = await startLynisInstall(id, { sub: user?.sub, role: user?.role }, lynisDeps);
       if (!started.ok) return sendTaskNotStarted(reply, started.notStarted);
       return reply.code(202).send({ success: true, operation_id: started.operationId });
+    }
+  );
+
+  // LYNIS-UX-1 — the findings of the last successful audit, normalized
+  // (services/lynis-findings.ts): one entry per test AND setting, with detail,
+  // solution and the structured setting when the agent sent the raw report.
+  app.get(
+    "/api/machines/:id/security/findings",
+    { preHandler: [requireAuth] },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const task = await getLatestSucceeded(id, "SECURITY_AUDIT");
+      if (!task) return reply.send({ audit: null });
+      const n = normalizeAudit(task.result);
+      const r = (task.result ?? {}) as Record<string, unknown>;
+      return reply.send({
+        audit: {
+          requestId: task.requestId,
+          finishedAt: task.finishedAt,
+          lynisVersion: typeof r.lynis_version === "string" ? r.lynis_version : null,
+          lynisPath: typeof r.lynis_path === "string" ? r.lynis_path : null,
+          ...n,
+        },
+      });
     }
   );
 

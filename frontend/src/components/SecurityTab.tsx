@@ -13,6 +13,8 @@ import { toolFailureDetail, type ToolResultEvent } from "../services/tool-task";
 import { replayToastOptions } from "../services/task-replay-note";
 import type { ReplayMeta } from "../services/task-replay";
 import LynisControl from "./LynisControl";
+import LynisFindings from "./LynisFindings";
+import { lynisVersionNote, type FindingsAudit, type RemedyId } from "../services/lynis-remediation";
 import { offersAudit, type LynisView } from "../services/lynis-state";
 import type { SecurityAuditResult, ListeningService, SecurityScanPoint, MachineTaskView } from "../types";
 
@@ -22,6 +24,10 @@ const TOOL_ACTIONS = [F2B_ACTION, AUTOUPD_ACTION] as const;
 
 interface SecurityTabProps {
   machineId: string;
+  /** LYNIS-UX-1: a finding's link to another tab of the machine (PKGS-7392 → updates). */
+  onOpenTab?: (tab: "updates") => void;
+  /** KRNL-5830: the machine page's reboot (its own confirmation). */
+  onReboot?: () => void;
 }
 
 type Pending = { kind: "sshd" | "firewall"; requestId: string; expiresAt: number };
@@ -64,9 +70,24 @@ function fullAuditResult(task: MachineTaskView | null | undefined): SecurityAudi
 
 // "Hardening" tab: Lynis audit (read-only) + 1-click remediations
 // (fail2ban, auto-updates, SSH with watchdog) + firewall wizard (60s watchdog).
-export default function SecurityTab({ machineId }: SecurityTabProps) {
+export default function SecurityTab({ machineId, onOpenTab, onReboot }: SecurityTabProps) {
   const { t } = useTranslation(["security", "common", "packages"]);
   const [result, setResult] = useState<SecurityAuditResult | null>(null);
+  // LYNIS-UX-1 — the last audit's findings, normalized by the backend
+  const [findings, setFindings] = useState<FindingsAudit | null>(null);
+  const [highlight, setHighlight] = useState<RemedyId | null>(null);
+  const loadFindings = () =>
+    api
+      .securityFindings(machineId)
+      .then((r) => setFindings(r.audit))
+      .catch(() => setFindings(null));
+  // A finding's "fix" button: brings the remediation's row into view (its own
+  // preview and confirmation apply it — never a blind apply from the list).
+  const showRemediation = (id: RemedyId) => {
+    setHighlight(id);
+    document.getElementById(`remediation-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => setHighlight((h) => (h === id ? null : h)), 2500);
+  };
   // result reconstructed from history (warnings/suggestions detail absent).
   const [resultStale, setResultStale] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false); // audit progress modal
@@ -136,6 +157,8 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
     // reconstructed from the scan history (no detail).
     let cancelled = false;
     liveResultRef.current = false;
+    setFindings(null);
+    void loadFindings();
     (async () => {
       const [scans, current, latest] = await Promise.all([
         loadHistory(),
@@ -479,6 +502,7 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
             setResultAt(new Date().toISOString());
             setPostureDirty(false);
             loadHistory();
+            void loadFindings();
           }}
         />
       )}
@@ -574,6 +598,8 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
             <div className="space-y-2">
               <RemediationRow
                 label={t("remediations.fail2banName")}
+                anchorId="remediation-fail2ban"
+                highlighted={highlight === "fail2ban"}
                 active={result.fail2ban_active}
                 activeLabel={result.fail2ban_installed && !result.fail2ban_active ? t("remediations.fail2banInactive") : t("remediations.active")}
                 actionLabel={result.fail2ban_installed ? t("remediations.configure") : t("remediations.installConfigure")}
@@ -584,6 +610,8 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
 
               <RemediationRow
                 label={t("remediations.autoUpdatesLabel")}
+                anchorId="remediation-autoUpdates"
+                highlighted={highlight === "autoUpdates"}
                 active={result.auto_updates_active}
                 activeLabel={t("remediations.active")}
                 busy={toolBusy(AUTOUPD_ACTION)}
@@ -598,6 +626,8 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
 
               <RemediationRow
                 label={t("remediations.sshLabel")}
+                anchorId="remediation-ssh"
+                highlighted={highlight === "ssh"}
                 icon={KeyRound}
                 active={result.ssh_hardened}
                 activeLabel={t("remediations.sshActive")}
@@ -610,6 +640,8 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
 
               <RemediationRow
                 label={t("remediations.bannerLabel")}
+                anchorId="remediation-banner"
+                highlighted={highlight === "banner"}
                 active={!!result.login_banner_set}
                 activeLabel={t("remediations.bannerActive")}
                 actionLabel={t("remediations.configure")}
@@ -618,6 +650,8 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
 
               <RemediationRow
                 label={t("remediations.coreDumpsLabel")}
+                anchorId="remediation-coreDumps"
+                highlighted={highlight === "coreDumps"}
                 active={!!result.core_dumps_disabled}
                 activeLabel={t("remediations.coreDumpsActive")}
                 busy={applying === "nocore"}
@@ -631,6 +665,8 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
 
               <RemediationRow
                 label={t("remediations.loginDefsLabel")}
+                anchorId="remediation-loginDefs"
+                highlighted={highlight === "loginDefs"}
                 active={!!result.login_defs_hardened}
                 activeLabel={t("remediations.loginDefsActive")}
                 busy={applying === "logindefs"}
@@ -644,6 +680,8 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
 
               <RemediationRow
                 label={t("remediations.sysctlNetworkLabel")}
+                anchorId="remediation-sysctl"
+                highlighted={highlight === "sysctl"}
                 active={!!result.sysctl_network_hardened}
                 activeLabel={t("remediations.sysctlNetworkActive")}
                 busy={applying === "netsysctl"}
@@ -679,7 +717,11 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
           </div>
 
           {/* Firewall wizard */}
-          <div className="rounded-xl border border-border bg-card p-5">
+          <div
+            id="remediation-firewall"
+            className="rounded-xl border border-border bg-card p-5"
+            style={highlight === "firewall" ? { outline: "2px solid var(--nx-primary)" } : undefined}
+          >
             <div className="flex items-center justify-between gap-3 mb-3">
               <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
                 <Network className="w-4 h-4" style={{ color: "var(--nx-accent)" }} />
@@ -777,26 +819,40 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
             )}
           </div>
 
-          {result.warnings.length > 0 && (
-            <FindingList
-              title={t("findings.warnings")}
-              items={result.warnings}
-              icon={AlertTriangle}
-              color="var(--nx-danger)"
+          {findings && !resultStale ? (
+            <LynisFindings
+              audit={findings}
+              flags={result}
+              onRemediate={showRemediation}
+              onOpenUpdates={onOpenTab ? () => onOpenTab("updates") : undefined}
+              onReboot={onReboot}
             />
-          )}
-          {result.suggestions.length > 0 && (
-            <FindingList
-              title={t("findings.suggestions")}
-              items={result.suggestions}
-              icon={Lightbulb}
-              color="var(--nx-warning)"
-            />
+          ) : (
+            <>
+            {result.warnings.length > 0 && (
+              <FindingList
+                title={t("findings.warnings")}
+                items={result.warnings}
+                icon={AlertTriangle}
+                color="var(--nx-danger)"
+              />
+            )}
+            {result.suggestions.length > 0 && (
+              <FindingList
+                title={t("findings.suggestions")}
+                items={result.suggestions}
+                icon={Lightbulb}
+                color="var(--nx-warning)"
+              />
+            )}
+            </>
           )}
 
-          <p className="text-xs text-muted-foreground">
-            {t("lynisFooter", { version: result.lynis_version || "?" })}
-          </p>
+          <LynisVersionLine
+            version={findings?.lynisVersion ?? result.lynis_version}
+            path={findings?.lynisPath ?? null}
+            outdated={findings?.lynisOutdated ?? false}
+          />
         </>
       )}
       {ConfirmDialogElement}
@@ -891,6 +947,8 @@ function RemediationRow({
   previewing,
   previewLoading,
   runningLine,
+  anchorId,
+  highlighted,
 }: {
   label: string;
   icon?: typeof AlertTriangle;
@@ -907,10 +965,17 @@ function RemediationRow({
   previewLoading?: boolean;
   /** A running task's last output line (shown under the label). */
   runningLine?: string;
+  /** LYNIS-UX-1: target of a finding's "fix" button. */
+  anchorId?: string;
+  highlighted?: boolean;
 }) {
   const { t } = useTranslation("security");
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
+    <div
+      id={anchorId}
+      className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"
+      style={highlighted ? { outline: "2px solid var(--nx-primary)" } : undefined}
+    >
       <div className="min-w-0">
         <span className="text-sm text-foreground flex items-center gap-2">
           {Icon && <Icon className="w-4 h-4" style={{ color: "var(--nx-text-weak)" }} />}
@@ -1202,5 +1267,19 @@ function FindingList({
         })}
       </ul>
     </div>
+  );
+}
+
+/** LYNIS-UX-1 — "Lynis 3.0.9 — distribution package", and a sober note when a newer release exists upstream. */
+function LynisVersionLine({ version, path, outdated }: { version: string | null | undefined; path: string | null; outdated: boolean }) {
+  const { t } = useTranslation("security");
+  const note = lynisVersionNote(version ?? null, path, outdated);
+  return (
+    <p className="text-xs text-muted-foreground" data-testid="lynis-version">
+      {t(`lynisFindings.version.${note.origin}`, { version: note.version ?? version ?? "?", path: path ?? "" })}
+      {note.newerUpstream && <> · {t("lynisFindings.version.newer")}</>}
+      {" · "}
+      {t("lynisFindings.version.scoreNote")}
+    </p>
   );
 }

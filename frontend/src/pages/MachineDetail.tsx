@@ -667,7 +667,7 @@ export default function MachineDetail() {
         )}
 
         {activeTab === "security" && isOnline && (
-          <SecurityTab machineId={machine.id} />
+          <SecurityTab machineId={machine.id} onOpenTab={(tab) => setActiveTab(tab)} onReboot={handleReboot} />
         )}
 
         {activeTab === "exporter" && isOnline && (
