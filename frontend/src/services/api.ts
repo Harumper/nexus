@@ -773,6 +773,31 @@ class ApiClient {
     return this.request<import("./security-fleet").FleetView>(`/security/fleet`);
   }
 
+  // LYNIS-UX-4 — scheduled audits: a machine's own (OPERATOR), a group's (ADMIN).
+  async getAuditSchedule(machineId: string) {
+    return this.request<{ own: (import("../components/AuditScheduleCard").ScheduleValue & { id: string }) | null; effective: import("./security-fleet").ScheduleSummary | null }>(`/machines/${machineId}/security/schedule`);
+  }
+
+  async putAuditSchedule(machineId: string, body: import("../components/AuditScheduleCard").ScheduleValue) {
+    return this.request<{ own: unknown }>(`/machines/${machineId}/security/schedule`, { method: "PUT", body: JSON.stringify(body) });
+  }
+
+  async deleteAuditSchedule(machineId: string) {
+    return this.request<{ success: boolean }>(`/machines/${machineId}/security/schedule`, { method: "DELETE" });
+  }
+
+  async groupAuditSchedules() {
+    return this.request<{ groups: Array<{ id: string; name: string; type: string; auditSchedule: (import("../components/AuditScheduleCard").ScheduleValue & { id: string }) | null; _count: { members: number } }> }>(`/security/schedules`);
+  }
+
+  async putGroupAuditSchedule(groupId: string, body: import("../components/AuditScheduleCard").ScheduleValue) {
+    return this.request<{ schedule: unknown }>(`/groups/${encodeURIComponent(groupId)}/security/schedule`, { method: "PUT", body: JSON.stringify(body) });
+  }
+
+  async deleteGroupAuditSchedule(groupId: string) {
+    return this.request<{ success: boolean }>(`/groups/${encodeURIComponent(groupId)}/security/schedule`, { method: "DELETE" });
+  }
+
   // LYNIS-UX-2 — accept a finding on a machine (OPERATOR / ADMIN), revoke it.
   async acceptFinding(machineId: string, body: { testId: string; key: string | null; status: "ACCEPTED" | "NOT_APPLICABLE"; reason: string }) {
     return this.request<{ acceptance: import("./lynis-remediation").AcceptanceView }>(`/machines/${machineId}/security/acceptances`, {

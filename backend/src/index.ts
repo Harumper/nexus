@@ -38,6 +38,7 @@ import { taskRoutes } from "./routes/tasks.js";
 import { updatesRoutes } from "./routes/updates.js";
 import { packageTaskRoutes } from "./routes/packages-tasks.js";
 import { expireOverdue, onTaskExpired } from "./services/machine-tasks.js";
+import { runAuditSchedules, SWEEP_MS as AUDIT_SWEEP_MS } from "./services/audit-scheduler.js";
 import { bulkRoutes } from "./routes/bulk.js";
 import { integrationsRoutes } from "./routes/integrations.js";
 import { packagesRoutes } from "./routes/packages.js";
@@ -405,6 +406,9 @@ async function main() {
     24 * 60 * 60 * 1000
   );
 
+  // LYNIS-UX-4 — scheduled Lynis audits (spread, ONLINE only, lynis lock)
+  const stopAuditSchedules = jitteredInterval("audit-schedules", () => runAuditSchedules(), AUDIT_SWEEP_MS);
+
   // ===================== Start =====================
 
   try {
@@ -431,6 +435,7 @@ async function main() {
     stopMetricsCleanup();
     stopBootstrapCleanup();
     stopAptRefresh();
+    stopAuditSchedules();
     // INSTALL-1: shutdown is async and runs from a signal handler — a rejection
     // here (app.close / DB disconnect) would be unhandled. Log it, exit non-zero.
     try {

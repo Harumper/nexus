@@ -44,8 +44,8 @@ export function diffScans(current: ScanFindings, previous: ScanFindings): Findin
   };
 }
 
-/** The comparison of the machine's last two audits with findings, or null (fewer than two). */
-export async function latestDiff(machineId: string): Promise<FindingsDiff | null> {
+/** The machine's last two audits that recorded findings (most recent first), or null (fewer than two). */
+export async function latestTwoScans(machineId: string): Promise<[ScanFindings, ScanFindings] | null> {
   const scans = await prisma.securityScan.findMany({
     where: { machineId, findingsSource: { not: null } },
     orderBy: { scannedAt: "desc" },
@@ -54,7 +54,13 @@ export async function latestDiff(machineId: string): Promise<FindingsDiff | null
   });
   if (scans.length < 2) return null;
   const [cur, prev] = scans.map((s) => ({ scannedAt: s.scannedAt, source: s.findingsSource as string, findings: s.findings }));
-  return diffScans(cur, prev);
+  return [cur, prev];
+}
+
+/** The comparison of the machine's last two audits with findings, or null (fewer than two). */
+export async function latestDiff(machineId: string): Promise<FindingsDiff | null> {
+  const two = await latestTwoScans(machineId);
+  return two ? diffScans(two[0], two[1]) : null;
 }
 
 // ── acceptances ─────────────────────────────────────────────────────────────

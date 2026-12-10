@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { prisma } from "../services/database.js";
-import { requireAuth, requireOperator, getUserFromRequest } from "../middleware/auth.js";
+import { requireAuth, requireOperator, requireAdmin, getUserFromRequest } from "../middleware/auth.js";
 import { dispatchAction, newRequestId } from "../services/action-dispatcher.js";
 import {
   TaskBusyError,
@@ -17,6 +17,7 @@ import { lynisDeps } from "../services/lynis-ops-deps.js";
 import { sendTaskNotStarted } from "../services/task-http.js";
 import { normalizeAudit } from "../services/lynis-findings.js";
 import { loadFleetView } from "../services/security-fleet.js";
+import { parseScheduleInput, scheduleSummaries } from "../services/audit-scheduler.js";
 import { activeAcceptances, createAcceptance, latestDiff, parseAcceptance, revokeAcceptance } from "../services/finding-acceptances.js";
 
 export async function securityRoutes(app: FastifyInstance): Promise<void> {
@@ -176,6 +177,91 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
     "/api/security/fleet",
     { preHandler: [requireAuth] },
     async (_request, reply) => reply.send(await loadFleetView())
+  );
+
+  // LYNIS-UX-4 — scheduled audits. A machine's own schedule (OPERATOR) overrides
+  // its groups' (ADMIN, like group management). Reading is open to every role.
+  app.get(
+    "/api/machines/:id/security/schedule",
+    { preHandler: [requireAuth] },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const own = await prisma.securityAuditSchedule.findUnique({ where: { machineId: id } });
+      const effective = (await scheduleSummaries()).get(id) ?? null;
+      return reply.send({ own, effective });
+    }
+  );
+
+  app.put(
+    "/api/machines/:id/security/schedule",
+    { preHandler: [requireOperator] },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const input = parseScheduleInput(request.body);
+      if (typeof input === "string") return reply.code(400).send({ error: input });
+      const machine = await prisma.machine.findUnique({ where: { id }, select: { id: true } });
+      if (!machine) return reply.code(404).send({ error: "Machine not found" });
+      const user = getUserFromRequest(request);
+      const own = await prisma.securityAuditSchedule.upsert({
+        where: { machineId: id },
+        create: { scope: "MACHINE", machineId: id, ...input, createdBy: user?.username ?? user?.sub ?? null },
+        update: { ...input },
+      });
+      return reply.send({ own });
+    }
+  );
+
+  app.delete(
+    "/api/machines/:id/security/schedule",
+    { preHandler: [requireOperator] },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const r = await prisma.securityAuditSchedule.deleteMany({ where: { machineId: id, scope: "MACHINE" } });
+      if (r.count === 0) return reply.code(404).send({ error: "No schedule of its own on this machine" });
+      return reply.send({ success: true });
+    }
+  );
+
+  app.get(
+    "/api/security/schedules",
+    { preHandler: [requireAdmin] },
+    async (_request, reply) => {
+      const groups = await prisma.machineGroup.findMany({
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, type: true, auditSchedule: true, _count: { select: { members: true } } },
+      });
+      return reply.send({ groups });
+    }
+  );
+
+  app.put(
+    "/api/groups/:groupId/security/schedule",
+    { preHandler: [requireAdmin] },
+    async (request, reply) => {
+      const { groupId } = request.params as { groupId: string };
+      const input = parseScheduleInput(request.body);
+      if (typeof input === "string") return reply.code(400).send({ error: input });
+      const group = await prisma.machineGroup.findUnique({ where: { id: groupId }, select: { id: true } });
+      if (!group) return reply.code(404).send({ error: "Group not found" });
+      const user = getUserFromRequest(request);
+      const schedule = await prisma.securityAuditSchedule.upsert({
+        where: { groupId },
+        create: { scope: "GROUP", groupId, ...input, createdBy: user?.username ?? user?.sub ?? null },
+        update: { ...input },
+      });
+      return reply.send({ schedule });
+    }
+  );
+
+  app.delete(
+    "/api/groups/:groupId/security/schedule",
+    { preHandler: [requireAdmin] },
+    async (request, reply) => {
+      const { groupId } = request.params as { groupId: string };
+      const r = await prisma.securityAuditSchedule.deleteMany({ where: { groupId, scope: "GROUP" } });
+      if (r.count === 0) return reply.code(404).send({ error: "No schedule on this group" });
+      return reply.send({ success: true });
+    }
   );
 
   // Scan history (for the trend curve). Most recent to oldest.

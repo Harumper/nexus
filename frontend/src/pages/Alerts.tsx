@@ -63,10 +63,12 @@ function thresholdUnitKey(conditionType: string): string {
     case "CERT_EXPIRING": return "days";
     case "UPDATES_AVAILABLE": return "updates";
     case "HARDENING_INDEX_BELOW": return "score";
+    case "HARDENING_INDEX_DROP": return "points";
     case "SERVICE_FAILED":
     case "TIMER_FAILED":
     case "CRON_FAILED":
     case "AGENT_IP_BINDING_VIOLATION":
+    case "NEW_LYNIS_WARNING":
       return "none"; // No threshold, just an optional filter
     default:
       return "percent";

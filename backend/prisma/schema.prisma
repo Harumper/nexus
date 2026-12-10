@@ -77,6 +77,8 @@ enum AlertConditionType {
   UPDATES_AVAILABLE
   CERT_EXPIRING
   HARDENING_INDEX_BELOW
+  HARDENING_INDEX_DROP
+  NEW_LYNIS_WARNING
   AGENT_IP_BINDING_VIOLATION
   CUSTOM
 }
@@ -189,6 +191,7 @@ model Machine {
   @@index([lastHeartbeat])
   @@index([enrollmentToken])
   findingAcceptances FindingAcceptance[]
+  auditSchedule      SecurityAuditSchedule?
 }
 
 // History of hardening audits (Lynis): one record per scan,
@@ -239,6 +242,39 @@ model SecurityFinding {
   @@index([scanId])
   @@index([machineId, key])
   @@index([key])
+}
+
+// LYNIS-UX-4 — scheduled Lynis audits (services/audit-scheduler.ts). One
+// schedule per machine OR per group; a machine's own schedule overrides its
+// groups' (disabled = no scheduled audit for it). Hour in UTC; each machine
+// runs at a fixed offset within the hour after the slot (spread), only if
+// ONLINE, never while another audit runs (lynis lock), and not when Lynis is
+// known to be absent.
+enum AuditScheduleScope {
+  MACHINE
+  GROUP
+}
+
+enum AuditCadence {
+  DAILY
+  WEEKLY
+}
+
+model SecurityAuditSchedule {
+  id        String             @id @default(cuid())
+  scope     AuditScheduleScope
+  machineId String?            @unique
+  machine   Machine?           @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  groupId   String?            @unique
+  group     MachineGroup?      @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  cadence   AuditCadence
+  dayOfWeek Int? // WEEKLY: 0 = Sunday … 6 = Saturday
+  hour      Int // 0-23, UTC
+  enabled   Boolean            @default(true)
+  createdBy String?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  lastRunAt DateTime? // last sweep that started an audit for this schedule
 }
 
 enum FindingAcceptanceStatus {
@@ -470,6 +506,7 @@ model MachineGroup {
   updatedAt   DateTime             @updatedAt
 
   members MachineGroupMember[]
+  auditSchedule SecurityAuditSchedule?
 }
 
 model MachineGroupMember {

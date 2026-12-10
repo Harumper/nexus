@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { groupMachinesWhere } from "../services/group-members.js";
 import { prisma } from "../services/database.js";
 import { requireAdmin } from "../middleware/auth.js";
 
@@ -144,24 +145,8 @@ export async function groupRoutes(app: FastifyInstance): Promise<void> {
         return reply.send(members.map((m) => m.machine));
       }
 
-      // DYNAMIC: evaluate filter
-      const filter = group.filter as { tags?: string[]; status?: string[] } | null;
-      const where: any = {};
-
-      if (filter?.tags && filter.tags.length > 0) {
-        // Machines that have ALL specified tags
-        where.AND = filter.tags.map((tagName: string) => ({
-          tags: {
-            some: {
-              tag: { name: tagName },
-            },
-          },
-        }));
-      }
-
-      if (filter?.status && filter.status.length > 0) {
-        where.status = { in: filter.status };
-      }
+      // DYNAMIC: evaluate filter (services/group-members.ts, shared with the audit scheduler)
+      const where = groupMachinesWhere({ id: group.id, type: group.type, filter: group.filter });
 
       const machines = await prisma.machine.findMany({ where });
 

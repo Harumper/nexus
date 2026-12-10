@@ -9,6 +9,9 @@ import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { formatDateTime, timeAgo } from "../lib/format";
 import { Spinner } from "../components/ui";
+import { useAuth } from "../hooks/useAuth";
+import { ScheduleEditor, ScheduleText } from "../components/AuditScheduleCard";
+import { toast } from "sonner";
 import { sortFleetRows, warningsOf, type FleetSort, type FleetView, type FleetRow } from "../services/security-fleet";
 
 export default function SecurityFleet() {
@@ -16,6 +19,8 @@ export default function SecurityFleet() {
   const [view, setView] = useState<FleetView | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const [sort, setSort] = useState<{ by: FleetSort; dir: "asc" | "desc" }>({ by: "index", dir: "asc" });
 
   const load = useCallback(async () => {
@@ -84,6 +89,7 @@ export default function SecurityFleet() {
                   {header("warnings", t("fleet.col.open"))}
                   <th className="px-3 py-2 text-left font-medium">{t("fleet.col.lynis")}</th>
                   {header("lastAudit", t("fleet.col.lastAudit"))}
+                  <th className="px-3 py-2 text-left font-medium">{t("fleet.col.schedule")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -128,9 +134,87 @@ export default function SecurityFleet() {
               </ul>
             )}
           </section>
+
+          {isAdmin && <GroupSchedules onChange={() => void load()} />}
         </>
       )}
     </div>
+  );
+}
+
+// LYNIS-UX-4 — one schedule per group (ADMIN, like group management)
+function GroupSchedules({ onChange }: { onChange: () => void }) {
+  const { t } = useTranslation("security");
+  const [groups, setGroups] = useState<Awaited<ReturnType<typeof api.groupAuditSchedules>>["groups"] | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const load = useCallback(() => {
+    api.groupAuditSchedules().then((r) => setGroups(r.groups)).catch(() => setGroups([]));
+  }, []);
+  useEffect(load, [load]);
+  if (!groups) return null;
+  const done = (msg: string) => {
+    toast.success(msg);
+    setEditing(null);
+    load();
+    onChange();
+  };
+  return (
+    <section className="rounded-xl border border-border bg-card p-5 space-y-3" data-testid="group-schedules">
+      <div>
+        <h2 className="text-sm font-semibold text-foreground">{t("fleet.groups.title")}</h2>
+        <p className="text-xs text-muted-foreground">{t("fleet.groups.hint")}</p>
+      </div>
+      {groups.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("fleet.groups.none")}</p>
+      ) : (
+        <ul className="space-y-2">
+          {groups.map((g) => (
+            <li key={g.id} className="text-sm space-y-1" data-testid={`group-schedule-${g.id}`}>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-medium text-foreground">{g.name}</span>
+                <span className="text-xs text-muted-foreground">
+                  {g.type === "DYNAMIC" ? t("fleet.groups.dynamic") : t("fleet.groups.members", { count: g._count.members })}
+                </span>
+                <span className="text-muted-foreground">
+                  · {g.auditSchedule ? (g.auditSchedule.enabled ? <ScheduleText s={g.auditSchedule} /> : t("schedule.disabled")) : t("fleet.groups.noSchedule")}
+                </span>
+                {editing !== g.id && (
+                  <button className="text-xs underline" onClick={() => setEditing(g.id)} data-testid={`group-schedule-edit-${g.id}`}>
+                    {g.auditSchedule ? t("schedule.edit") : t("fleet.groups.add")}
+                  </button>
+                )}
+              </div>
+              {editing === g.id && (
+                <ScheduleEditor
+                  testid={`gs-${g.id}`}
+                  initial={g.auditSchedule}
+                  onSave={async (v) => {
+                    try {
+                      await api.putGroupAuditSchedule(g.id, v);
+                      done(t("schedule.saved"));
+                    } catch (err) {
+                      toast.error(getErrorMessage(err));
+                    }
+                  }}
+                  onRemove={
+                    g.auditSchedule
+                      ? async () => {
+                          try {
+                            await api.deleteGroupAuditSchedule(g.id);
+                            done(t("schedule.removed"));
+                          } catch (err) {
+                            toast.error(getErrorMessage(err));
+                          }
+                        }
+                      : undefined
+                  }
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -176,6 +260,18 @@ function FleetLine({ r }: { r: FleetRow }) {
           </span>
         ) : (
           <span className="text-muted-foreground" data-testid="never">{t("fleet.never")}</span>
+        )}
+      </td>
+      <td className="px-3 py-2 text-xs" data-testid="cell-schedule">
+        {!r.schedule ? (
+          <span className="text-muted-foreground">—</span>
+        ) : !r.schedule.enabled ? (
+          <span className="text-muted-foreground">{t("schedule.disabled")}</span>
+        ) : (
+          <>
+            <ScheduleText s={r.schedule} />
+            {r.schedule.source === "GROUP" && <span className="block text-muted-foreground">{r.schedule.groupName}</span>}
+          </>
         )}
       </td>
     </tr>

@@ -1,4 +1,5 @@
 import { prisma } from "./database.js";
+import { covers, diffScans, latestTwoScans } from "./finding-acceptances.js";
 import { broadcastToDashboard } from "../websocket/dashboard.js";
 import { dispatchActionSync } from "./action-sync.js";
 import { dispatchNotifications } from "./notifications.js";
@@ -41,7 +42,20 @@ const CERT_CHECK_CONDITIONS: AlertConditionType[] = ["CERT_EXPIRING"];
 
 // Posture condition: evaluated against the LATEST persisted SecurityScan (no
 // agent poll — Lynis is too slow). Also triggered after each audit.
-const HARDENING_CHECK_CONDITIONS: AlertConditionType[] = ["HARDENING_INDEX_BELOW"];
+// LYNIS-UX-4: + HARDENING_INDEX_DROP (index fell by >= threshold points since
+// the previous scored audit) and NEW_LYNIS_WARNING (an open Lynis warning absent
+// from the previous audit). Event-driven: their state changes only with a new audit.
+const HARDENING_CHECK_CONDITIONS: AlertConditionType[] = ["HARDENING_INDEX_BELOW", "HARDENING_INDEX_DROP", "NEW_LYNIS_WARNING"];
+
+// Conditions evaluated from the heartbeat's metrics. ONLY these: a rule of any
+// other type is fired and resolved by its own evaluator (offline, health, cert,
+// hardening, IP binding). Before LYNIS-UX-4 every heartbeat "resolved" them all
+// (checkCondition → false), so a posture/health alert flapped between its
+// evaluator and the next heartbeat.
+export const METRIC_CONDITIONS: readonly AlertConditionType[] = ["CPU_ABOVE", "MEMORY_ABOVE", "DISK_ABOVE", "LOAD_ABOVE"];
+
+/** Default drop, in index points, for HARDENING_INDEX_DROP without a threshold. */
+export const DEFAULT_INDEX_DROP = 5;
 
 // ===================== Active alerts cache =====================
 // In-memory Set of (ruleId:machineId) currently FIRING/ACKNOWLEDGED.
@@ -78,7 +92,7 @@ export async function evaluateMetrics(
   // cache (avoids a findMany per metrics report on the hot path).
   const enabled = await getEnabledRules();
   const rules = enabled.filter(
-    (r) => r.machineIds.length === 0 || r.machineIds.includes(machineId)
+    (r) => METRIC_CONDITIONS.includes(r.conditionType) && (r.machineIds.length === 0 || r.machineIds.includes(machineId))
   );
 
   for (const rule of rules) {
@@ -364,12 +378,43 @@ export async function evaluateHardeningAlerts(machineId?: string): Promise<void>
       orderBy: { scannedAt: "desc" },
       select: { hardeningIndex: true },
     });
+    // LYNIS-UX-4 — loaded only when a rule of that type applies
+    const needsPosture = rules.some((r) => r.conditionType !== "HARDENING_INDEX_BELOW");
+    const posture = needsPosture ? await postureChange(machine.id) : null;
 
     const applicable = rules.filter(
       (r) => r.machineIds.length === 0 || r.machineIds.includes(machine.id)
     );
 
     for (const rule of applicable) {
+      if (rule.conditionType === "HARDENING_INDEX_DROP") {
+        const drop = rule.threshold ?? DEFAULT_INDEX_DROP;
+        if (posture?.delta !== null && posture?.delta !== undefined && posture.delta <= -drop) {
+          await fireAlert(rule.id, machine.id, rule.severity, {
+            conditionType: "HARDENING_INDEX_DROP",
+            threshold: drop,
+            hardeningIndex: posture.index,
+            previousIndex: posture.previousIndex,
+            delta: posture.delta,
+          });
+        } else {
+          await resolveAlert(rule.id, machine.id);
+        }
+        continue;
+      }
+      if (rule.conditionType === "NEW_LYNIS_WARNING") {
+        if (posture && posture.newWarnings.length > 0) {
+          await fireAlert(rule.id, machine.id, rule.severity, {
+            conditionType: "NEW_LYNIS_WARNING",
+            warnings: posture.newWarnings.slice(0, 10),
+            count: posture.newWarnings.length,
+            partial: posture.partial,
+          });
+        } else {
+          await resolveAlert(rule.id, machine.id);
+        }
+        continue;
+      }
       const threshold = rule.threshold ?? 60;
       // We only trigger if we have a valid index (>= 0) below the threshold.
       // Index -1 (Lynis with no index) or no scan -> trigger nothing.
@@ -420,6 +465,39 @@ export async function resolveIpBindingAlerts(machineId: string): Promise<void> {
 }
 
 // ===================== Fire / Resolve =====================
+
+// LYNIS-UX-4 — what the last audit changed: index delta between the last two
+// SCORED audits, and the open (not accepted) warnings absent from the previous
+// audit with findings (by test ID when one of the two had no per-setting detail).
+export async function postureChange(machineId: string): Promise<{
+  index: number | null;
+  previousIndex: number | null;
+  delta: number | null;
+  newWarnings: Array<{ key: string; testId: string; text: string }>;
+  partial: boolean;
+}> {
+  const scored = await prisma.securityScan.findMany({
+    where: { machineId, hardeningIndex: { gte: 0 } },
+    orderBy: { scannedAt: "desc" },
+    take: 2,
+    select: { hardeningIndex: true },
+  });
+  const index = scored[0]?.hardeningIndex ?? null;
+  const previousIndex = scored[1]?.hardeningIndex ?? null;
+  const two = await latestTwoScans(machineId);
+  let newWarnings: Array<{ key: string; testId: string; text: string }> = [];
+  let partial = false;
+  if (two) {
+    const d = diffScans(two[0], two[1]);
+    partial = d.partial;
+    const acc = await prisma.findingAcceptance.findMany({ where: { machineId, revokedAt: null }, select: { testId: true, key: true } });
+    const fresh = new Set(d.newKeys);
+    newWarnings = two[0].findings
+      .filter((f) => f.kind === "warning" && fresh.has(f.key) && !acc.some((a) => covers(a, f)))
+      .map((f) => ({ key: f.key, testId: f.testId, text: f.text }));
+  }
+  return { index, previousIndex, delta: index !== null && previousIndex !== null ? index - previousIndex : null, newWarnings, partial };
+}
 
 async function fireAlert(
   ruleId: string,

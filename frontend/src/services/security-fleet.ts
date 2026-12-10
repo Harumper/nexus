@@ -14,6 +14,25 @@ export interface FleetRow {
   open: { warnings: number; suggestions: number } | null;
   raw: { warnings: number; suggestions: number } | null;
   accepted: number;
+  /** LYNIS-UX-4 — the schedule that governs the machine (own or group), or null */
+  schedule: ScheduleSummary | null;
+}
+
+export interface ScheduleSummary {
+  scheduleId: string;
+  source: "MACHINE" | "GROUP";
+  groupId: string | null;
+  groupName: string | null;
+  cadence: "DAILY" | "WEEKLY";
+  dayOfWeek: number | null;
+  hour: number;
+  enabled: boolean;
+  nextRunAt: string | null;
+}
+
+/** "daily 03:00 UTC" / "Mondays 03:00 UTC" — the i18n keys are the caller's. */
+export function scheduleLabelParts(s: Pick<ScheduleSummary, "cadence" | "dayOfWeek" | "hour">): { key: "daily" | "weekly"; day: number | null; time: string } {
+  return { key: s.cadence === "DAILY" ? "daily" : "weekly", day: s.cadence === "WEEKLY" ? s.dayOfWeek : null, time: `${String(s.hour).padStart(2, "0")}:00` };
 }
 
 export interface CommonFinding {

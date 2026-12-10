@@ -335,7 +335,8 @@
       "delta": "Δ",
       "open": "Open findings",
       "lynis": "Lynis",
-      "lastAudit": "Last audit"
+      "lastAudit": "Last audit",
+      "schedule": "Schedule"
     },
     "warnings_one": "{{count}} warning",
     "warnings_other": "{{count}} warnings",
@@ -353,6 +354,46 @@
       "warning": "warning",
       "machines_one": "{{count}} machine",
       "machines_other": "{{count}} machines"
+    },
+    "groups": {
+      "title": "Group schedules",
+      "hint": "One schedule per group (administrators). A machine's own schedule, set in its Security tab, replaces its groups'.",
+      "none": "No machine group.",
+      "members_one": "{{count}} member",
+      "members_other": "{{count}} members",
+      "dynamic": "dynamic",
+      "add": "Schedule",
+      "noSchedule": "no schedule"
     }
+  },
+  "schedule": {
+    "title": "Scheduled audit",
+    "none": "none",
+    "disabled": "disabled for this machine",
+    "daily": "every day at {{time}} UTC",
+    "weekly": "every {{day}} at {{time}} UTC",
+    "fromGroup": "group {{group}}'s schedule",
+    "next": "next around {{date}}",
+    "hint": "Lynis runs only if the machine is online and no audit is running; the machines of one schedule start at different minutes within the hour. The machine's own schedule replaces its groups'.",
+    "edit": "Edit",
+    "setOwn": "Set a schedule for this machine",
+    "cadence": {
+      "DAILY": "Daily",
+      "WEEKLY": "Weekly"
+    },
+    "days": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    },
+    "enabled": "enabled",
+    "save": "Save",
+    "remove": "Remove the machine's schedule",
+    "saved": "Schedule saved",
+    "removed": "Schedule removed"
   }
 }

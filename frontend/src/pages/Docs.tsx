@@ -373,6 +373,8 @@ function AlertsDoc() {
     <ul className={UL}>
       <li><Trans t={t} i18nKey="alerts.condCert" components={{ b: <strong className="text-foreground" /> }} /></li>
       <li><Trans t={t} i18nKey="alerts.condHardening" components={{ b: <strong className="text-foreground" /> }} /></li>
+      <li><Trans t={t} i18nKey="alerts.condHardeningDrop" components={{ b: <strong className="text-foreground" /> }} /></li>
+      <li><Trans t={t} i18nKey="alerts.condNewLynisWarning" components={{ b: <strong className="text-foreground" /> }} /></li>
       <li><Trans t={t} i18nKey="alerts.condIpBinding" components={{ b: <strong className="text-foreground" /> }} /></li>
     </ul>
 

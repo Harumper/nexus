@@ -171,6 +171,8 @@
     "securityHeading": "Security (evaluated every 6h)",
     "condCert": "<b>CERT_EXPIRING</b> — At least one SSL cert expires within ≤ N days (threshold = N).",
     "condHardening": "<b>HARDENING_INDEX_BELOW</b> — The hardening index (Lynis) from the latest audit drops below N/100 (threshold = N). Evaluated against the last persisted scan + on every new audit (Security tab).",
+    "condHardeningDrop": "<b>HARDENING_INDEX_DROP</b> — The hardening index lost at least N points since the previous scored audit (threshold = N, default 5). Evaluated on every new audit; resolved by the next audit without such a drop.",
+    "condNewLynisWarning": "<b>NEW_LYNIS_WARNING</b> — The last audit has a Lynis warning that the previous audit did not have (accepted findings excluded; compared by test when one of the two audits came from an older agent). No threshold. Resolved by the next audit without a new warning.",
     "condIpBinding": "<b>AGENT_IP_BINDING_VIOLATION</b> — An authenticated agent is refused because the IP seen by the backend differs from the IP bound at enrollment (reverse-proxy chain not fully listed in TRAEFIK_IPS, or the machine changed address). Event-driven, at most once per 15 min per machine; resolved when the agent reconnects. A builtin rule is created once at first startup.",
     "notifTitle": "Notifications",
     "notifText": "Two notification channels are available:",

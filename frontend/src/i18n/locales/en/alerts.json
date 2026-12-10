@@ -51,6 +51,8 @@
     "UPDATES_AVAILABLE": "Updates available",
     "CERT_EXPIRING": "SSL certificate expiring in",
     "HARDENING_INDEX_BELOW": "Hardening index below",
+    "HARDENING_INDEX_DROP": "Hardening index dropped by at least",
+    "NEW_LYNIS_WARNING": "New Lynis warning",
     "AGENT_IP_BINDING_VIOLATION": "Agent refused: IP binding violation"
   },
   "conditionsForm": {
@@ -68,7 +70,8 @@
     "updates": "updates",
     "score": "/100",
     "percent": "%",
-    "none": ""
+    "none": "",
+    "points": "points"
   },
   "severity": {
     "INFO": "Info",

@@ -43,6 +43,7 @@ vi.mock("../../src/websocket/dashboard.js", () => ({ broadcastToDashboard: (msg:
 vi.mock("../../src/middleware/auth.js", () => ({
   requireAuth: async () => {},
   requireOperator: async () => {},
+  requireAdmin: async () => {},
   getUserFromRequest: () => m.user,
 }));
 vi.mock("../../src/services/action-dispatcher.js", () => ({

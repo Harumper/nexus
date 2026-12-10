@@ -51,6 +51,8 @@
     "UPDATES_AVAILABLE": "Mises à jour disponibles",
     "CERT_EXPIRING": "Certificat SSL expirant dans",
     "HARDENING_INDEX_BELOW": "Indice de durcissement sous",
+    "HARDENING_INDEX_DROP": "Indice de durcissement en baisse d'au moins",
+    "NEW_LYNIS_WARNING": "Nouvel avertissement Lynis",
     "AGENT_IP_BINDING_VIOLATION": "Agent refusé : IP différente de l'IP liée"
   },
   "conditionsForm": {
@@ -68,7 +70,8 @@
     "updates": "updates",
     "score": "/100",
     "percent": "%",
-    "none": ""
+    "none": "",
+    "points": "points"
   },
   "severity": {
     "INFO": "Info",

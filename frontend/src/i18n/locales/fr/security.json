@@ -335,7 +335,8 @@
       "delta": "Δ",
       "open": "Constats ouverts",
       "lynis": "Lynis",
-      "lastAudit": "Dernier audit"
+      "lastAudit": "Dernier audit",
+      "schedule": "Planification"
     },
     "warnings_one": "{{count}} avertissement",
     "warnings_other": "{{count}} avertissements",
@@ -353,6 +354,46 @@
       "warning": "avertissement",
       "machines_one": "{{count}} machine",
       "machines_other": "{{count}} machines"
+    },
+    "groups": {
+      "title": "Plannings de groupe",
+      "hint": "Un planning par groupe (administrateurs). Le planning propre à une machine, défini dans son onglet Sécurité, remplace celui de ses groupes.",
+      "none": "Aucun groupe de machines.",
+      "members_one": "{{count}} membre",
+      "members_other": "{{count}} membres",
+      "dynamic": "dynamique",
+      "add": "Planifier",
+      "noSchedule": "pas de planning"
     }
+  },
+  "schedule": {
+    "title": "Audit planifié",
+    "none": "aucun",
+    "disabled": "désactivé pour cette machine",
+    "daily": "tous les jours à {{time}} UTC",
+    "weekly": "chaque {{day}} à {{time}} UTC",
+    "fromGroup": "planning du groupe {{group}}",
+    "next": "prochain vers {{date}}",
+    "hint": "Lynis tourne seulement si la machine est en ligne et qu'aucun audit n'est en cours ; les machines d'un même planning démarrent à des minutes différentes dans l'heure. Le planning propre à la machine remplace celui de ses groupes.",
+    "edit": "Modifier",
+    "setOwn": "Définir un planning pour cette machine",
+    "cadence": {
+      "DAILY": "Quotidien",
+      "WEEKLY": "Hebdomadaire"
+    },
+    "days": {
+      "0": "dimanche",
+      "1": "lundi",
+      "2": "mardi",
+      "3": "mercredi",
+      "4": "jeudi",
+      "5": "vendredi",
+      "6": "samedi"
+    },
+    "enabled": "activé",
+    "save": "Enregistrer",
+    "remove": "Supprimer le planning de la machine",
+    "saved": "Planning enregistré",
+    "removed": "Planning supprimé"
   }
 }

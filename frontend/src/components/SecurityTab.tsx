@@ -16,6 +16,7 @@ import LynisControl from "./LynisControl";
 import LynisFindings from "./LynisFindings";
 import { lynisVersionNote, type FindingsResponse, type RemedyId } from "../services/lynis-remediation";
 import { useAuth } from "../hooks/useAuth";
+import AuditScheduleCard from "./AuditScheduleCard";
 import { offersAudit, type LynisView } from "../services/lynis-state";
 import type { SecurityAuditResult, ListeningService, SecurityScanPoint, MachineTaskView } from "../types";
 
@@ -882,6 +883,8 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
           />
         </>
       )}
+      {/* LYNIS-UX-4 — scheduled audit (own or group schedule) */}
+      <AuditScheduleCard machineId={machineId} canEdit={canAccept} />
       {ConfirmDialogElement}
 
       <Dialog

@@ -52,8 +52,24 @@ the "Supply chain & agent integrity" section of the README.
   Each machine links to its Security tab (`/machines/:id?tab=security`).
   Read-only, from the database: no machine is queried
   (`GET /api/security/fleet`).
+- Scheduled Lynis audits (LYNIS-UX-4): daily or weekly at an hour (UTC), per
+  machine (Security tab, OPERATOR) or per group (fleet Security page, ADMIN);
+  a machine's own schedule replaces its groups' (disabled = none). Each machine
+  starts at a fixed minute within the hour, only when online, never while
+  another audit runs, not when Lynis is known to be absent, at most 3 per
+  5-minute pass; a failed audit is not retried before the next slot. The fleet
+  page shows each machine's schedule.
+- Two alert conditions, evaluated after each audit: `HARDENING_INDEX_DROP`
+  (the index lost at least N points since the previous audit, default 5) and
+  `NEW_LYNIS_WARNING` (a Lynis warning the previous audit did not have,
+  accepted findings excluded). Migration
+  `20261211020000_lynis_audit_schedules`.
 
 ### Fixed
+- Posture, health and certificate alerts no longer flap: each heartbeat used to
+  "resolve" every alert rule that is not a metric (CPU, memory, disk, load),
+  which its own evaluator then fired again. Each type is now resolved only by
+  its own evaluator.
 - A screen that was left no longer receives live events: a WebSocket closing
   late (page change, re-render) could reconnect on its own and keep feeding the
   screen that left, which reported a task's outcome a second time.

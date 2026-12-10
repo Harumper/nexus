@@ -22,7 +22,7 @@ const CONDITION_GROUPS = [
   { key: "metrics", options: ["CPU_ABOVE", "MEMORY_ABOVE", "DISK_ABOVE", "LOAD_ABOVE"] },
   { key: "connection", options: ["MACHINE_OFFLINE"] },
   { key: "systemHealth", options: ["SERVICE_FAILED", "TIMER_FAILED", "UPDATES_AVAILABLE", "CERT_EXPIRING"] },
-  { key: "security", options: ["HARDENING_INDEX_BELOW", "AGENT_IP_BINDING_VIOLATION"] },
+  { key: "security", options: ["HARDENING_INDEX_BELOW", "HARDENING_INDEX_DROP", "NEW_LYNIS_WARNING", "AGENT_IP_BINDING_VIOLATION"] },
 ];
 
 function thresholdUnitKey(t: string): string {
@@ -31,17 +31,22 @@ function thresholdUnitKey(t: string): string {
     case "CERT_EXPIRING": return "days";
     case "UPDATES_AVAILABLE": return "updates";
     case "HARDENING_INDEX_BELOW": return "score";
+    case "HARDENING_INDEX_DROP": return "points";
     case "SERVICE_FAILED":
     case "TIMER_FAILED":
     case "CRON_FAILED":
     case "AGENT_IP_BINDING_VIOLATION":
+    case "NEW_LYNIS_WARNING":
       return "none";
     default: return "percent";
   }
 }
 
+/** Mirrors the backend default (alert-engine.ts DEFAULT_INDEX_DROP). */
+const DEFAULT_INDEX_DROP = 5;
+
 function needsThreshold(t: string): boolean {
-  return !["SERVICE_FAILED", "TIMER_FAILED", "CRON_FAILED", "AGENT_IP_BINDING_VIOLATION"].includes(t);
+  return !["SERVICE_FAILED", "TIMER_FAILED", "CRON_FAILED", "AGENT_IP_BINDING_VIOLATION", "NEW_LYNIS_WARNING"].includes(t);
 }
 
 function needsTargetPattern(t: string): boolean {
@@ -228,7 +233,12 @@ export default function AlertCreate() {
               </label>
               <select
                 value={conditionType}
-                onChange={(e) => setConditionType(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  // LYNIS-UX-4: a drop is counted in points — the generic default (90) would never fire
+                  if (next === "HARDENING_INDEX_DROP" && conditionType !== next) setThreshold(DEFAULT_INDEX_DROP);
+                  setConditionType(next);
+                }}
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {CONDITION_GROUPS.map((g) => (

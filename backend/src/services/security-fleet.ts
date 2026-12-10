@@ -8,6 +8,7 @@
 
 import { prisma } from "./database.js";
 import { covers } from "./finding-acceptances.js";
+import { scheduleSummaries, type ScheduleSummary } from "./audit-scheduler.js";
 
 /** An audit older than this is flagged as stale (a weekly schedule + 1 day margin). */
 export const STALE_AFTER_DAYS = 8;
@@ -59,6 +60,8 @@ export interface FleetRow {
   /** Lynis' own counts of the last audit (accepted included) */
   raw: { warnings: number; suggestions: number } | null;
   accepted: number;
+  /** LYNIS-UX-4 — the schedule that governs the machine (own or group), or null */
+  schedule: ScheduleSummary | null;
 }
 
 export interface CommonFinding {
@@ -85,7 +88,8 @@ export function buildFleetView(
   scans: FleetScan[],
   findings: FleetFinding[],
   acceptances: Acceptance[],
-  now: Date
+  now: Date,
+  schedules: Map<string, ScheduleSummary> = new Map()
 ): FleetView {
   const byMachine = new Map<string, FleetScan[]>();
   for (const s of [...scans].sort((a, b) => b.scannedAt.getTime() - a.scannedAt.getTime())) {
@@ -126,6 +130,7 @@ export function buildFleetView(
       open: open ? { warnings: open.filter((f) => f.kind === "warning").length, suggestions: open.filter((f) => f.kind !== "warning").length } : null,
       raw: last ? { warnings: last.warningCount, suggestions: last.suggestionCount } : null,
       accepted: acceptedCount.get(m.id) ?? 0,
+      schedule: schedules.get(m.id) ?? null,
     };
   });
 
@@ -149,7 +154,7 @@ export function buildFleetView(
   return { generatedAt: now.toISOString(), staleAfterDays: STALE_AFTER_DAYS, rows, common };
 }
 
-/** Loads what buildFleetView needs: 4 queries whatever the fleet size. */
+/** Loads what buildFleetView needs: a fixed number of queries (+ one per group schedule), never one per machine. */
 export async function loadFleetView(now = new Date()): Promise<FleetView> {
   const machines = await prisma.machine.findMany({
     select: { id: true, name: true, os: true, osVersion: true, status: true },
@@ -171,5 +176,6 @@ export async function loadFleetView(now = new Date()): Promise<FleetView> {
     select: { machineId: true, key: true, testId: true, kind: true, text: true, detail: true, field: true },
   });
   const acceptances = await prisma.findingAcceptance.findMany({ where: { revokedAt: null }, select: { machineId: true, testId: true, key: true } });
-  return buildFleetView(machines, [...latest, ...previous], findings, acceptances, now);
+  const schedules = await scheduleSummaries(now);
+  return buildFleetView(machines, [...latest, ...previous], findings, acceptances, now, schedules);
 }
