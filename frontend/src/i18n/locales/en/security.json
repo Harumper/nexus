@@ -149,7 +149,9 @@
       "LYNIS_TIMEOUT": "The Lynis audit went past the agent's 5-minute limit and was stopped.",
       "LYNIS_CANNOT_RUN": "Lynis could not run: insufficient sudo rights (stale sudoers: reinstall the agent), or another Lynis audit is already running on this machine.",
       "AUDIT_FAILED": "The audit failed: {{error}}",
-      "LYNIS_NOT_INSTALLED_INSTALL_BUTTON": "Lynis is not installed on this machine. Close this window, then click \"Install Lynis\" at the top of the tab."
+      "LYNIS_NOT_INSTALLED_INSTALL_BUTTON": "Lynis is not installed on this machine. Close this window, then click \"Install Lynis\" at the top of the tab.",
+      "AUDIT_RUNNING": "A Lynis audit is already running on this machine (started elsewhere): wait for its result.",
+      "SUDOERS_OUTDATED": "Lynis could not run: sudo refused it. The machine's sudoers predates this agent: re-run install-agent.sh on the machine (without --enrollment-token)."
     },
     "resumed": "An audit is already running on this machine: following it live."
   },

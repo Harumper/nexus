@@ -16,6 +16,8 @@ export const MSG_TYPES = {
   UPDATE_PROGRESS: "update.progress",
   AGENT_UPGRADE_PROGRESS: "agent.upgrade.progress",
   SECURITY_PROGRESS: "security.audit.progress",
+  TASK_PROGRESS: "task.progress", // BUGS-R0 3b: a transient task's output (with request_id)
+  TOOLS_INVENTORY: "tools.inventory", // BUGS-R0 2d: installed tools + versions
 
   // Session handshake (ECDHE X25519, forward secrecy)
   SESSION_HELLO: "session.hello",          // Agent -> Server

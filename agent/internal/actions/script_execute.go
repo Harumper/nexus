@@ -1,14 +1,12 @@
 package actions
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
-	"time"
+	"strconv"
 
 	"github.com/nexus/agent/internal/security"
 )
@@ -38,6 +36,16 @@ func (a *ScriptExecuteAction) Validate(params map[string]interface{}) error {
 }
 
 func (a *ScriptExecuteAction) Execute(params map[string]interface{}) (interface{}, error) {
+	return a.ExecuteRequest("", params)
+}
+
+// BUGS-R0 3b — the script runs as a TRANSIENT UNIT (privhelper task script):
+// privhelper re-verifies the signature AS ROOT and runs a root-owned copy of the
+// exact verified bytes (the old `sudo /bin/bash <file>` line ran whatever the
+// agent's file held at exec time); systemd kills it at the timeout
+// (RuntimeMaxSec). Opt-in: /etc/nexus/allow-remote-script (install-agent.sh
+// --allow-remote-script).
+func (a *ScriptExecuteAction) ExecuteRequest(rid string, params map[string]interface{}) (interface{}, error) {
 	script := params["script"].(string)
 	scriptSig, _ := params["script_sig"].(string)
 
@@ -75,46 +83,30 @@ func (a *ScriptExecuteAction) Execute(params map[string]interface{}) (interface{
 		timeoutSec = 300 // Max 5 minutes
 	}
 
-	// Write script to dedicated state directory (not world-writable /tmp)
-	// Created by systemd via StateDirectory=nexus-agent
+	// Stage the script and its signature (privhelper re-verifies both).
 	scriptDir := "/var/lib/nexus-agent"
 	os.MkdirAll(scriptDir, 0700)
-	tmpFile, err := os.CreateTemp(scriptDir, "nexus-script-*.sh")
+	sf, err := os.CreateTemp(scriptDir, "nexus-script-*.sh")
 	if err != nil {
 		return nil, fmt.Errorf("failed to create temp file: %w", err)
 	}
-	defer os.Remove(tmpFile.Name())
-
-	if _, err := tmpFile.WriteString("#!/bin/bash\nset -e\n" + script); err != nil {
-		tmpFile.Close()
-		return nil, fmt.Errorf("failed to write script: %w", err)
-	}
-	tmpFile.Close()
-
-	if err := os.Chmod(tmpFile.Name(), 0700); err != nil {
-		return nil, fmt.Errorf("failed to chmod script: %w", err)
-	}
-
-	// Execute with timeout
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeoutSec)*time.Second)
-	defer cancel()
-
-	// Via sudo — the agent runs as nexus-agent (non-root)
-	cmd := exec.CommandContext(ctx, "/usr/bin/sudo", "/bin/bash", tmpFile.Name())
-	output, err := cmd.CombinedOutput()
-
-	exitCode := 0
+	defer os.Remove(sf.Name())
+	_, werr := sf.WriteString(script)
+	sf.Close()
+	sg, err := os.CreateTemp(scriptDir, "nexus-script-*.sig")
 	if err != nil {
-		if exitErr, ok := err.(*exec.ExitError); ok {
-			exitCode = exitErr.ExitCode()
-		} else {
-			exitCode = -1
-		}
+		return nil, fmt.Errorf("failed to create temp file: %w", err)
+	}
+	defer os.Remove(sg.Name())
+	_, werr2 := sg.WriteString(scriptSig)
+	sg.Close()
+	if werr != nil || werr2 != nil {
+		return nil, fmt.Errorf("failed to stage the script")
 	}
 
-	return map[string]interface{}{
-		"success":   err == nil,
-		"output":    string(output),
-		"exit_code": exitCode,
-	}, nil
+	o, err := RunTask(rid, a.ID(), "script", []string{sf.Name(), sg.Name(), strconv.Itoa(timeoutSec)})
+	if err != nil {
+		return nil, err
+	}
+	return buildTaskAnswer(TaskMeta{Type: "script"}, o)
 }

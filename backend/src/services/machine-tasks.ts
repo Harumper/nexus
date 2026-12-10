@@ -23,23 +23,42 @@ export const TASK_KINDS = [
   "SYSTEM_UPDATE_SECURITY",
   "PACKAGE_INSTALL",
   "PACKAGE_REMOVE",
+  "TOOL_INSTALL",
 ] as const;
 export type TaskKind = (typeof TASK_KINDS)[number];
 
 export const TASK_RULES: Record<TaskKind, { lockKey: string | null; maxMs: number }> = {
-  // Agent 0.3.0 stops Lynis after 5 min (security_audit.go); 1 min of margin
-  // for the answer to come back. 2d raises the agent limit (and this one).
-  SECURITY_AUDIT: { lockKey: "lynis", maxMs: 6 * 60_000 },
+  // BUGS-R0 2d — the agent stops Lynis after 20 min (0.3.0: 5 min); 1 min of
+  // margin for the answer to come back.
+  SECURITY_AUDIT: { lockKey: "lynis", maxMs: 21 * 60_000 },
   // apt: one task at a time per machine (check, update — dpkg's own lock would
   // make the second one fail anyway). The check waits 150 s for the list
-  // (services/package-check.ts). Agent 0.3.0 puts no limit on an update: 60 min.
+  // (services/package-check.ts). BUGS-R0 3b: the agent's transient units have
+  // a systemd limit (privhelper/task.go taskTypes): update 2 h, install /
+  // remove / installers 30 min — the task expires 5 min after it. An agent
+  // restart no longer kills dpkg: the agent re-attaches and answers.
   PACKAGE_CHECK: { lockKey: "apt", maxMs: 3 * 60_000 },
-  SYSTEM_UPDATE: { lockKey: "apt", maxMs: 60 * 60_000 },
-  SYSTEM_UPDATE_SECURITY: { lockKey: "apt", maxMs: 60 * 60_000 },
-  // Agent 0.3.0 puts no limit on apt install/remove either.
-  PACKAGE_INSTALL: { lockKey: "apt", maxMs: 15 * 60_000 },
-  PACKAGE_REMOVE: { lockKey: "apt", maxMs: 15 * 60_000 },
+  SYSTEM_UPDATE: { lockKey: "apt", maxMs: 125 * 60_000 },
+  SYSTEM_UPDATE_SECURITY: { lockKey: "apt", maxMs: 125 * 60_000 },
+  PACKAGE_INSTALL: { lockKey: "apt", maxMs: 35 * 60_000 },
+  PACKAGE_REMOVE: { lockKey: "apt", maxMs: 35 * 60_000 },
+  // The specialized installers (APT_LOCKED_ACTIONS): apt under the same lock.
+  TOOL_INSTALL: { lockKey: "apt", maxMs: 35 * 60_000 },
 };
+
+/**
+ * BUGS-R0 3b — the specialized installers run apt: they take the apt lock (a
+ * TOOL_INSTALL task) but keep their usual routes (sync / async / bulk wrap them
+ * in the task: services/locked-action.ts). Refused (409 TASK_RUNNING) during an
+ * update, a check or another install.
+ */
+export const APT_LOCKED_ACTIONS: ReadonlySet<string> = new Set([
+  "monitoring.install_node_exporter",
+  "monitoring.uninstall_node_exporter",
+  "logs.install_shipper",
+  "security.harden_fail2ban",
+  "security.enable_auto_updates",
+]);
 
 /** The apt tasks (system update progress lines belong to the running one). */
 export const APT_UPDATE_KINDS: TaskKind[] = ["SYSTEM_UPDATE", "SYSTEM_UPDATE_SECURITY"];
@@ -187,6 +206,38 @@ export async function appendTaskProgress(
     if (!running) return null;
     live = trackLive(running);
   }
+  if (typeof line === "string" && line) {
+    live.lines.push(line);
+    if (live.lines.length > TASK_LOG_MAX_LINES) live.lines.splice(0, live.lines.length - TASK_LOG_MAX_LINES);
+  }
+  if (typeof percent === "number" && Number.isFinite(percent)) live.progress = Math.max(0, Math.min(100, Math.round(percent)));
+  return live.taskId;
+}
+
+/**
+ * BUGS-R0 2d — agents from 2d send their progress lines WITH the request id:
+ * the line goes to THAT task (whatever its kind). Returns the task id, or null
+ * if the request id is not a running task of this machine.
+ */
+const taskIdByRequest = new Map<string, string>();
+export async function appendTaskProgressByRequest(
+  machineId: string,
+  requestId: string,
+  line: string | undefined,
+  percent: number | undefined,
+  db: Db = prisma,
+): Promise<string | null> {
+  let taskId = taskIdByRequest.get(requestId);
+  let live = taskId ? liveById.get(taskId) : undefined;
+  if (!live) {
+    const task = await db.machineTask.findUnique({ where: { requestId } });
+    if (!task || task.machineId !== machineId || task.status !== "RUNNING") return null;
+    taskId = task.id;
+    live = liveById.get(task.id) ?? trackLive(task);
+    taskIdByRequest.set(requestId, task.id);
+    if (taskIdByRequest.size > 1000) taskIdByRequest.delete(taskIdByRequest.keys().next().value as string);
+  }
+  if (live.machineId !== machineId) return null;
   if (typeof line === "string" && line) {
     live.lines.push(line);
     if (live.lines.length > TASK_LOG_MAX_LINES) live.lines.splice(0, live.lines.length - TASK_LOG_MAX_LINES);
@@ -358,4 +409,5 @@ export async function listTasks(machineId: string, kind: TaskKind, limit: number
 export function _resetLiveTasksForTests(): void {
   liveById.clear();
   liveByMachineKind.clear();
+  taskIdByRequest.clear();
 }

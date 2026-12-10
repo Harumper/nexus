@@ -52,13 +52,17 @@
     "dpkgIncomplete": "dpkg was left in an incomplete state: packages are unpacked but not configured. On the host, over SSH:",
     "dpkgThen": "Then click \"Check updates\" and start the update again.",
     "errors": {
-      "SANDBOX_EXDEV": "The update failed because of the Nexus agent, not the machine: dpkg could not replace a system file protected by the agent's sandbox (\"Invalid cross-device link\"). A coming agent version fixes this; meanwhile, run the update over SSH on the host: sudo apt-get upgrade.",
+      "SANDBOX_EXDEV": "The update failed because of the Nexus agent, not the machine: dpkg could not replace a system file protected by the agent's sandbox (\"Invalid cross-device link\"). Recent agents run apt outside that sandbox (transient tasks): upgrade the agent. Meanwhile, run the update over SSH on the host: sudo apt-get upgrade.",
       "APT_LOCKED": "apt is already used by another process (unattended-upgrades or another session). Try again in a few minutes.",
       "INDEX_UPDATE_FAILED": "Refreshing the package index (apt-get update) failed: repositories unreachable or misconfigured. No package was changed. Details in the log.",
       "DPKG_FAILED": "dpkg failed while installing the packages. Details in the log.",
       "UPDATE_FAILED": "The update failed. Details in the log. {{error}}"
     },
-    "expired": "No answer from the agent before the update's limit (60 min). Check the machine's real state (\"Check again\") before running it again."
+    "expired": "No answer from the agent before the update's limit (60 min). Check the machine's real state (\"Check again\") before running it again.",
+    "dpkgPackages": "Packages involved (dpkg --audit): {{packages}}",
+    "restartTitle_one": "{{count}} service still runs old libraries:",
+    "restartTitle_other": "{{count}} services still run old libraries:",
+    "restartHint": "Nexus does not restart them: do it when it suits you (Services tab, or sudo systemctl restart <service>)."
   },
   "recheck": "Check again",
   "checkedAt": "List checked on {{date}}.",

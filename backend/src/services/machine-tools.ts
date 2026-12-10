@@ -6,7 +6,7 @@
 // 2d: the agent declares its tools in its own inventory.
 import { prisma } from "./database.js";
 
-export type ToolSource = "AUDIT" | "AUDIT_NOT_INSTALLED" | "INSTALL" | "REMOVE" | "RECHECK";
+export type ToolSource = "AUDIT" | "AUDIT_NOT_INSTALLED" | "INSTALL" | "REMOVE" | "RECHECK" | "INVENTORY";
 
 export interface ToolState {
   installed: boolean;
@@ -134,4 +134,32 @@ export function lynisStateFromPackageAction(payload: {
   return payload.action_id === "package.install"
     ? { installed: true, source: "INSTALL", path: null } // the package's path: runnable
     : { installed: false, source: "REMOVE" };
+}
+
+// BUGS-R0 2d — the agent declares its tool inventory (at startup, then on
+// change): the known state is fed with it. Only these names, bounded values.
+export const INVENTORY_TOOLS = ["lynis", "fail2ban", "node_exporter", "unattended_upgrades", "fluent_bit", "needrestart"] as const;
+
+export function parseToolsInventory(
+  payload: unknown,
+): Array<{ name: string; installed: boolean; version: string | null; path: string | null }> {
+  const tools = (payload as { tools?: unknown } | null)?.tools;
+  if (!tools || typeof tools !== "object") return [];
+  const out = [];
+  for (const name of INVENTORY_TOOLS) {
+    const t = (tools as Record<string, unknown>)[name] as { installed?: unknown; version?: unknown; path?: unknown } | undefined;
+    if (!t || typeof t.installed !== "boolean") continue;
+    const version = typeof t.version === "string" && t.version && t.version.length <= 64 && /^[A-Za-z0-9.+~:-]+$/.test(t.version) ? t.version : null;
+    const path = typeof t.path === "string" && t.path.startsWith("/") && t.path.length <= 256 && !t.path.includes("..") ? t.path : null;
+    out.push({ name, installed: t.installed, version: t.installed ? version : null, path: t.installed ? path : null });
+  }
+  return out;
+}
+
+export async function recordToolsInventory(machineId: string, payload: unknown, db: Db = prisma): Promise<number> {
+  const tools = parseToolsInventory(payload);
+  for (const t of tools) {
+    await recordToolState(machineId, t.name, { installed: t.installed, version: t.version, path: t.path, source: "INVENTORY" }, db);
+  }
+  return tools.length;
 }

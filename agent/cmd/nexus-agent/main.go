@@ -235,6 +235,9 @@ func main() {
 	actions.RecoverPendingNetplan()
 	actions.RecoverPendingSshd()
 	actions.RecoverPendingUpgrade() // SELF-UPGRADE-005: dead-man's switch for the auto-upgrade
+	// BUGS-R0 2d — the sudoers hash, by the agent only (not in an init(): the
+	// privhelper, same binary, no longer runs `sudo cat` at each call).
+	actions.StartSudoersHashRefresher()
 
 	// Periodic cleanup of the fs.upload inbox (files > 7d). Once at boot then
 	// every 24h. Not critical if missed (files will be picked up on the next
@@ -322,11 +325,19 @@ func main() {
 	log.Printf("[Agent] Authenticated")
 	log.Printf("[Agent] Registered actions: %v", actions.ListAll())
 
-	// Wire the progress callback for system updates (apt)
-	actions.OnUpdateProgress = func(line string, percent int) {
-		client.SendSigned(transport.TypeUpdateProgress, "", map[string]interface{}{
-			"line":    line,
-			"percent": percent,
+	// BUGS-R0 2d/3b — every progress line carries its request id. The system
+	// update keeps its update.progress type (backends of 0.3.0 agents read it),
+	// the other transient tasks use task.progress.
+	actions.OnTaskProgress = func(requestID, actionID, line string, percent int) {
+		typ := transport.TypeTaskProgress
+		if actionID == "system.update" || actionID == "system.update_security" {
+			typ = transport.TypeUpdateProgress
+		}
+		client.SendSigned(typ, requestID, map[string]interface{}{
+			"request_id": requestID,
+			"action_id":  actionID,
+			"line":       line,
+			"percent":    percent,
 		})
 	}
 
@@ -341,10 +352,11 @@ func main() {
 	}
 
 	// Security audit progress (Lynis) — live console on the UI side.
-	actions.OnSecurityProgress = func(line string, percent int) {
-		client.SendSigned(transport.TypeSecurityProgress, "", map[string]interface{}{
-			"line":    line,
-			"percent": percent,
+	actions.OnSecurityProgress = func(requestID, line string, percent int) {
+		client.SendSigned(transport.TypeSecurityProgress, requestID, map[string]interface{}{
+			"request_id": requestID,
+			"line":       line,
+			"percent":    percent,
 		})
 	}
 
@@ -353,6 +365,13 @@ func main() {
 	client.OnMessage(func(msg transport.Message) {
 		handleMessage(msg, client, sandbox, cfg, keystore)
 	})
+
+	// BUGS-R0 3b — tasks whose answer was never sent (the agent restarted while
+	// they ran; their units kept running): follow them again and answer.
+	resumePendingTasks(client)
+
+	// BUGS-R0 2d — tool inventory at startup, then on change.
+	go runToolsInventory(client)
 
 	// Start the heartbeat
 	go runHeartbeat(client, cfg)
@@ -527,8 +546,25 @@ func handleActionRequest(msg transport.Message, client *transport.Client, sandbo
 		return
 	}
 
-	result, err := sandbox.ValidateAndExecute(action, request.Params)
+	var result interface{}
+	if ra, ok := action.(actions.RequestAware); ok {
+		// tasks / Lynis: they need the request id (unit name, progress lines)
+		if err = action.Validate(request.Params); err == nil {
+			result, err = ra.ExecuteRequest(request.RequestID, request.Params)
+		} else {
+			err = fmt.Errorf("validation failed for action '%s': %w", action.ID(), err)
+		}
+	} else {
+		result, err = sandbox.ValidateAndExecute(action, request.Params)
+	}
 	if err != nil {
+		// 2d — a failure is success:false (with its data when it has some), and
+		// it is logged by the agent.
+		log.Printf("[Agent] Action %s (request_id=%s) FAILED: %v", request.ActionID, request.RequestID, err)
+		if f := actions.AsActionFailure(err); f != nil {
+			sendActionResponse(client, request.RequestID, request.ActionID, false, f.Data, f.Msg)
+			return
+		}
 		sendActionResponse(client, request.RequestID, request.ActionID, false, nil, err.Error())
 		return
 	}
@@ -555,6 +591,46 @@ func sendActionResponse(client *transport.Client, requestID, actionID string, su
 
 	if err := client.SendSigned(transport.TypeActionResponse, requestID, response); err != nil {
 		log.Printf("[Agent] Failed to send action response: %v", err)
+		return
+	}
+	actions.MarkTaskReported(requestID) // a transient task's answer is delivered
+}
+
+// resumePendingTasks re-attaches to the transient tasks still unanswered.
+func resumePendingTasks(client *transport.Client) {
+	for _, m := range actions.PendingTasks() {
+		m := m
+		if _, dup := idemReserve(m.RequestID); dup {
+			continue
+		}
+		log.Printf("[Agent] Re-attaching to task %s (%s)", m.RequestID, m.Type)
+		go func() {
+			actionID, data, err := actions.ResumeTask(m)
+			if err != nil {
+				if f := actions.AsActionFailure(err); f != nil {
+					sendActionResponse(client, m.RequestID, actionID, false, f.Data, f.Msg)
+					return
+				}
+				sendActionResponse(client, m.RequestID, actionID, false, nil, err.Error())
+				return
+			}
+			sendActionResponse(client, m.RequestID, actionID, true, data, "")
+		}()
+	}
+}
+
+// runToolsInventory declares the tool inventory at startup, then every 2 min
+// if it changed (an install by hand, by apt, by a task…).
+func runToolsInventory(client *transport.Client) {
+	last := ""
+	for {
+		inv := actions.ToolsInventory()
+		if key := actions.InventoryKey(inv); key != last {
+			if err := client.SendSigned(transport.TypeToolsInventory, "", map[string]interface{}{"tools": inv}); err == nil {
+				last = key
+			}
+		}
+		time.Sleep(2 * time.Minute)
 	}
 }
 

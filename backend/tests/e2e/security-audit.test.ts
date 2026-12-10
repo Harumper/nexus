@@ -187,12 +187,19 @@ describe("Security Audit — Agent Hardening", () => {
     // name pattern remain used (the "no /tmp" guarantee on the agent side is
     // tested separately on script_execute.go).
     expect(content).toMatch(/AGENT_SCRIPT_DIR="\/var\/lib\/nexus-agent"/);
-    expect(content).toContain("nexus-script-*.sh");
+    // BUGS-R0 3b: scripts run through `privhelper task script` (opt-in =
+    // root-owned marker): no bash rule at all any more.
+    expect(content).not.toMatch(/NOPASSWD:.*nexus-script/);
+    expect(content).toContain('REMOTE_SCRIPT_MARKER="$CONFIG_DIR/allow-remote-script"');
     // Uses mktemp instead of hardcoded /tmp path
     expect(content).toContain("mktemp");
     // upgrade/update must use EXACT args (no trailing wildcard → no -o injection)
     expect(content).not.toMatch(/apt-get upgrade -y \*/);
-    expect(content).toContain("/usr/bin/apt-get upgrade -y -q");
+    // BUGS-R0 3b: the upgrade runs as a transient task (privhelper task), its
+    // direct sudoers lines are gone; the index refresh line stays exact.
+    expect(content).not.toContain("/usr/bin/apt-get upgrade -y -q");
+    expect(content).not.toContain("unattended-upgrades --minimal_upgrade_steps");
+    expect(content).toContain("nexus-agent ALL=(root) NOPASSWD: /usr/bin/apt-get update\n");
     // TLS private keys must NEVER be readable via sudo cat
     expect(content).not.toContain("/etc/ssl/private/");
     expect(content).not.toMatch(/cat \/etc\/letsencrypt\/live\/\*\/\*\.pem/);
@@ -412,7 +419,10 @@ describe("Security hardening remediations (Phase 2 — fail2ban / auto-updates)"
     // AGENT-006: fail2ban/unattended-upgrades enable now goes through the
     // compiled privhelper svc op (no raw `systemctl enable *` in sudoers).
     const harden = readFileSync(resolve(rootDir, "agent/internal/actions/security_harden.go"), "utf8");
-    expect(harden).toMatch(/privhelper", "svc", "enable", "fail2ban"/);
+    // BUGS-R0 3b: install + enable + restart in a transient unit with FIXED steps.
+    expect(harden).toContain('RunTask(rid, a.ID(), "harden_fail2ban", nil)');
+    const task = readFileSync(resolve(rootDir, "agent/internal/privhelper/task.go"), "utf8");
+    expect(task).toContain('{name: "enable", argv: []string{"/usr/bin/systemctl", "enable", "fail2ban"}}');
   });
 
   it("should wire 1-click remediation in the frontend (api + SecurityTab)", () => {
@@ -672,9 +682,12 @@ describe("Security — hardening remediations + inline doc", () => {
 
   it("sudoers: fixed-path sysctl kept; file installs via privhelper allowlist", () => {
     const s = readFileSync(resolve(rootDir, "scripts/install-agent.sh"), "utf8");
-    // Fixed-path sysctl lines stay (no glob → sudo-rs compatible).
-    expect(s).toContain("/usr/sbin/sysctl -p /etc/sysctl.d/99-nexus-coredump.conf");
-    expect(s).toContain("/usr/sbin/sysctl -e -p /etc/sysctl.d/99-nexus-network.conf");
+    // BUGS-R0 3b: `sysctl -p` of the two FIXED files is a transient task (the
+    // agent's ProtectKernelTunables made /proc/sys read-only for sudo children).
+    expect(s).not.toContain("NOPASSWD: /usr/sbin/sysctl");
+    const t = readFileSync(resolve(rootDir, "agent/internal/privhelper/task.go"), "utf8");
+    expect(t).toContain('"coredump": {"/usr/sbin/sysctl", "-p", "/etc/sysctl.d/99-nexus-coredump.conf"}');
+    expect(t).toContain('"network":  {"/usr/sbin/sysctl", "-e", "-p", "/etc/sysctl.d/99-nexus-network.conf"}');
     // The file destinations moved to the privhelper install-file allowlist.
     const ph = readFileSync(resolve(rootDir, "agent/internal/privhelper/privhelper.go"), "utf8");
     expect(ph).toContain("99-nexus-nocore.conf");

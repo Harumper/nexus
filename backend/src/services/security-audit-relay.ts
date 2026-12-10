@@ -10,6 +10,8 @@ export type SecurityAuditErrorCode =
   | "LYNIS_NOT_INSTALLED"
   | "LYNIS_TIMEOUT"
   | "LYNIS_CANNOT_RUN"
+  | "AUDIT_RUNNING"
+  | "SUDOERS_OUTDATED"
   | "AUDIT_FAILED";
 
 /** Longest agent error relayed to the dashboard (the full one is in the audit log). */
@@ -21,6 +23,10 @@ const PREFIXES: Array<[string, SecurityAuditErrorCode]> = [
   ["lynis not installed", "LYNIS_NOT_INSTALLED"],
   ["lynis audit interrupted: timeout", "LYNIS_TIMEOUT"],
   ["lynis could not run", "LYNIS_CANNOT_RUN"],
+  // BUGS-R0 2d — the agent tells apart "an audit is already running" and
+  // "sudo refused" (stale sudoers), which 0.3.0 merged into LYNIS_CANNOT_RUN.
+  ["audit_running:", "AUDIT_RUNNING"],
+  ["sudoers_outdated:", "SUDOERS_OUTDATED"],
 ];
 
 export function classifySecurityAuditError(err: unknown): { code: SecurityAuditErrorCode; error: string } {

@@ -2,9 +2,6 @@ package actions
 
 import (
 	"fmt"
-	"os/exec"
-
-	"github.com/nexus/agent/internal/collector"
 )
 
 func init() { Register(&PackageRemoveAction{}) }
@@ -46,30 +43,15 @@ func (a *PackageRemoveAction) Validate(params map[string]interface{}) error {
 }
 
 func (a *PackageRemoveAction) Execute(params map[string]interface{}) (interface{}, error) {
-	pm := collector.DetectPackageManager()
-	if pm == collector.PMUnknown {
-		return nil, fmt.Errorf("no supported package manager found")
-	}
+	return a.ExecuteRequest("", params)
+}
 
-	// Extract package names
-	var packageNames []string
-	switch v := params["packages"].(type) {
-	case string:
-		packageNames = []string{v}
-	case []interface{}:
-		for _, p := range v {
-			packageNames = append(packageNames, p.(string))
-		}
+// BUGS-R0 3b — a transient unit (privhelper task pkg-remove), like package.install.
+func (a *PackageRemoveAction) ExecuteRequest(rid string, params map[string]interface{}) (interface{}, error) {
+	names := packageNamesParam(params)
+	o, err := RunTask(rid, a.ID(), "pkg-remove", names)
+	if err != nil {
+		return nil, err
 	}
-
-	// Remove via the compiled privhelper (root wrapper): validated names, fixed
-	// argv, no NOEXEC — same rationale as package.install.
-	args := append([]string{"-n", nexusAgentBin, "privhelper", "pkg", "remove"}, packageNames...)
-	cmd := exec.Command("/usr/bin/sudo", args...)
-	output, err := cmd.CombinedOutput()
-	return map[string]interface{}{
-		"success":  err == nil,
-		"output":   string(output),
-		"packages": packageNames,
-	}, nil
+	return packageAnswer(o, names, false)
 }

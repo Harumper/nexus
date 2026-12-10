@@ -230,7 +230,7 @@ the command. See [THREAT-MODEL.md](THREAT-MODEL.md) §5.1 and §6.7.
 
 <!-- install-agent-sha256: kept equal to scripts/install-agent.sh by backend/tests/e2e/install-4b.test.ts -->
 ```
-install-agent.sh sha256  af025f0c5bb9ccf535c6063d58bf5f14ef4ffae01bb5ce68f87482517ea5d735
+install-agent.sh sha256  a21dfb0899ff7524d5dee528286d4f1895ae2d560890204a599043be64c2b89f
 ```
 
 Manual install, with the binary and its `.minisig` from the same release:

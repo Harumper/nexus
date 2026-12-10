@@ -129,6 +129,10 @@ func Run(args []string) int {
 		return doSvc(rest)
 	case "pkg":
 		return doPkg(rest)
+	case "task": // BUGS-R0 3b — transient unit (task.go)
+		return doTask(rest)
+	case "task-run":
+		return doTaskRun(rest)
 	case "kill":
 		return doKill(rest)
 	case "ufw-delete":

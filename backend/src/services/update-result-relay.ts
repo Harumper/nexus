@@ -35,7 +35,14 @@ export interface UpdateOutcome {
   package_count: number;
   error: string;
   output_tail: string;
+  /** BUGS-R0 3b (agent 2d) — needrestart -b: services still running old libraries. */
+  needrestart: string[];
+  /** BUGS-R0 3b (agent 2d) — dpkg --audit after a failure: packages left unconfigured. */
+  dpkg_packages: string[];
 }
+
+const strList = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.length <= 200).slice(0, 200) : [];
 
 function tail(text: string): string {
   const lines = text.split("\n");
@@ -45,7 +52,15 @@ function tail(text: string): string {
 
 export function classifyUpdateResponse(payload: {
   success?: boolean;
-  data?: { success?: boolean; output?: string; error_output?: string; package_count?: number } | null;
+  data?: {
+    success?: boolean;
+    output?: string;
+    error_output?: string;
+    package_count?: number;
+    failed_step?: string;
+    needrestart?: unknown;
+    dpkg_audit?: unknown;
+  } | null;
   error?: unknown;
 }): UpdateOutcome {
   const data = payload.data ?? {};
@@ -54,14 +69,18 @@ export function classifyUpdateResponse(payload: {
     (payload.success === false ? payload.error : data.error_output) ?? "",
   ).slice(0, 2_000);
   const success = payload.success !== false && data.success === true;
-  const dpkgIncomplete = !success && DPKG_INCOMPLETE.some((re) => re.test(output));
+  // Agent 2d: dpkg --audit's packages; 0.3.0: guessed from apt's output.
+  const dpkgPackages = strList(data.dpkg_audit);
+  const dpkgIncomplete = !success && (dpkgPackages.length > 0 || DPKG_INCOMPLETE.some((re) => re.test(output)));
 
   let code: UpdateFailureCode | null = null;
   if (!success) {
     if (/Invalid cross-device link/i.test(output)) code = "SANDBOX_EXDEV";
     else if (/Could not get lock|Unable to acquire the dpkg frontend lock|is another process using it/i.test(output)) code = "APT_LOCKED";
-    // The agent records "Installing updates..." only once `apt-get update` passed.
-    else if (payload.success !== false && output !== "" && !output.includes("Installing updates...")) code = "INDEX_UPDATE_FAILED";
+    // Agent 2d names the failed step; 0.3.0 records "Installing updates..." only
+    // once `apt-get update` passed.
+    else if (data.failed_step === "apt-get update") code = "INDEX_UPDATE_FAILED";
+    else if (data.failed_step === undefined && payload.success !== false && output !== "" && !output.includes("Installing updates...")) code = "INDEX_UPDATE_FAILED";
     else if (dpkgIncomplete) code = "DPKG_FAILED";
     else code = "UPDATE_FAILED";
   }
@@ -72,6 +91,8 @@ export function classifyUpdateResponse(payload: {
     package_count: typeof data.package_count === "number" ? data.package_count : 0,
     error,
     output_tail: tail(output),
+    needrestart: success ? strList(data.needrestart) : [],
+    dpkg_packages: dpkgPackages,
   };
 }
 

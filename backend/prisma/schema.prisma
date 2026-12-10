@@ -227,7 +227,7 @@ model MachineTool {
   installed  Boolean
   version    String?
   path       String? // where it was found (/usr/local/bin/lynis is NOT runnable by agent 0.3.0)
-  source     String // AUDIT | AUDIT_NOT_INSTALLED | INSTALL | REMOVE | RECHECK
+  source     String // AUDIT | AUDIT_NOT_INSTALLED | INSTALL | REMOVE | RECHECK | INVENTORY
   detectedAt DateTime @default(now())
 
   @@unique([machineId, name])

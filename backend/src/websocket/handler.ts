@@ -25,10 +25,11 @@ import { processSessionHello } from "../services/session-handshake.js";
 import { recordSecurityScan } from "../services/security-scan.js";
 import { relaySecurityAuditResponse } from "../services/security-audit-relay.js";
 import { relayUpdateResponse } from "../services/update-result-relay.js";
-import { lynisStateFromPackageAction, recordToolState } from "../services/machine-tools.js";
+import { lynisStateFromPackageAction, recordToolState, recordToolsInventory } from "../services/machine-tools.js";
 import { isLynisInstallRequest } from "../services/lynis-ops.js";
 import { recordSignalFromResponse } from "../services/machine-signals.js";
-import { APT_UPDATE_KINDS, appendTaskProgress, finishTask } from "../services/machine-tasks.js";
+import { APT_UPDATE_KINDS, appendTaskProgress, appendTaskProgressByRequest, finishTask } from "../services/machine-tasks.js";
+import { relayLockedActionResponse } from "../services/locked-action.js";
 import { startPackageCheck } from "../services/package-check.js";
 import { relayPackageResponse } from "../services/package-task-relay.js";
 import { packageCheckDeps } from "../services/package-check-deps.js";
@@ -323,7 +324,11 @@ async function handleAuthenticatedMessage(
       // Relay the progress (apt system update) to the dashboard clients.
       // BUGS-R0 2c-2 — also kept on the running update task (live resume; agent
       // 0.3.0 sends no request_id here: the apt lock = one update per machine).
-      const taskId = await appendTaskProgress(machineId, APT_UPDATE_KINDS, payload?.line, payload?.percent).catch((err) => {
+      // BUGS-R0 2d — agents from 2d send the request id: the line goes to that task.
+      const taskId = await (typeof payload?.request_id === "string" && payload.request_id
+        ? appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent)
+        : appendTaskProgress(machineId, APT_UPDATE_KINDS, payload?.line, payload?.percent)
+      ).catch((err) => {
         console.error("[Tasks] progress update failed:", err);
         return null;
       });
@@ -350,7 +355,10 @@ async function handleAuthenticatedMessage(
       // BUGS-R0 2c — also kept on the running audit task, so a page that comes
       // back gets the lines so far (agent 0.3.0 sends no request_id here: the
       // lynis lock guarantees a single running audit per machine).
-      const taskId = await appendTaskProgress(machineId, "SECURITY_AUDIT", payload?.line, payload?.percent).catch((err) => {
+      const taskId = await (typeof payload?.request_id === "string" && payload.request_id
+        ? appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent)
+        : appendTaskProgress(machineId, "SECURITY_AUDIT", payload?.line, payload?.percent)
+      ).catch((err) => {
         console.error("[Tasks] progress update failed:", err);
         return null;
       });
@@ -361,6 +369,34 @@ async function handleAuthenticatedMessage(
       });
       break;
     }
+
+    case MSG_TYPES.TASK_PROGRESS: {
+      // BUGS-R0 3b — a transient task's output (package install/remove,
+      // installers, sysctl, script), always with its request id.
+      if (typeof payload?.request_id !== "string" || !payload.request_id) break;
+      const taskId = await appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent).catch((err) => {
+        console.error("[Tasks] progress update failed:", err);
+        return null;
+      });
+      broadcastToDashboard({
+        type: "task.progress",
+        machine_id: machineId,
+        data: {
+          request_id: payload.request_id,
+          action_id: typeof payload.action_id === "string" ? payload.action_id : null,
+          line: typeof payload.line === "string" ? payload.line.slice(0, 2000) : "",
+          percent: typeof payload.percent === "number" ? payload.percent : null,
+          task_id: taskId,
+        },
+      });
+      break;
+    }
+
+    case MSG_TYPES.TOOLS_INVENTORY:
+      // BUGS-R0 2d — the agent's tool inventory feeds the known state (MachineTool).
+      await recordToolsInventory(machineId, payload).catch((err) => console.error("[Tools] inventory failed:", err));
+      broadcastToDashboard({ type: "machine.tools", machine_id: machineId, data: {} });
+      break;
 
     default:
       console.warn(`[WS] Unknown message type: ${type}`);
@@ -376,6 +412,8 @@ async function handleActionResponse(
 
   // BUGS-R0 2c — a package install/remove task is closed BEFORE its waiters
   // wake up (the Lynis install chains apt tasks: the lock must be free).
+  // BUGS-R0 3b — a specialized installer's TOOL_INSTALL task (apt lock), same order.
+  await relayLockedActionResponse(payload).catch((err) => console.error("[Tasks] installer task close failed:", err));
   const packageOutcome = await relayPackageResponse(machineId, payload, {
     broadcast: broadcastToDashboard,
     finishTask: (requestId, outcome) => finishTask(requestId, outcome),

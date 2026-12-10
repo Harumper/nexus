@@ -78,6 +78,9 @@ export default function UpdatePanel({
     message: string;
     /** dpkg left half-configured: the operator repairs it on the host. */
     dpkgIncomplete?: boolean;
+    /** BUGS-R0 3b — dpkg --audit's packages / services to restart (agent 2d). */
+    dpkgPackages?: string[];
+    restart?: string[];
   } | null>(null);
   const [showAllPackages, setShowAllPackages] = useState(false);
   const [holds, setHolds] = useState<Set<string>>(new Set());
@@ -115,7 +118,7 @@ export default function UpdatePanel({
   const showOutcome = useCallback(
     (ev: UpdateResultEvent) => {
       if (ev.success) {
-        setResult({ success: true, message: t("result.done", { count: ev.package_count }) });
+        setResult({ success: true, message: t("result.done", { count: ev.package_count }), restart: ev.needrestart ?? [] });
         return;
       }
       // apt's own words: the progress stream may not have carried them
@@ -131,6 +134,7 @@ export default function UpdatePanel({
         success: false,
         message: t(updateFailureKey(ev.code), { error: ev.error || "" }),
         dpkgIncomplete: ev.dpkg_incomplete,
+        dpkgPackages: ev.dpkg_packages ?? [],
       });
     },
     [t]
@@ -428,10 +432,24 @@ export default function UpdatePanel({
       {result && !result.success && result.dpkgIncomplete && (
         <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm space-y-2">
           <p className="text-foreground">{t("result.dpkgIncomplete")}</p>
+          {(result.dpkgPackages?.length ?? 0) > 0 && (
+            <p className="text-xs" data-testid="dpkg-packages">
+              {t("result.dpkgPackages", { packages: result.dpkgPackages!.join(", ") })}
+            </p>
+          )}
           <pre className="font-mono text-xs whitespace-pre-wrap rounded-md bg-black/90 text-emerald-200 px-3 py-2 select-all">
             {DPKG_REPAIR_COMMANDS}
           </pre>
           <p className="text-xs text-muted-foreground">{t("result.dpkgThen")}</p>
+        </div>
+      )}
+
+      {/* BUGS-R0 3b — needrestart (NEEDRESTART_MODE=l: listed, never restarted by Nexus) */}
+      {result && result.success && (result.restart?.length ?? 0) > 0 && (
+        <div role="status" className="rounded-lg border border-border bg-elevated px-4 py-3 text-sm space-y-1.5" data-testid="needrestart">
+          <p className="text-foreground">{t("result.restartTitle", { count: result.restart!.length })}</p>
+          <p className="font-mono text-xs break-words">{result.restart!.join(" ")}</p>
+          <p className="text-xs text-muted-foreground">{t("result.restartHint")}</p>
         </div>
       )}
 

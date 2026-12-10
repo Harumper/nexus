@@ -89,7 +89,8 @@ describe("BUGS-R0 2a — the dialog", () => {
   const dialog = read("frontend/src/components/SecurityAuditDialog.tsx");
 
   it("the client gives up only past the agent's own limit (which always answers)", () => {
-    const goLimit = goAudit.match(/context\.WithTimeout\(context\.Background\(\), (\d+)\*time\.Minute\)/);
+    // BUGS-R0 2d: the limit is a variable (lynisTimeout = 20 * time.Minute)
+    const goLimit = goAudit.match(/lynisTimeout\s*=\s*(\d+) \* time\.Minute/);
     expect(goLimit).not.toBeNull();
     expect(AGENT_AUDIT_LIMIT_MS).toBe(Number(goLimit![1]) * 60_000);
     expect(AUDIT_CLIENT_TIMEOUT_MS).toBeGreaterThan(AGENT_AUDIT_LIMIT_MS);

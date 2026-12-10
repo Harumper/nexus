@@ -130,6 +130,20 @@ Do **not** pass `--enrollment-token` here: with an identity on the host, the
 script refuses it (that would be a re-enrollment — the "Re-enroll" button of
 the UI).
 
+**Remote scripts (`script.execute`).** From the agent of BUGS-R0 2d on, a
+signed script runs only if the file `/etc/nexus/allow-remote-script` exists
+(owned by root); the old sudoers line no longer counts. On the hosts that run
+remote scripts, add `--allow-remote-script` to the `install-agent.sh` command
+above — without it, the script removes the file, and scripts are refused. To
+allow them on a host without re-running the script, as root:
+
+```bash
+install -m 0644 -o root -g root /dev/null /etc/nexus/allow-remote-script
+```
+
+To check: `ls -l /etc/nexus/allow-remote-script` shows `-rw-r--r-- 1 root root`.
+To refuse remote scripts again: `rm /etc/nexus/allow-remote-script`.
+
 Upgrade the agents **after** the new server version is validated: an agent
 never goes back to an older version by itself (anti-rollback), so a server
 rollback would leave newer agents behind.

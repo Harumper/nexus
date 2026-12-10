@@ -74,8 +74,9 @@ describe("Agent Go Files - Phase 4", () => {
       expect(content).toContain('"package.install"');
       expect(content).toContain('"packages"');
       // Install routes through the compiled privhelper (validated names, fixed
-      // argv), not a raw `sudo apt-get install *` (NEXUS-AGENT-010).
-      expect(content).toContain('"privhelper", "pkg", "install"');
+      // argv), not a raw `sudo apt-get install *` (NEXUS-AGENT-010) — since
+      // BUGS-R0 3b as a transient unit (`privhelper task pkg-install`).
+      expect(content).toContain('RunTask(rid, a.ID(), "pkg-install", names)');
     });
 
     it("should have package.remove action", () => {

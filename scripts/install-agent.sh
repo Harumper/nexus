@@ -205,6 +205,7 @@ wipe_agent() {
     rmdir "$INSTALL_DIR" 2>/dev/null || true
     rm -rf "$CONFIG_DIR"
     rm -rf "$AGENT_SCRIPT_DIR"        # /var/lib/nexus-agent (snapshots/inbox/scripts/tempfiles)
+    rm -rf /var/lib/nexus-tasks       # BUGS-R0 3b: transient tasks' meta/outcomes (root-owned)
     if [ "$keep_logs" = "keep-logs" ]; then
         ok "Keys, config, state and snapshots removed (logs kept)."
     else
@@ -244,7 +245,7 @@ ENROLLMENT_TOKEN=""
 SERVER_PUBLIC_KEY=""
 RELEASE_PUBKEY=""
 SCRIPT_SIGNING_PUBKEY=""
-ALLOW_REMOTE_SCRIPT="false"   # opt-in: emits the bash nexus-script sudoers line
+ALLOW_REMOTE_SCRIPT="false"   # opt-in: writes /etc/nexus/allow-remote-script (privhelper task script)
 INSECURE="false"             # dev opt-in: allows a non-wss:// server-url (NEXUS_ALLOW_INSECURE)
 AGENT_BINARY=""
 BINARY_SIGNATURE=""          # INSTALL-4b: default <binary>.minisig
@@ -290,9 +291,9 @@ while [[ $# -gt 0 ]]; do
             SCRIPT_SIGNING_PUBKEY="$(cat "$2")"
             shift 2 ;;
         --allow-remote-script)
-            # EXPLICIT opt-in: without this flag, the sudoers line allowing
-            # `sudo /bin/bash nexus-script-*.sh` is NOT written → the root-RCE
-            # capability does not exist on the system (not just a refused flag).
+            # EXPLICIT opt-in: without this flag, the root-owned marker
+            # /etc/nexus/allow-remote-script is NOT written → `privhelper task
+            # script` refuses: the capability does not exist on the system.
             ALLOW_REMOTE_SCRIPT="true"; shift ;;
         --insecure)
             # DEV opt-in only: allows a non-wss:// --server-url and sets
@@ -338,7 +339,7 @@ while [[ $# -gt 0 ]]; do
             echo "  install-agent.sh --server-url URL --machine-id ID --enrollment-token TOKEN [--server-public-key-file F] [--release-pubkey-file F]"
             echo "       --release-pubkey-file F : optional; must hold exactly the key the binary is verified against (refused otherwise). /etc/nexus/release.pub (signed auto-upgrade) gets THAT key: the project key, or --pubkey-file"
             echo "       --script-signing-pubkey-file F : minisign script signing public key(s) → /etc/nexus/script-signing.pub"
-            echo "       --allow-remote-script : emit the sudoers line allowing script.execute (OFF by default; root-RCE capability absent otherwise)"
+            echo "       --allow-remote-script : enable script.execute (signed scripts, run as root; OFF by default; capability absent otherwise)"
             echo "       --binary F [--binary-signature S] : agent binary + its minisign signature (default F.minisig), verified BEFORE any change"
             echo "       --pubkey-file F : verify the binary against this minisign public key instead of the project key, and pin it in /etc/nexus/release.pub (operator-signed builds)"
             echo "       --ca-file F : PEM CA the agent pins for wss:// and upgrades (server with a self-signed certificate) → /etc/nexus/ca.crt"
@@ -620,7 +621,7 @@ cat > "$SUDOERS_TEMP" << 'SUDOERS'
 # /etc/sudoers (which an operator may legitimately customize). So we scope
 # env_reset + secure_path to nexus-agent here. No dangerous env_keep
 # (LD_PRELOAD/BASH_ENV/ENV) is ever added — an injected .so or a BASH_ENV
-# sourced as root via `sudo /bin/bash nexus-script-*.sh` would stay blocked even if
+# sourced by a root child of a sudo call would stay blocked even if
 # the global /etc/sudoers were weakened.
 Defaults:nexus-agent env_reset
 Defaults:nexus-agent secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -631,8 +632,8 @@ nexus-agent ALL=(root) NOPASSWD: /bin/cat /etc/sudoers.d/nexus-agent
 
 # === APT ===
 # NEXUS-AGENT-010 — package install/remove go through the compiled privhelper
-# (`nexus-agent privhelper pkg <install|remove> <name>`, allowed by the wrapper
-# line above), NOT a raw `apt-get install *` sudoers wildcard. Rationale:
+# (`nexus-agent privhelper task pkg-install|pkg-remove <request_id> <names>`,
+# allowed by the wrapper line below), NOT a raw `apt-get install *` sudoers wildcard. Rationale:
 #   - the option-injection vectors (`-o APT::…::Pre-Invoke=`, `-c <config>`,
 #     `changelog`) are what turn apt-get into an arbitrary-command primitive; the
 #     privhelper only ever passes a validated package name after a fixed verb, so
@@ -642,11 +643,13 @@ nexus-agent ALL=(root) NOPASSWD: /bin/cat /etc/sudoers.d/nexus-agent
 #     tried to net the wildcard but NOEXEC also blocks apt's own download methods
 #     (/usr/lib/apt/methods/http) and dpkg → "Failed to exec method http", i.e.
 #     no real install ever worked.
-# update/upgrade stay as direct sudo calls with EXACT arguments (no wildcard →
-# no `-o` injection surface).
+# BUGS-R0 3b: the system update (apt-get upgrade / unattended-upgrades), package
+# install/remove, the specialized installers, sysctl -p and script.execute run
+# as TRANSIENT UNITS through `privhelper task` (covered by the `privhelper *`
+# line below; strict validation there, fixed systemd-run argv — never a
+# systemd-run line here). Their old direct lines are gone. `apt-get update`
+# stays: the update check (system.package_list) refreshes the index directly.
 nexus-agent ALL=(root) NOPASSWD: /usr/bin/apt-get update
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/apt-get upgrade -y -q
-nexus-agent ALL=(root) NOPASSWD: /usr/bin/unattended-upgrades --minimal_upgrade_steps
 
 # === Processes (explicit signals only) ===
 # Signal delivery goes through the compiled privhelper (`privhelper kill <SIG>
@@ -683,9 +686,9 @@ nexus-agent ALL=(root) NOPASSWD: /usr/bin/systemctl reboot
 # the `privhelper *` line above): the src is validated under the staging dir and the
 # dest is checked against a FIXED allowlist in compiled code. This removes the
 # `sec-*.tmp` wildcard install lines — a glob in a non-final argument, which sudo-rs
-# (Ubuntu 25.10+/26.04) rejects. Only the fixed-path, non-glob helpers stay here:
-nexus-agent ALL=(root) NOPASSWD: /usr/sbin/sysctl -p /etc/sysctl.d/99-nexus-coredump.conf
-nexus-agent ALL=(root) NOPASSWD: /usr/sbin/sysctl -e -p /etc/sysctl.d/99-nexus-network.conf
+# (Ubuntu 25.10+/26.04) rejects. Applying them (`sysctl -p` of the two fixed
+# files) is a transient task (BUGS-R0 3b): the agent's ProtectKernelTunables
+# made /proc/sys read-only for its sudo children.
 
 # === Log shipping (logs.configure_shipping / logs.disable_shipping): Fluent Bit ===
 # Config / systemd drop-in / GPG keyring / apt source files also go through
@@ -774,15 +777,20 @@ nexus-agent ALL=(root) NOPASSWD: /usr/sbin/netplan apply
 nexus-agent ALL=(root) NOPASSWD: /usr/sbin/userdel -r *
 SUDOERS
 
-# === Opt-in script.execute: root-RCE capability emitted ONLY if requested ===
-# Appended outside the static heredoc. Without --allow-remote-script, the word
-# "nexus-script" appears NOWHERE in the sudoers → `sudo /bin/bash
-# nexus-script-*.sh` is refused by sudo itself (command out of the whitelist).
-# This is a capability REMOVED from the system, not a bypassable application flag.
+# === Opt-in script.execute: root-RCE capability enabled ONLY if requested ===
+# BUGS-R0 3b: a script runs as a transient unit through `privhelper task
+# script`, which refuses unless the ROOT-OWNED marker below exists, then
+# re-verifies the minisign signature AS ROOT and runs a root-owned copy of the
+# verified bytes. No sudoers line any more (the old bash glob line, refused by
+# sudo-rs, is gone). Without --allow-remote-script the marker is
+# removed: a refresh without the flag disables scripts.
+REMOTE_SCRIPT_MARKER="$CONFIG_DIR/allow-remote-script"
 if [ "$ALLOW_REMOTE_SCRIPT" = "true" ]; then
-    printf '\n# === Nexus scripts (opt-in --allow-remote-script; signed scripts, verified agent-side) ===\nnexus-agent ALL=(root) NOPASSWD: /bin/bash %s/nexus-script-*.sh\n' \
-        "$AGENT_SCRIPT_DIR" >> "$SUDOERS_TEMP"
-    warn "Remote script execution ENABLED (--allow-remote-script): root-RCE capability emitted in the sudoers."
+    install -d -m 0755 -o root -g root "$CONFIG_DIR"
+    install -m 0644 -o root -g root /dev/null "$REMOTE_SCRIPT_MARKER"
+    warn "Remote script execution ENABLED (--allow-remote-script): signed scripts run as root ($REMOTE_SCRIPT_MARKER)."
+else
+    rm -f "$REMOTE_SCRIPT_MARKER"
 fi
 
 # NEXUS-AGENT-011 — sudo implementation detection (informational). The generated
@@ -797,10 +805,6 @@ if sudo --version 2>/dev/null | head -1 | grep -qi 'sudo-rs'; then
     SUDO_IMPL="sudo-rs (Rust)"
 fi
 info "Active sudo implementation: $SUDO_IMPL"
-if [ "$ALLOW_REMOTE_SCRIPT" = "true" ] && [ "$SUDO_IMPL" = "sudo-rs (Rust)" ]; then
-    warn "--allow-remote-script emits a 'nexus-script-*.sh' glob rule, which sudo-rs does not support (glob in a non-final argument)."
-    warn "visudo will reject the file below. Either drop --allow-remote-script, or switch this host to classic sudo: update-alternatives --set sudo /usr/bin/sudo.ws"
-fi
 
 # Validate the syntax BEFORE applying (with the active implementation's visudo)
 if visudo -cf "$SUDOERS_TEMP"; then

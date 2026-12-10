@@ -30,6 +30,7 @@ func init() {
 const (
 	nodeExporterBinary  = "/usr/bin/prometheus-node-exporter"
 	nodeExporterService = "prometheus-node-exporter"
+	nodeExporterPackage = "prometheus-node-exporter"
 	nodeExporterPort    = 9100
 )
 
@@ -48,27 +49,24 @@ func (a *InstallNodeExporterAction) ID() string                              { r
 func (a *InstallNodeExporterAction) Capability() string                      { return "monitoring" }
 func (a *InstallNodeExporterAction) Validate(_ map[string]interface{}) error { return nil }
 
-func (a *InstallNodeExporterAction) Execute(_ map[string]interface{}) (interface{}, error) {
+func (a *InstallNodeExporterAction) Execute(params map[string]interface{}) (interface{}, error) {
+	return a.ExecuteRequest("", params)
+}
+
+// BUGS-R0 3b — apt update + install (if absent) + enable + start in a
+// transient unit (privhelper task install_node_exporter, fixed steps).
+func (a *InstallNodeExporterAction) ExecuteRequest(rid string, _ map[string]interface{}) (interface{}, error) {
 	if !fileExists(nodeExporterBinary) {
 		distroID := osReleaseField("ID")
 		if distroID != "ubuntu" && distroID != "debian" {
 			return nil, fmt.Errorf("auto-install supports ubuntu/debian only (got ID=%q) — install prometheus-node-exporter manually", distroID)
 		}
-		if err := sudoRun("/usr/bin/apt-get", "update"); err != nil {
-			return nil, fmt.Errorf("apt-get update: %w", err)
-		}
-		if err := sudoRun(nexusAgentBin, "privhelper", "pkg", "install", "prometheus-node-exporter"); err != nil {
-			return nil, fmt.Errorf("install prometheus-node-exporter: %w", err)
-		}
 	}
-	// Ensure enabled + started (via the compiled privhelper; systemctl stays out of sudoers).
-	if err := sudoRun(nexusAgentBin, "privhelper", "svc", "enable", nodeExporterService); err != nil {
-		return nil, fmt.Errorf("enable %s: %w", nodeExporterService, err)
+	o, err := RunTask(rid, a.ID(), "install_node_exporter", nil)
+	if err != nil {
+		return nil, err
 	}
-	if err := sudoRun(nexusAgentBin, "privhelper", "svc", "start", nodeExporterService); err != nil {
-		return nil, fmt.Errorf("start %s: %w", nodeExporterService, err)
-	}
-	return nodeExporterState(), nil
+	return buildTaskAnswer(TaskMeta{Type: "install_node_exporter"}, o)
 }
 
 // ── monitoring.node_exporter_status (read-only) ──
@@ -89,11 +87,25 @@ func (a *UninstallNodeExporterAction) ID() string                              {
 func (a *UninstallNodeExporterAction) Capability() string                      { return "monitoring" }
 func (a *UninstallNodeExporterAction) Validate(_ map[string]interface{}) error { return nil }
 
-func (a *UninstallNodeExporterAction) Execute(_ map[string]interface{}) (interface{}, error) {
+func (a *UninstallNodeExporterAction) Execute(params map[string]interface{}) (interface{}, error) {
+	return a.ExecuteRequest("", params)
+}
+
+// 2d — stop/disable through privhelper svc, then apt-get remove in a
+// transient unit (privhelper task pkg-remove, under the backend's apt lock):
+// dpkg never runs inside the agent's sandbox.
+func (a *UninstallNodeExporterAction) ExecuteRequest(rid string, _ map[string]interface{}) (interface{}, error) {
 	_ = sudoRun(nexusAgentBin, "privhelper", "svc", "disable", nodeExporterService)
 	_ = sudoRun(nexusAgentBin, "privhelper", "svc", "stop", nodeExporterService)
-	if err := sudoRun(nexusAgentBin, "privhelper", "pkg", "remove", "prometheus-node-exporter"); err != nil {
-		return nil, fmt.Errorf("remove prometheus-node-exporter: %w", err)
+	o, err := RunTask(rid, a.ID(), "pkg-remove", []string{nodeExporterPackage})
+	if err != nil {
+		return nil, err
 	}
-	return map[string]interface{}{"installed": fileExists(nodeExporterBinary)}, nil
+	return nodeExporterRemoveAnswer(o)
+}
+
+func nodeExporterRemoveAnswer(o *TaskOutcome) (interface{}, error) {
+	return failIfNot(o, "node exporter remove", taskData(o, map[string]interface{}{
+		"installed": fileExists(nodeExporterBinary), "packages": []string{nodeExporterPackage},
+	}))
 }

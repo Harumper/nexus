@@ -6,6 +6,8 @@ import { sendDispatchError, sendActionWaitError } from "../services/action-http-
 import { prisma } from "../services/database.js";
 import { getConnectedMachineIds } from "../websocket/sessions.js";
 import { taskManagedRefusal } from "../services/machine-tasks.js";
+import { isAptLocked, startLockedAction } from "../services/locked-action.js";
+import { notStartedReason, sendTaskNotStarted } from "../services/task-http.js";
 
 export async function actionRoutes(app: FastifyInstance): Promise<void> {
   // Dispatch an action and wait for response (synchronous)
@@ -38,10 +40,18 @@ export async function actionRoutes(app: FastifyInstance): Promise<void> {
       const asTask = taskManagedRefusal(body.action_id);
       if (asTask) return reply.code(409).send(asTask);
 
-      const result = await dispatchAction(id, body, user?.sub, user?.role);
+      // BUGS-R0 3b — the specialized installers take the apt lock (TOOL_INSTALL task).
+      let result: { success: boolean; requestId?: string; error?: string; code?: any };
+      if (isAptLocked(body.action_id)) {
+        const started = await startLockedAction(id, { action_id: body.action_id, params: body.params }, { sub: user?.sub, role: user?.role });
+        if (!started.ok) return sendTaskNotStarted(reply, started);
+        result = { success: true, requestId: started.requestId };
+      } else {
+        result = await dispatchAction(id, body, user?.sub, user?.role);
+      }
 
       if (!result.success || !result.requestId) {
-        return sendDispatchError(reply, result);
+        return sendDispatchError(reply, result as any);
       }
 
       try {
@@ -85,6 +95,13 @@ export async function actionRoutes(app: FastifyInstance): Promise<void> {
       // BUGS-R0 2c — task-managed actions only run through their own route.
       const asTask = taskManagedRefusal(body.action_id);
       if (asTask) return reply.code(409).send(asTask);
+
+      if (isAptLocked(body.action_id)) {
+        // BUGS-R0 3b — apt lock (TOOL_INSTALL task)
+        const started = await startLockedAction(id, { action_id: body.action_id, params: body.params }, { sub: user?.sub, role: user?.role });
+        if (!started.ok) return sendTaskNotStarted(reply, started);
+        return reply.send({ success: true, request_id: started.requestId, task_id: started.taskId, message: `Action '${body.action_id}' dispatched` });
+      }
 
       const result = await dispatchAction(id, body, user?.sub, user?.role);
 
@@ -156,6 +173,13 @@ export async function actionRoutes(app: FastifyInstance): Promise<void> {
       // Dispatch in parallel
       const results = await Promise.allSettled(
         targetIds.map(async (machineId) => {
+          if (isAptLocked(body.action_id)) {
+            // BUGS-R0 3b — apt lock: a busy machine is reported, not hit
+            const started = await startLockedAction(machineId, { action_id: body.action_id, params: body.params }, { sub: user?.sub, role: user?.role });
+            return started.ok
+              ? { machineId, success: true, requestId: started.requestId }
+              : { machineId, success: false, error: notStartedReason(started) };
+          }
           const result = await dispatchAction(
             machineId,
             { action_id: body.action_id, params: body.params },

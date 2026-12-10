@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
+	"sync/atomic"
+	"time"
 )
 
 func init() {
@@ -53,14 +55,32 @@ func computeSudoersHash() string {
 	return hex.EncodeToString(hash[:])
 }
 
-// SudoersHash returns the cached SHA256 (computed at agent startup).
-// Empty if the file is not found or sudo fails.
-var cachedSudoersHash string
+// BUGS-R0 2d — the cached hash is computed by the AGENT (main.go:
+// StartSudoersHashRefresher), at startup then every 6 h — no longer in an
+// init(): every `privhelper` invocation (the same binary, run through sudo)
+// used to run `sudo cat` at load. Empty if the file is not found or sudo fails.
+var (
+	cachedSudoersHash atomic.Value // string
+	sudoersHashEvery  = 6 * time.Hour
+)
 
-func init() {
-	cachedSudoersHash = computeSudoersHash()
+func refreshSudoersHash() {
+	cachedSudoersHash.Store(computeSudoersHash())
+}
+
+// StartSudoersHashRefresher computes the hash now, then every 6 h.
+func StartSudoersHashRefresher() {
+	refreshSudoersHash()
+	go func() {
+		t := time.NewTicker(sudoersHashEvery)
+		defer t.Stop()
+		for range t.C {
+			refreshSudoersHash()
+		}
+	}()
 }
 
 func GetSudoersHash() string {
-	return cachedSudoersHash
+	s, _ := cachedSudoersHash.Load().(string)
+	return s
 }

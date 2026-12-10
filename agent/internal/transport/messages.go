@@ -49,6 +49,8 @@ const (
 	TypeUpdateProgress       = "update.progress"
 	TypeAgentUpgradeProgress = "agent.upgrade.progress"
 	TypeSecurityProgress     = "security.audit.progress"
+	TypeTaskProgress         = "task.progress"   // BUGS-R0 3b: transient task output, with request_id
+	TypeToolsInventory       = "tools.inventory" // BUGS-R0 2d: installed tools + versions
 	TypePing                 = "ping"
 	TypePong                 = "pong"
 	TypeError                = "error"

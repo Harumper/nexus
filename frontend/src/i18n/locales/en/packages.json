@@ -10,7 +10,7 @@
   "toastInstalled": "\"{{name}}\" installed",
   "toastRemoved": "\"{{name}}\" uninstalled",
   "aptBusy": "An apt task is already running on this machine ({{kind}}): try again once it has ended.",
-  "expired": "No answer from the agent before the limit (15 min): check the package's real state on the machine.",
+  "expired": "No answer from the agent before the limit (35 min): check the package's real state on the machine.",
   "errors": {
     "APT_LOCKED": "{{name}}: apt is locked by another process on the machine. {{error}}",
     "PACKAGE_NOT_FOUND": "{{name}}: package not found in the machine's repositories (or not installed). {{error}}",

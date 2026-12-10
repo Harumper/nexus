@@ -10,7 +10,7 @@
   "toastInstalled": "\"{{name}}\" installé",
   "toastRemoved": "\"{{name}}\" désinstallé",
   "aptBusy": "Une tâche apt est déjà en cours sur cette machine ({{kind}}) : réessaie quand elle sera terminée.",
-  "expired": "Pas de réponse de l'agent avant la limite (15 min) : vérifie l'état réel du paquet sur la machine.",
+  "expired": "Pas de réponse de l'agent avant la limite (35 min) : vérifie l'état réel du paquet sur la machine.",
   "errors": {
     "APT_LOCKED": "{{name}} : apt est verrouillé par un autre processus sur la machine. {{error}}",
     "PACKAGE_NOT_FOUND": "{{name}} : paquet introuvable dans les dépôts de la machine (ou non installé). {{error}}",

@@ -2,8 +2,8 @@
 // backend/tests/e2e/bugs-r0-package-tasks.test.ts).
 
 export const PACKAGE_TASK_KINDS = "PACKAGE_INSTALL,PACKAGE_REMOVE";
-/** The task expires at 15 min (backend): stop waiting a little later. */
-export const PACKAGE_CLIENT_TIMEOUT_MS = 16 * 60_000;
+/** The task expires at 35 min (backend, BUGS-R0 3b): stop waiting a little later. */
+export const PACKAGE_CLIENT_TIMEOUT_MS = 36 * 60_000;
 
 export const PACKAGE_FAILURE_CODES = ["APT_LOCKED", "PACKAGE_NOT_FOUND", "PACKAGE_FAILED"] as const;
 export type PackageFailureCode = (typeof PACKAGE_FAILURE_CODES)[number];

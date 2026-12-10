@@ -2,9 +2,6 @@ package actions
 
 import (
 	"fmt"
-	"os/exec"
-
-	"github.com/nexus/agent/internal/collector"
 )
 
 func init() { Register(&PackageInstallAction{}) }
@@ -64,31 +61,32 @@ func (a *PackageInstallAction) Validate(params map[string]interface{}) error {
 }
 
 func (a *PackageInstallAction) Execute(params map[string]interface{}) (interface{}, error) {
-	pm := collector.DetectPackageManager()
-	if pm == collector.PMUnknown {
-		return nil, fmt.Errorf("no supported package manager found")
-	}
+	return a.ExecuteRequest("", params)
+}
 
-	// Extract package names
-	var packageNames []string
+// packageNamesParam: the validated `packages` param (string or list).
+func packageNamesParam(params map[string]interface{}) []string {
+	var names []string
 	switch v := params["packages"].(type) {
 	case string:
-		packageNames = []string{v}
+		names = []string{v}
 	case []interface{}:
 		for _, p := range v {
-			packageNames = append(packageNames, p.(string))
+			if s, ok := p.(string); ok {
+				names = append(names, s)
+			}
 		}
 	}
+	return names
+}
 
-	// Install via the compiled privhelper (root wrapper): names are re-validated
-	// and the argv is fixed inside it, so no apt/dnf/yum option can be injected —
-	// and it execs the manager WITHOUT NOEXEC, so downloads + dpkg/rpm work.
-	args := append([]string{"-n", nexusAgentBin, "privhelper", "pkg", "install"}, packageNames...)
-	cmd := exec.Command("/usr/bin/sudo", args...)
-	output, err := cmd.CombinedOutput()
-	return map[string]interface{}{
-		"success":  err == nil,
-		"output":   string(output),
-		"packages": packageNames,
-	}, nil
+// BUGS-R0 3b — a transient unit (privhelper task pkg-install: names re-validated
+// there, fixed argv, --force-confdef/confold); success = apt's real outcome.
+func (a *PackageInstallAction) ExecuteRequest(rid string, params map[string]interface{}) (interface{}, error) {
+	names := packageNamesParam(params)
+	o, err := RunTask(rid, a.ID(), "pkg-install", names)
+	if err != nil {
+		return nil, err
+	}
+	return packageAnswer(o, names, true)
 }

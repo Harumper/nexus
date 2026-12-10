@@ -17,3 +17,11 @@ export function sendTaskNotStarted(reply: FastifyReply, started: Exclude<Started
   if (started.reason === "invalid") return reply.code(400).send({ success: false, code: "INVALID_PARAMS", error: started.error });
   return sendDispatchError(reply, started.refusal);
 }
+
+/** One line for a machine whose task did not start (batch / bulk results). */
+export function notStartedReason(started: Exclude<StartedTask, { ok: true }>): string {
+  if (started.reason === "busy") return `A task (${started.running.kind}) is already running on this machine`;
+  if (started.reason === "not_found") return "Machine not found";
+  if (started.reason === "invalid") return started.error;
+  return started.refusal.error || "Dispatch refused";
+}

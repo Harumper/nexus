@@ -52,13 +52,17 @@
     "dpkgIncomplete": "dpkg est resté dans un état incomplet : des paquets sont dépaquetés mais pas configurés. Sur l'hôte, en SSH :",
     "dpkgThen": "Puis clique sur « Vérifier les MAJ » et relance la mise à jour.",
     "errors": {
-      "SANDBOX_EXDEV": "La mise à jour a échoué à cause de l'agent Nexus, pas de la machine : dpkg n'a pas pu remplacer un fichier système protégé par le bac à sable de l'agent (« Invalid cross-device link »). Une prochaine version de l'agent corrige ce point ; en attendant, lance la mise à jour en SSH sur l'hôte : sudo apt-get upgrade.",
+      "SANDBOX_EXDEV": "La mise à jour a échoué à cause de l'agent Nexus, pas de la machine : dpkg n'a pas pu remplacer un fichier système protégé par le bac à sable de l'agent (« Invalid cross-device link »). Les agents récents lancent apt hors de ce bac à sable (tâches transitoires) : mets l'agent à jour. En attendant, lance la mise à jour en SSH sur l'hôte : sudo apt-get upgrade.",
       "APT_LOCKED": "apt est déjà utilisé par un autre processus (unattended-upgrades ou une autre session). Réessaie dans quelques minutes.",
       "INDEX_UPDATE_FAILED": "La mise à jour de l'index (apt-get update) a échoué : dépôts injoignables ou mal configurés. Aucun paquet n'a été modifié. Détail dans le journal.",
       "DPKG_FAILED": "dpkg a échoué pendant l'installation des paquets. Détail dans le journal.",
       "UPDATE_FAILED": "La mise à jour a échoué. Détail dans le journal. {{error}}"
     },
-    "expired": "Pas de réponse de l'agent avant la limite de la mise à jour (60 min). Vérifie l'état réel de la machine (« Revérifier ») avant de relancer."
+    "expired": "Pas de réponse de l'agent avant la limite de la mise à jour (60 min). Vérifie l'état réel de la machine (« Revérifier ») avant de relancer.",
+    "dpkgPackages": "Paquets concernés (dpkg --audit) : {{packages}}",
+    "restartTitle_one": "{{count}} service tourne encore avec d'anciennes bibliothèques :",
+    "restartTitle_other": "{{count}} services tournent encore avec d'anciennes bibliothèques :",
+    "restartHint": "Nexus ne les redémarre pas : fais-le au moment qui te convient (onglet Services, ou sudo systemctl restart <service>)."
   },
   "recheck": "Revérifier",
   "checkedAt": "Liste vérifiée le {{date}}.",

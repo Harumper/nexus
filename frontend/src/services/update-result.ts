@@ -27,7 +27,13 @@ export interface UpdateResultEvent {
   package_count: number;
   error: string;
   output_tail: string;
+  /** BUGS-R0 3b (agent 2d) — services still running old libraries (needrestart). */
+  needrestart?: string[];
+  /** BUGS-R0 3b (agent 2d) — packages dpkg left unconfigured (dpkg --audit). */
+  dpkg_packages?: string[];
 }
+
+const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
 /** i18n key (namespace `updatePanel`) of a failure code; unknown → the generic one. */
 export function updateFailureKey(code: unknown): `result.errors.${UpdateFailureCode}` {
@@ -88,5 +94,7 @@ export function updateEventFromTask(task: TaskLike): UpdateResultEvent | null {
     package_count: typeof r.package_count === "number" ? r.package_count : 0,
     error: typeof r.error === "string" ? r.error : task.error ?? "",
     output_tail: typeof r.output_tail === "string" ? r.output_tail : "",
+    needrestart: strs(r.needrestart),
+    dpkg_packages: strs(r.dpkg_packages),
   };
 }

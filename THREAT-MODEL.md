@@ -304,6 +304,44 @@ The agent's power is root (claim A), but its *surface* is narrow and verified.
 > agent-controlled content to fixed paths (`/etc/fail2ban/jail.local`, etc.).*
 > *Findings AGENT-001/003/006/008/009.*
 
+- **Transient tasks: the unit sandbox protects the AGENT PROCESS, not what it
+  runs as root.** (BUGS-R0 3b.) apt/dpkg (system update, package install/remove,
+  the four specialized installers, the node exporter removal), `sysctl -p` of the two fixed files and
+  `script.execute` no longer run as `sudo` children of the agent: the agent calls
+  `sudo privhelper task <type> <request_id> [args]`, which validates everything and
+  asks PID 1 (`systemd-run`, fixed argv) to start a **transient unit**
+  `nexus-task-<request_id>`. That unit runs **as root, without any sandbox**,
+  outside the agent's mount namespace and cgroup — on purpose: the agent unit's
+  `ReadOnlyPaths=/etc/os-release` / `ProtectKernelTunables` broke dpkg
+  (`Invalid cross-device link` on `base-files`) and `sysctl -p`, and an agent
+  restart killed dpkg mid-way. This is **not** a weakening: the sandbox never
+  bounded what the agent could do as root through sudo (a root child can remount
+  the read-only bind — proven in BUG 3's reproduction). **The real boundary is the
+  sudoers + the privhelper's validation**, now the only gate of these root
+  operations: enumerated types; request id `^req_[0-9a-f]{32}$` (unit name derived
+  from it); Debian package names (`^[a-z0-9][a-z0-9+.\-]*$`, ≤ 50) — never an
+  option; sysctl = one of two fixed files chosen by a token; no caller argument
+  reaches `systemd-run` (the unit re-reads type + args from a **root-owned** meta
+  file, `/var/lib/nexus-tasks`, written `O_EXCL`: a request id runs at most once);
+  `task-run` refuses unless its own cgroup is its unit; the log
+  `/var/log/nexus/tasks/<id>.log` is created relative to a root-owned directory fd
+  opened `O_NOFOLLOW` (the agent owns `/var/log/nexus`: a swapped directory or a
+  planted link is refused). `script.execute`: the opt-in is a root-owned marker
+  (`/etc/nexus/allow-remote-script`, written by `--allow-remote-script`), the
+  privhelper **re-verifies the minisign signature as root** and runs a root-owned
+  copy of the verified bytes (the agent can no longer swap the file between the
+  check and the exec — the old `sudo /bin/bash nexus-script-*.sh` line ran whatever
+  the file held at exec time); systemd kills it at its timeout (`RuntimeMaxSec`).
+
+> **For the auditor.** `agent/internal/privhelper/task.go` (`validateTask`,
+> `systemdRunArgv`, `taskSteps`, `inOwnTaskUnit`, `openTaskLog`, `prepareScript`);
+> refusal tests `agent/internal/privhelper/task_test.go` (forged request ids,
+> option-like names, unknown types, extra args, sysctl paths, script bounds, a call
+> outside the unit, swapped log directory). *Honest nuance: what runs in the unit
+> is apt/dpkg/systemctl/bash as root — exactly as before, with the same inputs; the
+> package names are validated, but installing a package is, by nature, running its
+> maintainer scripts as root.*
+
 - **`find` pinned.** The `ssl.scan` action enumerates certificates via a `find` with a fixed
   predicate (frozen roots, `-maxdepth 4 -type f -name *.pem -o … *.crt`), byte-identical to the
   sudoers line — no injectable `-exec`.
@@ -312,13 +350,17 @@ The agent's power is root (claim A), but its *surface* is narrow and verified.
 > `install-agent.sh:487`. *Finding AGENT-001.*
 
 - **`script.execute` is opt-in, disabled by default, behind three independent
-  locks** (each blocks on its own): (a) the `nexus-script` sudoers line is only written
-  with `--allow-remote-script` at install time; (b) the backend refuses at dispatch without
-  `ALLOW_REMOTE_SCRIPT=true`; (c) the agent verifies a detached minisign signature of the
-  script (`script_sig`) before any write/execution. And `script.execute` is
+  locks** (each blocks on its own): (a) the root-owned marker
+  `/etc/nexus/allow-remote-script` is only written with `--allow-remote-script` at
+  install time (BUGS-R0 3b — it replaced the `nexus-script` sudoers line; without it
+  `privhelper task script` refuses); (b) the backend refuses at dispatch without
+  `ALLOW_REMOTE_SCRIPT=true`; (c) the detached minisign signature of the script
+  (`script_sig`) is verified by the agent AND re-verified as root by the privhelper,
+  which runs a root-owned copy of the verified bytes. And `script.execute` is
   **ADMIN-only**.
 
-> **For the auditor.** (a) `install-agent.sh:534-540`; (b)
+> **For the auditor.** (a) `install-agent.sh` (`REMOTE_SCRIPT_MARKER`) +
+> `privhelper/task.go` `prepareScript`; (b)
 > `backend/src/services/privileged-actions.ts:39-61` + central dispatch
 > `action-dispatcher.ts:67-70`; (c) `agent/internal/actions/script_execute.go:44-61` +
 > `minisign_verify.go:23-44` (fail-closed). ADMIN-only: `ADMIN_ONLY_ACTIONS =

@@ -295,7 +295,11 @@ func (a *LogInstallShipperAction) ID() string                              { ret
 func (a *LogInstallShipperAction) Capability() string                      { return "monitoring" }
 func (a *LogInstallShipperAction) Validate(_ map[string]interface{}) error { return nil }
 
-func (a *LogInstallShipperAction) Execute(_ map[string]interface{}) (interface{}, error) {
+func (a *LogInstallShipperAction) Execute(params map[string]interface{}) (interface{}, error) {
+	return a.ExecuteRequest("", params)
+}
+
+func (a *LogInstallShipperAction) ExecuteRequest(rid string, _ map[string]interface{}) (interface{}, error) {
 	if fileExists(fluentBitBinary) {
 		return map[string]interface{}{"already_installed": true, "binary": fluentBitBinary}, nil
 	}
@@ -346,14 +350,16 @@ func (a *LogInstallShipperAction) Execute(_ map[string]interface{}) (interface{}
 		return nil, err
 	}
 
-	// 5. apt update + install (apt install carries the NOEXEC backstop in sudoers).
-	if err := sudoRun("/usr/bin/apt-get", "update"); err != nil {
-		return nil, fmt.Errorf("apt-get update: %w", err)
+	// 5. apt update + install in a transient unit (BUGS-R0 3b, privhelper task install_shipper).
+	o, err := RunTask(rid, a.ID(), "install_shipper", nil)
+	if err != nil {
+		return nil, err
 	}
-	if err := sudoRun(nexusAgentBin, "privhelper", "pkg", "install", "fluent-bit"); err != nil {
-		return nil, fmt.Errorf("install fluent-bit: %w", err)
+	data, err := buildTaskAnswer(TaskMeta{Type: "install_shipper"}, o)
+	if m, ok := data.(map[string]interface{}); ok {
+		m["codename"] = codename
 	}
-	return map[string]interface{}{"installed": fileExists(fluentBitBinary), "binary": fluentBitBinary, "codename": codename}, nil
+	return data, err
 }
 
 // osReleaseField reads KEY=value from /etc/os-release (quotes stripped).

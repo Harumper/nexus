@@ -10,6 +10,55 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Fixed — the agent version of BUGS-R0 (2d + 3b): apt outside the agent's sandbox, real outcomes
+**Operator action, once:** re-run `install-agent.sh` on each machine (without
+`--enrollment-token`) after upgrading the agent — the sudoers changes of
+INSTALL-4c and of this version are picked up together. Until then the agent
+reports `SUDOERS_OUTDATED` where a refreshed sudoers is needed (Lynis); the
+transient tasks themselves only need the existing `privhelper *` line.
+**Remote scripts are refused** until `/etc/nexus/allow-remote-script` exists:
+on the hosts that run them, re-run `install-agent.sh` with
+`--allow-remote-script`, or create the file as root:
+`install -m 0644 -o root -g root /dev/null /etc/nexus/allow-remote-script`
+(see UPGRADING.md, "4. The agents").
+- **Transient tasks (BUG 3).** The system update, package install / remove,
+  the specialized installers (node exporter, Fluent Bit, fail2ban,
+  unattended-upgrades), the node exporter removal, `sysctl -p` of the hardening files and `script.execute`
+  run as a systemd transient unit `nexus-task-<request_id>`
+  (`privhelper task`, strict validation, fixed `systemd-run` argv), outside the
+  agent's mount namespace and cgroup: dpkg no longer fails with
+  `Invalid cross-device link` (base-files), `sysctl -p` no longer hits a
+  read-only `/proc/sys`, and restarting the agent no longer kills dpkg — the
+  agent re-attaches to the running task and answers. apt runs with
+  `DEBIAN_FRONTEND=noninteractive`, `LC_ALL=C`, `--force-confdef/confold`,
+  `NEEDRESTART_MODE=l`; output in `/var/log/nexus/tasks/<request_id>.log`.
+- **After an update:** the services needrestart lists are shown (Nexus does not
+  restart them); after a dpkg failure, the packages `dpkg --audit` reports.
+- **Real outcomes.** A failed action answers `success:false` with its data
+  (apt failed → failure, no longer `success:true` + `data.success:false`);
+  every progress line carries its request id; the agent logs every failure.
+  The backend still understands agent 0.3.0 until the fleet is upgraded.
+- **Lynis:** limit 20 min (was 5), a sign of life every 15 s, one audit at a
+  time in the agent; "audit already running" (`AUDIT_RUNNING`) and "stale
+  sudoers" (`SUDOERS_OUTDATED`) are told apart.
+- The sudoers hash is computed by the agent at startup then every 6 h (no
+  longer by every `privhelper` call).
+- **Tool inventory:** the agent declares which tools are installed (Lynis,
+  fail2ban, node exporter, unattended-upgrades, Fluent Bit, needrestart) with
+  their version, at startup then on change; the known state (`MachineTool`)
+  is fed with it.
+- **apt lock for the specialized installers and the node exporter removal**
+  (`TOOL_INSTALL` task): refused with `409 TASK_RUNNING` during an update, a
+  check or an install, also in bulk (machine skipped with the reason). The node
+  exporter removal is a `pkg-remove` transient task too.
+- Task limits: update 2 h, install / remove / installers 30 min (systemd
+  `RuntimeMaxSec`); the backend's task expiry follows (+5 min).
+- **Sudoers:** removed `apt-get upgrade -y -q`,
+  `unattended-upgrades --minimal_upgrade_steps`, the two `sysctl -p` lines and
+  the opt-in `/bin/bash nexus-script-*.sh` line (sudo-rs refused it): the
+  script opt-in is now a root-owned marker `/etc/nexus/allow-remote-script`,
+  and the privhelper re-verifies the script's signature as root.
+
 ### Fixed — Keycloak sessions no longer reload the page and lose it (BUGS-R0 1a/1b)
 - A failed token refresh (Wi-Fi blip, laptop waking up, Keycloak restarting) no
   longer redirects to Keycloak: it is retried at the next tick, when the tab

@@ -8,13 +8,27 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
 
 // OnSecurityProgress streams the Lynis audit lines to the frontend
 // (live console), like OnUpdateProgress for apt. Wired in main.go.
-var OnSecurityProgress ProgressCallback
+var OnSecurityProgress func(requestID, line string, percent int)
+
+// BUGS-R0 2d — Lynis limits: 20 min (a full audit on a loaded host passes 5
+// min), a sign of life every 15 s (the UI knows the agent is alive during the
+// silent phases), ONE audit at a time in the agent.
+var (
+	lynisTimeout   = 20 * time.Minute
+	lynisHeartbeat = 15 * time.Second
+	auditRunning   atomic.Bool
+)
+
+// AuditRunningPrefix — a second audit while one runs (distinct from a sudoers refusal).
+const AuditRunningPrefix = "AUDIT_RUNNING: "
 
 func init() {
 	Register(&SecurityAuditAction{})
@@ -53,10 +67,21 @@ type lynisItem struct {
 	Text string `json:"text"`
 }
 
-func (a *SecurityAuditAction) Execute(_ map[string]interface{}) (interface{}, error) {
-	if OnSecurityProgress != nil {
-		OnSecurityProgress("Starting Lynis audit…", 2)
+func (a *SecurityAuditAction) Execute(params map[string]interface{}) (interface{}, error) {
+	return a.ExecuteRequest("", params)
+}
+
+func (a *SecurityAuditAction) ExecuteRequest(rid string, _ map[string]interface{}) (interface{}, error) {
+	if !auditRunning.CompareAndSwap(false, true) {
+		return nil, fmt.Errorf("%sa Lynis audit is already running on this machine", AuditRunningPrefix)
 	}
+	defer auditRunning.Store(false)
+	progress := func(line string, pct int) {
+		if OnSecurityProgress != nil {
+			OnSecurityProgress(rid, line, pct)
+		}
+	}
+	progress("Starting Lynis audit…", 2)
 	// NEXUS-AGENT-007 — an audit OBSERVES, it never MUTATES the audited machine.
 	// security.audit no longer installs Lynis: it is a design flaw for an audit to
 	// alter its subject. If Lynis is absent, we degrade cleanly with an actionable
@@ -74,7 +99,7 @@ func (a *SecurityAuditAction) Execute(_ map[string]interface{}) (interface{}, er
 	// report to /var/log/lynis-report.dat.
 	// Hard timeout (5 min): a stuck lynis must never freeze the agent nor the
 	// modal indefinitely. Setpgid + Cancel kill the whole group on expiry.
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), lynisTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "sudo", "-n", bin, "audit", "system", "--quick", "--no-colors")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -93,19 +118,42 @@ func (a *SecurityAuditAction) Execute(_ map[string]interface{}) (interface{}, er
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("failed to start lynis: %w", err)
 	}
-	lineCount := 0
+	var lineCount atomic.Int64
+	var mu sync.Mutex
+	var head []string // the first lines: where sudo says why it refused
+	stopBeat := make(chan struct{})
+	go func() { // sign of life every 15 s, even when Lynis prints nothing
+		t := time.NewTicker(lynisHeartbeat)
+		defer t.Stop()
+		for {
+			select {
+			case <-stopBeat:
+				return
+			case <-t.C:
+				el := time.Since(auditStart).Round(time.Second)
+				progress(fmt.Sprintf("… audit still running (%s elapsed, limit %s)", el, lynisTimeout), min(5+int(lineCount.Load())/4, 95))
+			}
+		}
+	}()
 	sc := bufio.NewScanner(stdout)
 	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 	for sc.Scan() {
-		lineCount++
-		if OnSecurityProgress != nil {
-			OnSecurityProgress(sc.Text(), min(5+lineCount/4, 95))
+		n := lineCount.Add(1)
+		if n <= 5 {
+			mu.Lock()
+			head = append(head, sc.Text())
+			mu.Unlock()
 		}
+		progress(sc.Text(), min(5+int(n)/4, 95))
 	}
 	// Exit code != 0 = warnings present: NON-blocking. We rely on the report.
-	_ = cmd.Wait()
+	waitErr := cmd.Wait()
+	close(stopBeat)
 	if ctx.Err() == context.DeadlineExceeded {
-		return nil, fmt.Errorf("Lynis audit interrupted: timeout (5 min) exceeded")
+		return nil, fmt.Errorf("Lynis audit interrupted: timeout (%s) exceeded", lynisTimeout)
+	}
+	if waitErr != nil && sudoRefused(strings.Join(head, "\n")) {
+		return nil, fmt.Errorf("%sLynis could not run: sudo refused (%s) — the machine's sudoers predates this agent: re-run install-agent.sh", SudoersOutdatedPrefix, strings.TrimSpace(strings.Join(head, " ")))
 	}
 
 	// Guardrail: if the report was not RE-written by this run (mtime earlier than
@@ -121,9 +169,7 @@ func (a *SecurityAuditAction) Execute(_ map[string]interface{}) (interface{}, er
 		// The lines (including any sudo refusal) have already been streamed.
 		return nil, fmt.Errorf("Lynis report unavailable: %v", err)
 	}
-	if OnSecurityProgress != nil {
-		OnSecurityProgress("Audit complete.", 100)
-	}
+	progress("Audit complete.", 100)
 
 	parsed := parseLynisReport(report)
 	parsed["lynis_installed_now"] = installed

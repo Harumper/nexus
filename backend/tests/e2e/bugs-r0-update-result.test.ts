@@ -100,13 +100,19 @@ describe("BUGS-R0 3a — the update's real outcome", () => {
     expect(sent).toHaveLength(1);
   });
 
-  it("the heuristic matches agent 0.3.0: 'Installing updates...' is recorded only after apt-get update passed, and 100 % is sent whatever the outcome", () => {
-    const go = read("agent/internal/actions/system_update.go");
-    const earlyReturn = go.indexOf("if out, err := updateCmd.CombinedOutput(); err != nil {");
-    const installing = go.indexOf('sendProgress("Installing updates...", 30)');
-    expect(earlyReturn).toBeGreaterThan(0);
-    expect(installing).toBeGreaterThan(earlyReturn);
-    expect(go).toMatch(/err = cmd\.Wait\(\)\s*sendProgress\("Done\.", 100\)/);
+  it("agent 0.3.0's heuristic stays understood ('Installing updates...' only after apt-get update); agent 2d names the failed step", () => {
+    // 0.3.0 (the fleet until it upgrades): no 'Installing updates...' line = apt-get update failed
+    expect(classifyUpdateResponse({ success: true, data: { success: false, output: "Updating package index...\nE: Failed to fetch" } }).code).toBe("INDEX_UPDATE_FAILED");
+    expect(classifyUpdateResponse({ success: true, data: { success: false, output: "Updating package index...\nInstalling updates...\nE: boom" } }).code).toBe("UPDATE_FAILED");
+    // 2d: success:false at the top level, the step named by the transient task
+    expect(classifyUpdateResponse({ success: false, error: "x", data: { success: false, output: "[nexus-task] run: apt-get update\nE: Failed", failed_step: "apt-get update" } }).code).toBe("INDEX_UPDATE_FAILED");
+    const dpkg = classifyUpdateResponse({ success: false, error: "x", data: { success: false, output: "[nexus-task] run: apt-get upgrade\nE: boom", failed_step: "apt-get upgrade", dpkg_audit: ["base-files"] } });
+    expect(dpkg).toMatchObject({ code: "DPKG_FAILED", dpkg_incomplete: true, dpkg_packages: ["base-files"] });
+    const ok = classifyUpdateResponse({ success: true, data: { success: true, output: "Setting up x", package_count: 1, needrestart: ["cron.service"] } });
+    expect(ok).toMatchObject({ success: true, needrestart: ["cron.service"], dpkg_packages: [] });
+    // the agent still sends a final 100 % line, with the request id now
+    const tasks = read("agent/internal/actions/tasks.go");
+    expect(tasks).toContain('OnTaskProgress(rid, actionID, "Done.", 100)');
   });
 
   it("handler: the audit log and the failure counter use the real outcome", () => {

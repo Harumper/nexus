@@ -103,14 +103,14 @@ func (a *HardenFail2banAction) Validate(params map[string]interface{}) error {
 }
 
 func (a *HardenFail2banAction) Execute(params map[string]interface{}) (interface{}, error) {
-	// 1. Install if absent (whitelisted apt)
-	if !fileExists("/usr/bin/fail2ban-client") {
-		if err := sudoRun(nexusAgentBin, "privhelper", "pkg", "install", "fail2ban"); err != nil {
-			return nil, fmt.Errorf("fail2ban installation: %w", err)
-		}
-	}
+	return a.ExecuteRequest("", params)
+}
 
-	// 2. Deploy jail.local (validated values → no config injection)
+// BUGS-R0 3b — the agent stages jail.local (install-file), then a transient
+// unit installs fail2ban if absent and enables + restarts it (apt outside the
+// agent's sandbox, under the backend's apt lock).
+func (a *HardenFail2banAction) ExecuteRequest(rid string, params map[string]interface{}) (interface{}, error) {
+	// 1. Deploy jail.local (validated values → no config injection)
 	jail := fmt.Sprintf(
 		fail2banJailTemplate,
 		paramStr(params, "bantime", "1h"),
@@ -121,19 +121,12 @@ func (a *HardenFail2banAction) Execute(params map[string]interface{}) (interface
 		return nil, err
 	}
 
-	// 3. Enable + (re)start
-	if err := sudoRun(nexusAgentBin, "privhelper", "svc", "enable", "fail2ban"); err != nil {
-		return nil, fmt.Errorf("enable fail2ban: %w", err)
+	// 2. Install if absent + enable + (re)start, in a transient unit
+	o, err := RunTask(rid, a.ID(), "harden_fail2ban", nil)
+	if err != nil {
+		return nil, err
 	}
-	if err := sudoRun(nexusAgentBin, "privhelper", "svc", "restart", "fail2ban"); err != nil {
-		return nil, fmt.Errorf("restart fail2ban: %w", err)
-	}
-
-	return map[string]interface{}{
-		"fail2ban_installed": true,
-		"fail2ban_active":    systemctlActive("fail2ban"),
-		"jail":               "/etc/fail2ban/jail.local",
-	}, nil
+	return buildTaskAnswer(TaskMeta{Type: "harden_fail2ban"}, o)
 }
 
 // ──────────────────── unattended-upgrades ────────────────────
@@ -145,29 +138,26 @@ func (a *EnableAutoUpdatesAction) Capability() string                      { ret
 func (a *EnableAutoUpdatesAction) Validate(_ map[string]interface{}) error { return nil }
 
 func (a *EnableAutoUpdatesAction) Execute(params map[string]interface{}) (interface{}, error) {
+	return a.ExecuteRequest("", params)
+}
+
+// BUGS-R0 3b — config staged by the agent, install + enable in a transient unit.
+func (a *EnableAutoUpdatesAction) ExecuteRequest(rid string, params map[string]interface{}) (interface{}, error) {
 	if isDryRun(params) {
 		return dryRunChanges(
 			"Installs unattended-upgrades if absent and enables the service.",
 			[2]string{autoUpdatesConfPath, autoUpdatesConf},
 		), nil
 	}
-	if !fileExists("/usr/bin/unattended-upgrade") && !fileExists("/usr/bin/unattended-upgrades") {
-		if err := sudoRun(nexusAgentBin, "privhelper", "pkg", "install", "unattended-upgrades"); err != nil {
-			return nil, fmt.Errorf("unattended-upgrades installation: %w", err)
-		}
-	}
-
 	if err := installRootFile(autoUpdatesConf, "sec-autoupd-*.tmp", autoUpdatesConfPath); err != nil {
 		return nil, err
 	}
-
-	// The service applies updates via the apt-daily timers; we enable it too.
-	_ = sudoRun(nexusAgentBin, "privhelper", "svc", "enable", "unattended-upgrades")
-
-	return map[string]interface{}{
-		"auto_updates_active": autoUpdatesActive(),
-		"config":              autoUpdatesConfPath,
-	}, nil
+	// Install if absent + enable the service (it applies updates via the apt-daily timers).
+	o, err := RunTask(rid, a.ID(), "enable_auto_updates", nil)
+	if err != nil {
+		return nil, err
+	}
+	return buildTaskAnswer(TaskMeta{Type: "enable_auto_updates"}, o)
 }
 
 // ──────────────────── legal banner ────────────────────
@@ -230,6 +220,10 @@ func (a *DisableCoreDumpsAction) Capability() string                      { retu
 func (a *DisableCoreDumpsAction) Validate(_ map[string]interface{}) error { return nil }
 
 func (a *DisableCoreDumpsAction) Execute(params map[string]interface{}) (interface{}, error) {
+	return a.ExecuteRequest("", params)
+}
+
+func (a *DisableCoreDumpsAction) ExecuteRequest(rid string, params map[string]interface{}) (interface{}, error) {
 	if isDryRun(params) {
 		return dryRunChanges(
 			"Then `sysctl -p` for immediate application. No impact on services.",
@@ -243,14 +237,14 @@ func (a *DisableCoreDumpsAction) Execute(params map[string]interface{}) (interfa
 	if err := installRootFile(coredumpSysctl, "sec-coredump-*.tmp", coredumpSysctlPath); err != nil {
 		return nil, err
 	}
-	// Apply the sysctl immediately (the limits.d applies to new sessions).
-	if err := sudoRun("/usr/sbin/sysctl", "-p", coredumpSysctlPath); err != nil {
-		return nil, fmt.Errorf("sysctl -p: %w", err)
+	// Apply the sysctl immediately (the limits.d applies to new sessions). 3b:
+	// in a transient unit — the agent's ProtectKernelTunables makes /proc/sys
+	// read-only for its sudo children.
+	o, err := RunTask(rid, a.ID(), "sysctl-apply", []string{"coredump"})
+	if err != nil {
+		return nil, err
 	}
-	return map[string]interface{}{
-		"core_dumps_disabled": true,
-		"files":               []string{nocoreLimitsPath, coredumpSysctlPath},
-	}, nil
+	return buildTaskAnswer(TaskMeta{Type: "sysctl-apply", Target: "coredump"}, o)
 }
 
 func coreDumpsDisabled() bool {
@@ -370,6 +364,10 @@ func (a *HardenSysctlNetworkAction) Capability() string                      { r
 func (a *HardenSysctlNetworkAction) Validate(_ map[string]interface{}) error { return nil }
 
 func (a *HardenSysctlNetworkAction) Execute(params map[string]interface{}) (interface{}, error) {
+	return a.ExecuteRequest("", params)
+}
+
+func (a *HardenSysctlNetworkAction) ExecuteRequest(rid string, params map[string]interface{}) (interface{}, error) {
 	if isDryRun(params) {
 		return dryRunChanges(
 			"Then `sysctl -e -p` for immediate application (unknown keys — e.g. IPv6 disabled — are ignored). No service impact. rp_filter is deliberately excluded to avoid breaking asymmetric routing.",
@@ -379,14 +377,12 @@ func (a *HardenSysctlNetworkAction) Execute(params map[string]interface{}) (inte
 	if err := installRootFile(networkSysctlConf, "sec-netsysctl-*.tmp", networkSysctlPath); err != nil {
 		return nil, err
 	}
-	// -e: ignore errors about unknown keys (IPv6-disabled hosts lack net.ipv6.*).
-	if err := sudoRun("/usr/sbin/sysctl", "-e", "-p", networkSysctlPath); err != nil {
-		return nil, fmt.Errorf("sysctl -e -p: %w", err)
+	// `sysctl -e -p` (unknown keys ignored) in a transient unit (3b).
+	o, err := RunTask(rid, a.ID(), "sysctl-apply", []string{"network"})
+	if err != nil {
+		return nil, err
 	}
-	return map[string]interface{}{
-		"sysctl_network_hardened": true,
-		"file":                    networkSysctlPath,
-	}, nil
+	return buildTaskAnswer(TaskMeta{Type: "sysctl-apply", Target: "network"}, o)
 }
 
 func networkSysctlHardened() bool {

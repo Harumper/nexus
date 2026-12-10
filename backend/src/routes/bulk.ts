@@ -7,6 +7,7 @@ import { waitForResponse } from "../services/action-response.js";
 import { getAgentSession } from "../websocket/sessions.js";
 import { TASK_MANAGED_ACTIONS } from "../services/machine-tasks.js";
 import { startTaskedAction } from "../services/task-dispatch.js";
+import { isAptLocked, startLockedAction } from "../services/locked-action.js";
 
 // Actions allowed in bulk. We exclude the watchdog-revert actions (netplan,
 // firewall) because they require individual confirmation.
@@ -98,7 +99,9 @@ export async function bulkRoutes(app: FastifyInstance): Promise<void> {
       // BUGS-R0 2c-2 — a task-managed action (system update) becomes ONE TASK
       // PER MACHINE: never the raw action, always followed (fire: the outcome
       // comes per machine over WS and stays in each task).
-      const asTasks = Object.prototype.hasOwnProperty.call(TASK_MANAGED_ACTIONS, body.action_id);
+      // BUGS-R0 3b — the specialized installers too (TOOL_INSTALL task, apt lock).
+      const locked = isAptLocked(body.action_id);
+      const asTasks = locked || Object.prototype.hasOwnProperty.call(TASK_MANAGED_ACTIONS, body.action_id);
       const mode = asTasks ? "fire" : body.mode || "sync";
       const timeout = body.timeout || 30_000;
 
@@ -127,7 +130,9 @@ export async function bulkRoutes(app: FastifyInstance): Promise<void> {
           };
         }
         if (asTasks) {
-          const started = await startTaskedAction(machine.id, body.action_id, body.params, { sub: user?.sub, role: user?.role });
+          const started = locked
+            ? await startLockedAction(machine.id, { action_id: body.action_id, params: body.params }, { sub: user?.sub, role: user?.role })
+            : await startTaskedAction(machine.id, body.action_id, body.params, { sub: user?.sub, role: user?.role });
           if (started.ok) {
             return {
               machineId: machine.id,
