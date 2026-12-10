@@ -67,18 +67,18 @@ var (
 // `install … sec-*.tmp <dest>` sudoers lines whose glob-in-a-non-final-argument
 // sudo-rs rejects. To add a remediation target, add its exact path here.
 var installFileDests = map[string]bool{
-	"/etc/fail2ban/jail.local":                              true,
-	"/etc/apt/apt.conf.d/20auto-upgrades":                   true,
-	"/etc/issue":                                            true,
-	"/etc/issue.net":                                        true,
-	"/etc/security/limits.d/99-nexus-nocore.conf":           true,
-	"/etc/sysctl.d/99-nexus-coredump.conf":                  true,
-	"/etc/login.defs":                                       true,
-	"/etc/sysctl.d/99-nexus-network.conf":                   true,
-	"/etc/fluent-bit/nexus.yaml":                            true,
+	"/etc/fail2ban/jail.local":                               true,
+	"/etc/apt/apt.conf.d/20auto-upgrades":                    true,
+	"/etc/issue":                                             true,
+	"/etc/issue.net":                                         true,
+	"/etc/security/limits.d/99-nexus-nocore.conf":            true,
+	"/etc/sysctl.d/99-nexus-coredump.conf":                   true,
+	"/etc/login.defs":                                        true,
+	"/etc/sysctl.d/99-nexus-network.conf":                    true,
+	"/etc/fluent-bit/nexus.yaml":                             true,
 	"/etc/systemd/system/fluent-bit.service.d/10-nexus.conf": true,
-	"/usr/share/keyrings/fluentbit-keyring.gpg":             true,
-	"/etc/apt/sources.list.d/fluent-bit.list":               true,
+	"/usr/share/keyrings/fluentbit-keyring.gpg":              true,
+	"/etc/apt/sources.list.d/fluent-bit.list":                true,
 }
 
 // NEXUS-AGENT-011 — SSL cert discovery/reading via the wrapper. `cert-scan` runs a

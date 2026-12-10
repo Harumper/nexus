@@ -191,6 +191,8 @@ test-agent:
   before_script:
     - cd agent
   script:
+    # gofmt: the list of unformatted files must be empty (printed if not).
+    - 'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt -l reports:"; echo "$unformatted"; exit 1; fi'
     - go vet ./...
     # The Go tests (validation/injections, ss/lynis parsing, watchdog…) are the
     # most solid part of the suite — they MUST run in CI.

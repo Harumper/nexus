@@ -139,17 +139,17 @@ func TestDoSvc_AllowsStartOnProtected_PassesValidation(t *testing.T) {
 // structurally impossible. All cases below are refused BEFORE any exec.
 func TestDoPkg_RejectsInjection(t *testing.T) {
 	refused := [][]string{
-		{},                                                // no args
-		{"install"},                                       // missing name
-		{"purge", "foo"},                                  // verb not enumerated
-		{"changelog", "foo"},                              // less-based shell vector
-		{"install", "-oAPT::Update::Pre-Invoke=/bin/sh"},  // -o option injection
-		{"install", "--config-file=/tmp/x"},               // long option
-		{"install", "-c/tmp/evil"},                        // -c config injection
-		{"install", "foo", "-c/tmp/evil"},                 // injection in a later arg
-		{"install", "foo;bar"},                            // shell metacharacter
-		{"install", "../evil"},                            // leading dot / traversal-ish
-		{"remove", "Foo"},                                 // uppercase (regex is lowercase-first)
+		{},                   // no args
+		{"install"},          // missing name
+		{"purge", "foo"},     // verb not enumerated
+		{"changelog", "foo"}, // less-based shell vector
+		{"install", "-oAPT::Update::Pre-Invoke=/bin/sh"}, // -o option injection
+		{"install", "--config-file=/tmp/x"},              // long option
+		{"install", "-c/tmp/evil"},                       // -c config injection
+		{"install", "foo", "-c/tmp/evil"},                // injection in a later arg
+		{"install", "foo;bar"},                           // shell metacharacter
+		{"install", "../evil"},                           // leading dot / traversal-ish
+		{"remove", "Foo"},                                // uppercase (regex is lowercase-first)
 	}
 	for _, args := range refused {
 		if rc := doPkg(args); rc == 0 {
@@ -164,15 +164,15 @@ func TestDoPkg_RejectsInjection(t *testing.T) {
 // process group or all processes) BEFORE running anything.
 func TestDoKill_RejectsBadSignalOrPid(t *testing.T) {
 	refused := [][]string{
-		{},                     // arity
-		{"SIGTERM"},            // missing pid
-		{"SIGTERM", "1", "2"},  // too many
-		{"SIGSTOP", "123"},     // signal not enumerated
-		{"SIGTERM", "-1"},      // negative → kill-all
-		{"SIGTERM", "0"},       // 0 → process group
-		{"SIGTERM", "12a"},     // non-numeric
-		{"SIGTERM", "1; rm"},   // injection
-		{"-SIGTERM", "123"},    // dash-prefixed signal
+		{},                    // arity
+		{"SIGTERM"},           // missing pid
+		{"SIGTERM", "1", "2"}, // too many
+		{"SIGSTOP", "123"},    // signal not enumerated
+		{"SIGTERM", "-1"},     // negative → kill-all
+		{"SIGTERM", "0"},      // 0 → process group
+		{"SIGTERM", "12a"},    // non-numeric
+		{"SIGTERM", "1; rm"},  // injection
+		{"-SIGTERM", "123"},   // dash-prefixed signal
 	}
 	for _, args := range refused {
 		if rc := doKill(args); rc == 0 {
@@ -218,7 +218,7 @@ func TestDoInstallFile_RejectsBadDestOrSrc(t *testing.T) {
 // outside the cert dirs, traversal, and non-absolute paths, BEFORE cat.
 func TestDoReadCert_RejectsBadPath(t *testing.T) {
 	refused := [][]string{
-		{},                                         // arity
+		{}, // arity
 		{"/etc/letsencrypt/live/x/a.pem", "extra"}, // arity
 		{"/etc/ssl/private/server.key"},            // .key (private key)
 		{"/etc/letsencrypt/live/x/privkey.key"},    // .key under a cert dir
