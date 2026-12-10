@@ -307,3 +307,52 @@ export function lynisVersionNote(version: string | null, path: string | null, ly
     newerUpstream: lynisOutdated || (v !== null && cmpVersion(v, LYNIS_LATEST_KNOWN) < 0),
   };
 }
+
+// ── LYNIS-UX-2: comparison with the previous audit, accepted findings ────────
+
+export interface FindingsDiffView {
+  previousAt: string;
+  /** Compared by test ID only (one of the two audits had no per-setting detail). */
+  partial: boolean;
+  newKeys: string[];
+  resolved: Array<{ key: string; testId: string; text: string; detail: string | null }>;
+}
+
+export interface AcceptanceView {
+  id: string;
+  testId: string;
+  /** null = every finding of the test. */
+  key: string | null;
+  status: "ACCEPTED" | "NOT_APPLICABLE";
+  reason: string;
+  username: string | null;
+  createdAt: string;
+}
+
+export interface FindingsResponse {
+  audit: FindingsAudit | null;
+  diff: FindingsDiffView | null;
+  acceptances: AcceptanceView[];
+}
+
+/** The acceptance covering a finding (its own, else the whole test's), if any. */
+export function acceptanceFor(f: { testId: string; key: string }, acceptances: AcceptanceView[]): AcceptanceView | null {
+  return acceptances.find((a) => a.testId === f.testId && a.key === f.key) ?? acceptances.find((a) => a.testId === f.testId && a.key === null) ?? null;
+}
+
+/** Open findings (shown, prioritized) and accepted ones (hidden by default). */
+export function splitAccepted<T extends { testId: string; key: string }>(findings: T[], acceptances: AcceptanceView[]): { open: T[]; accepted: Array<{ finding: T; acceptance: AcceptanceView }> } {
+  const open: T[] = [];
+  const accepted: Array<{ finding: T; acceptance: AcceptanceView }> = [];
+  for (const f of findings) {
+    const a = acceptanceFor(f, acceptances);
+    if (a) accepted.push({ finding: f, acceptance: a });
+    else open.push(f);
+  }
+  return { open, accepted };
+}
+
+/** A finding new since the previous audit (only when there is a comparison). */
+export function isNewFinding(f: { key: string }, diff: FindingsDiffView | null): boolean {
+  return !!diff && diff.newKeys.includes(f.key);
+}

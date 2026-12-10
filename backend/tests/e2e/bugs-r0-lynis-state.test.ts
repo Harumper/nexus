@@ -42,6 +42,7 @@ vi.mock("../../src/services/database.js", () => ({ prisma: m.prisma }));
 vi.mock("../../src/websocket/dashboard.js", () => ({ broadcastToDashboard: (msg: any) => m.broadcasts.push(msg) }));
 vi.mock("../../src/middleware/auth.js", () => ({
   requireAuth: async () => {},
+  requireOperator: async () => {},
   getUserFromRequest: () => m.user,
 }));
 vi.mock("../../src/services/action-dispatcher.js", () => ({

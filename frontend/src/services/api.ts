@@ -765,7 +765,19 @@ class ApiClient {
 
   // LYNIS-UX-1 — the last successful audit's findings, normalized by the backend.
   async securityFindings(machineId: string) {
-    return this.request<{ audit: import("./lynis-remediation").FindingsAudit | null }>(`/machines/${machineId}/security/findings`);
+    return this.request<import("./lynis-remediation").FindingsResponse>(`/machines/${machineId}/security/findings`);
+  }
+
+  // LYNIS-UX-2 — accept a finding on a machine (OPERATOR / ADMIN), revoke it.
+  async acceptFinding(machineId: string, body: { testId: string; key: string | null; status: "ACCEPTED" | "NOT_APPLICABLE"; reason: string }) {
+    return this.request<{ acceptance: import("./lynis-remediation").AcceptanceView }>(`/machines/${machineId}/security/acceptances`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  }
+
+  async revokeFindingAcceptance(machineId: string, acceptanceId: string) {
+    return this.request<{ acceptance: unknown }>(`/machines/${machineId}/security/acceptances/${encodeURIComponent(acceptanceId)}`, { method: "DELETE" });
   }
 
   async latestTask(id: string, kind: string, status: "succeeded" | "finished" = "succeeded") {

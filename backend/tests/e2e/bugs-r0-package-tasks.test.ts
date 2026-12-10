@@ -15,6 +15,7 @@ const m = vi.hoisted(() => {
 });
 vi.mock("../../src/middleware/auth.js", () => ({
   requireAuth: async () => {},
+  requireOperator: async () => {},
   requireAdmin: async () => {},
   getUserFromRequest: () => m.user,
 }));

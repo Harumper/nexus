@@ -55,6 +55,8 @@ enum AuditAction {
   UPDATE_START
   UPDATE_COMPLETE
   UPDATE_FAILED
+  FINDING_ACCEPTED
+  FINDING_REVOKED
 }
 
 enum AlertSeverity {
@@ -186,6 +188,7 @@ model Machine {
   @@index([name])
   @@index([lastHeartbeat])
   @@index([enrollmentToken])
+  findingAcceptances FindingAcceptance[]
 }
 
 // History of hardening audits (Lynis): one record per scan,
@@ -208,7 +211,61 @@ model SecurityScan {
 
   scannedAt DateTime @default(now())
 
+  // LYNIS-UX-2 — the audit's findings (services/lynis-findings.ts), for the
+  // comparison between audits and the fleet view. "report" | "legacy" (agent
+  // without per-setting detail); null = audit recorded before LYNIS-UX-2.
+  findingsSource String?
+  findings       SecurityFinding[]
+
   @@index([machineId, scannedAt])
+}
+
+// LYNIS-UX-2 — one finding of one audit (identity = key: `ID|setting`).
+// Kept for the last 100 audits of a machine (services/security-scan.ts).
+model SecurityFinding {
+  id        String       @id @default(cuid())
+  scanId    String
+  scan      SecurityScan @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  machineId String
+  key       String
+  testId    String
+  kind      String // "warning" | "suggestion"
+  text      String
+  detail    String?
+  field     String?
+  value     String?
+  prefval   String?
+
+  @@index([scanId])
+  @@index([machineId, key])
+  @@index([key])
+}
+
+enum FindingAcceptanceStatus {
+  ACCEPTED
+  NOT_APPLICABLE
+}
+
+// LYNIS-UX-2 — a finding the team decided not to fix on a machine ("accepted"
+// risk, or "not applicable": FILE-6310 on a VM). key = one setting, null = the
+// whole test. Revoking keeps the row (revokedAt/revokedBy); both acts are in
+// the audit log (FINDING_ACCEPTED / FINDING_REVOKED). Hidden by default in the
+// Security tab, never in the Lynis report or the hardening index.
+model FindingAcceptance {
+  id        String                  @id @default(cuid())
+  machineId String
+  machine   Machine                 @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  testId    String
+  key       String?
+  status    FindingAcceptanceStatus
+  reason    String
+  userId    String?
+  username  String?
+  createdAt DateTime                @default(now())
+  revokedAt DateTime?
+  revokedBy String?
+
+  @@index([machineId, revokedAt])
 }
 
 // ===================== BOOTSTRAP TOKENS =====================

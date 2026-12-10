@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { prisma } from "../services/database.js";
-import { requireAuth, getUserFromRequest } from "../middleware/auth.js";
+import { requireAuth, requireOperator, getUserFromRequest } from "../middleware/auth.js";
 import { dispatchAction, newRequestId } from "../services/action-dispatcher.js";
 import {
   TaskBusyError,
@@ -16,6 +16,7 @@ import { DispatchRefusedError, recheckLynis, startLynisInstall } from "../servic
 import { lynisDeps } from "../services/lynis-ops-deps.js";
 import { sendTaskNotStarted } from "../services/task-http.js";
 import { normalizeAudit } from "../services/lynis-findings.js";
+import { activeAcceptances, createAcceptance, latestDiff, parseAcceptance, revokeAcceptance } from "../services/finding-acceptances.js";
 
 export async function securityRoutes(app: FastifyInstance): Promise<void> {
   // Runs a Lynis audit ASYNCHRONOUSLY: we dispatch and immediately return the
@@ -119,7 +120,10 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
     async (request, reply) => {
       const { id } = request.params as { id: string };
       const task = await getLatestSucceeded(id, "SECURITY_AUDIT");
-      if (!task) return reply.send({ audit: null });
+      // LYNIS-UX-2: what changed since the previous audit, and the findings
+      // the team accepted on this machine (hidden by default in the tab)
+      const [diff, acceptances] = await Promise.all([latestDiff(id), activeAcceptances(id)]);
+      if (!task) return reply.send({ audit: null, diff, acceptances });
       const n = normalizeAudit(task.result);
       const r = (task.result ?? {}) as Record<string, unknown>;
       return reply.send({
@@ -130,7 +134,38 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
           lynisPath: typeof r.lynis_path === "string" ? r.lynis_path : null,
           ...n,
         },
+        diff,
+        acceptances,
       });
+    }
+  );
+
+  // LYNIS-UX-2 — accept a finding on this machine (risk accepted / not
+  // applicable), with a reason; revoke it. OPERATOR or ADMIN; both audited.
+  app.post(
+    "/api/machines/:id/security/acceptances",
+    { preHandler: [requireOperator] },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const input = parseAcceptance(request.body);
+      if (typeof input === "string") return reply.code(400).send({ error: input });
+      const machine = await prisma.machine.findUnique({ where: { id }, select: { id: true } });
+      if (!machine) return reply.code(404).send({ error: "Machine not found" });
+      const user = getUserFromRequest(request);
+      const acceptance = await createAcceptance(id, input, user ? { sub: user.sub, username: user.username } : null);
+      return reply.code(201).send({ acceptance });
+    }
+  );
+
+  app.delete(
+    "/api/machines/:id/security/acceptances/:acceptanceId",
+    { preHandler: [requireOperator] },
+    async (request, reply) => {
+      const { id, acceptanceId } = request.params as { id: string; acceptanceId: string };
+      const user = getUserFromRequest(request);
+      const a = await revokeAcceptance(id, acceptanceId, user ? { sub: user.sub, username: user.username } : null);
+      if (!a) return reply.code(404).send({ error: "No active acceptance with this id on this machine" });
+      return reply.send({ acceptance: a });
     }
   );
 

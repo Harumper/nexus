@@ -292,6 +292,37 @@
       "unknown": "Lynis {{version}}",
       "newer": "Une version plus récente existe chez CISOfy.",
       "scoreNote": "Le score de durcissement est un indicateur des mesures prises, pas un pourcentage de « sécurité »."
+    },
+    "diff": {
+      "summary": "Depuis l'audit du {{date}} : {{added}} nouveau(x), {{resolved}} résolu(s)",
+      "partial": "comparaison par test seulement (un des deux audits n'a pas le détail par réglage)",
+      "showResolved": "voir les résolus",
+      "hideResolved": "masquer les résolus",
+      "none": "Comparaison disponible à partir du prochain audit.",
+      "new": "nouveau"
+    },
+    "accept": {
+      "section": "Acceptés",
+      "sectionRule": "masqués des priorités, toujours dans le rapport Lynis et l'indice",
+      "action": "Accepter…",
+      "actionTest": "Accepter tout le test…",
+      "title": "Accepter {{what}}",
+      "desc": "Le constat sort des priorités de cette machine. L'indice de durcissement ne change pas. Révocable à tout moment ; l'acceptation et sa révocation sont tracées dans le journal d'audit.",
+      "status": {
+        "ACCEPTED": "Risque accepté",
+        "NOT_APPLICABLE": "Non applicable"
+      },
+      "statusHint": {
+        "ACCEPTED": "Le constat est juste, mais on choisit de ne pas le corriger.",
+        "NOT_APPLICABLE": "Ne s'applique pas à cette machine (ex. partition dédiée sur une VM)."
+      },
+      "reasonPlaceholder": "Justification (obligatoire, 3 à 500 caractères)",
+      "submit": "Accepter",
+      "by": "par {{user}} le {{date}}",
+      "wholeTest": "tout le test",
+      "revoke": "Révoquer",
+      "toastAccepted": "Constat accepté",
+      "toastRevoked": "Acceptation révoquée"
     }
   }
 }

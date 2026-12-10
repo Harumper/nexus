@@ -292,6 +292,37 @@
       "unknown": "Lynis {{version}}",
       "newer": "A newer release exists at CISOfy.",
       "scoreNote": "The hardening score is an indicator of measures taken, not a percentage of \"security\"."
+    },
+    "diff": {
+      "summary": "Since the audit of {{date}}: {{added}} new, {{resolved}} resolved",
+      "partial": "compared by test only (one of the two audits has no per-setting detail)",
+      "showResolved": "show resolved",
+      "hideResolved": "hide resolved",
+      "none": "Comparison available from the next audit.",
+      "new": "new"
+    },
+    "accept": {
+      "section": "Accepted",
+      "sectionRule": "out of the priorities, still in the Lynis report and the index",
+      "action": "Accept…",
+      "actionTest": "Accept the whole test…",
+      "title": "Accept {{what}}",
+      "desc": "The finding leaves this machine's priorities. The hardening index does not change. Revocable at any time; accepting and revoking are in the audit log.",
+      "status": {
+        "ACCEPTED": "Risk accepted",
+        "NOT_APPLICABLE": "Not applicable"
+      },
+      "statusHint": {
+        "ACCEPTED": "The finding is right, but we choose not to fix it.",
+        "NOT_APPLICABLE": "Does not apply to this machine (e.g. a dedicated partition on a VM)."
+      },
+      "reasonPlaceholder": "Reason (required, 3 to 500 characters)",
+      "submit": "Accept",
+      "by": "by {{user}} on {{date}}",
+      "wholeTest": "whole test",
+      "revoke": "Revoke",
+      "toastAccepted": "Finding accepted",
+      "toastRevoked": "Acceptance revoked"
     }
   }
 }

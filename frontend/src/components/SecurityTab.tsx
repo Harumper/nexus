@@ -14,7 +14,8 @@ import { replayToastOptions } from "../services/task-replay-note";
 import type { ReplayMeta } from "../services/task-replay";
 import LynisControl from "./LynisControl";
 import LynisFindings from "./LynisFindings";
-import { lynisVersionNote, type FindingsAudit, type RemedyId } from "../services/lynis-remediation";
+import { lynisVersionNote, type FindingsResponse, type RemedyId } from "../services/lynis-remediation";
+import { useAuth } from "../hooks/useAuth";
 import { offersAudit, type LynisView } from "../services/lynis-state";
 import type { SecurityAuditResult, ListeningService, SecurityScanPoint, MachineTaskView } from "../types";
 
@@ -74,13 +75,17 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
   const { t } = useTranslation(["security", "common", "packages"]);
   const [result, setResult] = useState<SecurityAuditResult | null>(null);
   // LYNIS-UX-1 — the last audit's findings, normalized by the backend
-  const [findings, setFindings] = useState<FindingsAudit | null>(null);
+  const [findingsResp, setFindingsResp] = useState<FindingsResponse | null>(null);
+  const findings = findingsResp?.audit ?? null;
+  // LYNIS-UX-2: accepting a finding is a write (OPERATOR / ADMIN), like the backend route
+  const { user } = useAuth();
+  const canAccept = user?.role === "ADMIN" || user?.role === "OPERATOR";
   const [highlight, setHighlight] = useState<RemedyId | null>(null);
   const loadFindings = () =>
     api
       .securityFindings(machineId)
-      .then((r) => setFindings(r.audit))
-      .catch(() => setFindings(null));
+      .then((r) => setFindingsResp(r))
+      .catch(() => setFindingsResp(null));
   // A finding's "fix" button: brings the remediation's row into view (its own
   // preview and confirmation apply it — never a blind apply from the list).
   const showRemediation = (id: RemedyId) => {
@@ -157,7 +162,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
     // reconstructed from the scan history (no detail).
     let cancelled = false;
     liveResultRef.current = false;
-    setFindings(null);
+    setFindingsResp(null);
     void loadFindings();
     (async () => {
       const [scans, current, latest] = await Promise.all([
@@ -826,6 +831,28 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
               onRemediate={showRemediation}
               onOpenUpdates={onOpenTab ? () => onOpenTab("updates") : undefined}
               onReboot={onReboot}
+              diff={findingsResp?.diff ?? null}
+              acceptances={findingsResp?.acceptances ?? []}
+              canAccept={canAccept}
+              onAccept={async (input) => {
+                try {
+                  await api.acceptFinding(machineId, input);
+                  toast.success(t("lynisFindings.accept.toastAccepted"));
+                  await loadFindings();
+                } catch (err) {
+                  toast.error(getErrorMessage(err));
+                  throw err;
+                }
+              }}
+              onRevoke={async (id) => {
+                try {
+                  await api.revokeFindingAcceptance(machineId, id);
+                  toast.success(t("lynisFindings.accept.toastRevoked"));
+                  await loadFindings();
+                } catch (err) {
+                  toast.error(getErrorMessage(err));
+                }
+              }}
             />
           ) : (
             <>

@@ -16,6 +16,7 @@ const m = vi.hoisted(() => {
 });
 vi.mock("../../src/middleware/auth.js", () => ({
   requireAuth: async () => {},
+  requireOperator: async () => {},
   requireAdmin: async () => {},
   getUserFromRequest: () => ({ sub: "u1", role: "READONLY" }),
 }));
@@ -203,7 +204,7 @@ describe("LYNIS-UX-1 — remediations and priorities", () => {
     const tab = read("frontend/src/components/SecurityTab.tsx");
     expect(tab).toContain("api\n      .securityFindings(machineId)");
     // read on mount (machine change) and after each live audit result
-    expect(tab).toContain("liveResultRef.current = false;\n    setFindings(null);\n    void loadFindings();");
+    expect(tab).toContain("liveResultRef.current = false;\n    setFindingsResp(null);\n    void loadFindings();");
     expect(tab).toContain("loadHistory();\n            void loadFindings();");
     for (const id of ["fail2ban", "autoUpdates", "ssh", "banner", "coreDumps", "loginDefs", "sysctl", "firewall"]) expect(tab).toContain(`"remediation-${id}"`);
     expect(tab).toContain("scrollIntoView(");
@@ -230,7 +231,7 @@ describe.skipIf(!URL)("LYNIS-UX-1 — GET /security/findings on a real PostgreSQ
     const app = Fastify();
     await securityRoutes(app);
     const get = async () => (await app.inject({ method: "GET", url: `/api/machines/${M}/security/findings` })).json();
-    expect(await get()).toEqual({ audit: null });
+    expect(await get()).toEqual({ audit: null, diff: null, acceptances: [] });
     const base = { machineId: M, kind: "SECURITY_AUDIT", lockKey: null, expiresAt: new Date(Date.now() + 60_000) };
     await prisma.machineTask.create({ data: { ...base, requestId: "req_" + "1".repeat(32), status: "SUCCEEDED", finishedAt: new Date(Date.now() - 2000), result: { lynis_version: "3.1.6", lynis_path: "/usr/sbin/lynis", report_lines: fixture("2604") } } });
     await prisma.machineTask.create({ data: { ...base, requestId: "req_" + "2".repeat(32), status: "FAILED", finishedAt: new Date(), errorCode: "AUDIT_FAILED", error: "x" } });

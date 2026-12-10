@@ -30,6 +30,19 @@ the "Supply chain & agent integrity" section of the README.
   reads the raw report lines (`report_lines`: detail, solution, `details[]`
   settings, vulnerable packages) that the next agent version will send; with
   current agents, Lynis' repeated lines (SSH-7408 ×10) become one finding.
+- Each audit keeps its findings (LYNIS-UX-2), so the Security tab says what
+  changed since the previous audit: new findings are marked, resolved ones can
+  be listed. When one of the two audits came from an agent without per-setting
+  detail, the comparison is by test only, and says so.
+- A finding can be accepted on a machine — "risk accepted" or "not
+  applicable" (e.g. FILE-6310 on a VM) — for one setting or the whole test,
+  with a required reason (OPERATOR / ADMIN). Accepted findings leave the
+  priorities and are listed apart, with who, when and why; revoking is one
+  click. Both acts are in the audit log (`FINDING_ACCEPTED`,
+  `FINDING_REVOKED`). The Lynis report and the hardening index are unchanged.
+- Migration `20261211010000_lynis_findings_acceptances` (new tables
+  `SecurityFinding`, `FindingAcceptance`; no data rewritten). Findings are kept
+  for the last 100 audits of each machine; older audits keep their score.
 
 ### Fixed
 - A screen that was left no longer receives live events: a WebSocket closing
