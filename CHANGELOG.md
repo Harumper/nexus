@@ -28,6 +28,19 @@ the "Supply chain & agent integrity" section of the README.
   a few seconds, a valid Keycloak session is taken over, otherwise the page is
   reloaded once, then a clear message with a "Sign in again" button is shown.
 
+### Fixed — the system update tells the truth (BUGS-R0 3a)
+- A failed update (single machine or batch) no longer shows "Update done": the
+  outcome now comes from the agent's final answer, not from the last progress
+  line (sent even when apt fails). A failure of `apt-get update` no longer
+  leaves the screen spinning forever.
+- The failure is explained: apt locked by another process, package index
+  unreachable, dpkg error, or the agent's sandbox refusing to replace a system
+  file ("Invalid cross-device link", e.g. `base-files` — fixed in a coming agent
+  version; meanwhile run the update over SSH). When dpkg is left half-configured,
+  the panel shows what to run on the host (`sudo dpkg --configure -a`,
+  `sudo apt-get -f install`).
+- The audit log records a failed update as failed. No agent change.
+
 ### Fixed — the Lynis audit always shows the agent's real answer (BUGS-R0 2a)
 - A failed audit (Lynis not installed, sudo refused, the agent's 5-minute
   limit, any other error) is now shown at once in the audit dialog with a

@@ -21,17 +21,5 @@ export function auditErrorKey(code: unknown): `auditDialog.errors.${AuditErrorCo
   return `auditDialog.errors.${known}`;
 }
 
-/**
- * Whose audit an event (result / failure) belongs to. The broadcast reaches
- * every open dashboard: a dialog reacts only to its own request_id. Before the
- * dispatch has returned the id, events are kept ("pending") and replayed then:
- * Lynis missing is answered in milliseconds, sometimes before the HTTP reply.
- */
-export function auditEventOwner(
-  eventRequestId: unknown,
-  ownRequestId: string | null,
-): "mine" | "other" | "pending" {
-  if (typeof eventRequestId !== "string" || eventRequestId === "") return ownRequestId ? "mine" : "pending";
-  if (ownRequestId === null) return "pending";
-  return eventRequestId === ownRequestId ? "mine" : "other";
-}
+/** Whose audit an event belongs to (services/request-owner.ts). */
+export { requestEventOwner as auditEventOwner } from "./request-owner";

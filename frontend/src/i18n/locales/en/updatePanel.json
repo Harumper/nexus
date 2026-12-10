@@ -44,5 +44,19 @@
     "events_one": "{{count}} event received",
     "events_other": "{{count}} events received",
     "inProgress": " · in progress…"
+  },
+  "result": {
+    "done_one": "Update done: {{count}} package processed.",
+    "done_other": "Update done: {{count}} packages processed.",
+    "silence": "No news from the agent for {{minutes}} minutes: it may be disconnected. Check the machine's real state (Overview tab, then \"Check updates\") before starting again.",
+    "dpkgIncomplete": "dpkg was left in an incomplete state: packages are unpacked but not configured. On the host, over SSH:",
+    "dpkgThen": "Then click \"Check updates\" and start the update again.",
+    "errors": {
+      "SANDBOX_EXDEV": "The update failed because of the Nexus agent, not the machine: dpkg could not replace a system file protected by the agent's sandbox (\"Invalid cross-device link\"). A coming agent version fixes this; meanwhile, run the update over SSH on the host: sudo apt-get upgrade.",
+      "APT_LOCKED": "apt is already used by another process (unattended-upgrades or another session). Try again in a few minutes.",
+      "INDEX_UPDATE_FAILED": "Refreshing the package index (apt-get update) failed: repositories unreachable or misconfigured. No package was changed. Details in the log.",
+      "DPKG_FAILED": "dpkg failed while installing the packages. Details in the log.",
+      "UPDATE_FAILED": "The update failed. Details in the log. {{error}}"
+    }
   }
 }

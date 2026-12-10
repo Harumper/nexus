@@ -21,6 +21,14 @@ import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { Dialog } from "./ui/Dialog";
 import type { WSDashboardMessage } from "../types";
+import { requestEventOwner } from "../services/request-owner";
+import {
+  DPKG_REPAIR_COMMANDS,
+  UPDATE_SILENCE_MS,
+  UPDATE_WS_WAIT_MS,
+  updateFailureKey,
+  type UpdateResultEvent,
+} from "../services/update-result";
 
 interface UpdatePanelProps {
   machineId: string;
@@ -60,6 +68,8 @@ export default function UpdatePanel({
   const [result, setResult] = useState<{
     success: boolean;
     message: string;
+    /** dpkg left half-configured: the operator repairs it on the host. */
+    dpkgIncomplete?: boolean;
   } | null>(null);
   const [showAllPackages, setShowAllPackages] = useState(false);
   const [holds, setHolds] = useState<Set<string>>(new Set());
@@ -75,32 +85,81 @@ export default function UpdatePanel({
     if (showLog) logEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [log, showLog]);
 
-  // WebSocket for update progress
+  // BUGS-R0 3a — the outcome comes from update.result (the agent's REAL answer,
+  // relayed by the backend), never from the 100 % progress line: the agent
+  // sends it even when apt fails. Our request_id; events received before the
+  // dispatch returned it are kept and replayed then.
+  const requestIdRef = useRef<string | null>(null);
+  const pendingRef = useRef<WSDashboardMessage[]>([]);
+  const lastEventRef = useRef(0);
+  const updatingRef = useRef(false);
+  useEffect(() => {
+    updatingRef.current = updating;
+  }, [updating]);
+
+  const finish = useCallback(
+    (ev: UpdateResultEvent) => {
+      if (!updatingRef.current) return;
+      updatingRef.current = false;
+      setUpdating(false);
+      setProgress(null);
+      if (ev.success) {
+        setResult({ success: true, message: t("result.done", { count: ev.package_count }) });
+        setPackageData(null); // Refresh the list after update
+        return;
+      }
+      // apt's own words: the progress stream may not have carried them
+      // (apt-get update failure) — append the tail to the journal.
+      const tail = (ev.output_tail || "").split("\n").filter((l) => l.trim() !== "");
+      if (tail.length > 0) {
+        setLog((prev) => {
+          const last = tail[tail.length - 1];
+          return prev.includes(last) ? prev : [...prev, "──────── apt ────────", ...tail];
+        });
+      }
+      setResult({
+        success: false,
+        message: t(updateFailureKey(ev.code), { error: ev.error || "" }),
+        dpkgIncomplete: ev.dpkg_incomplete,
+      });
+    },
+    [t]
+  );
+
   const handleWsMessage = useCallback(
     (msg: WSDashboardMessage) => {
-      if (msg.type === "update.progress" && msg.machine_id === machineId) {
+      if (msg.machine_id !== machineId) return;
+      if (msg.type === "update.progress") {
+        lastEventRef.current = Date.now();
         const data = msg.data as UpdateProgress;
         setProgress(data);
         if (data?.line) {
           setLog((prev) => [...prev, data.line]);
         }
-        if (data?.percent === 100) {
-          setTimeout(() => {
-            setUpdating(false);
-            setResult({
-              success: true,
-              message: t("toastDone"),
-            });
-            setProgress(null);
-            setPackageData(null); // Refresh the list after update
-          }, 1000);
-        }
+      } else if (msg.type === "update.result") {
+        const owner = requestEventOwner((msg.data as { request_id?: unknown })?.request_id, requestIdRef.current);
+        if (owner === "pending") pendingRef.current.push(msg);
+        else if (owner === "mine") finish(msg.data as UpdateResultEvent);
       }
     },
-    [machineId]
+    [machineId, finish]
   );
 
-  useWebSocket({ onMessage: handleWsMessage, enabled: updating });
+  const { connected } = useWebSocket({ onMessage: handleWsMessage, enabled: updating });
+
+  // No progress nor result for a long time: say so instead of spinning forever.
+  useEffect(() => {
+    if (!updating) return;
+    const iv = setInterval(() => {
+      if (updatingRef.current && Date.now() - lastEventRef.current > UPDATE_SILENCE_MS) {
+        updatingRef.current = false;
+        setUpdating(false);
+        setProgress(null);
+        setResult({ success: false, message: t("result.silence", { minutes: UPDATE_SILENCE_MS / 60_000 }) });
+      }
+    }, 10_000);
+    return () => clearInterval(iv);
+  }, [updating, t]);
 
   // Load the package list + holds in parallel
   const checkUpdates = async () => {
@@ -153,23 +212,51 @@ export default function UpdatePanel({
     }
   };
 
-  // Launch an update
-  const startUpdate = async (securityOnly: boolean) => {
+  // Launch an update: the dispatch waits for our WebSocket (an `apt-get
+  // update` failure can come back within a second), at most UPDATE_WS_WAIT_MS.
+  const [launch, setLaunch] = useState<{ securityOnly: boolean; at: number } | null>(null);
+  const [wsWaitOver, setWsWaitOver] = useState(false);
+  const startUpdate = (securityOnly: boolean) => {
+    requestIdRef.current = null;
+    pendingRef.current = [];
+    lastEventRef.current = Date.now();
+    updatingRef.current = true;
     setUpdating(true);
     setProgress({ line: t("starting"), percent: 0 });
     setResult(null);
     setLog([t("starting")]);
-    try {
-      const actionId = securityOnly
-        ? "system.update_security"
-        : "system.update";
-      await api.dispatchAction(machineId, actionId);
-    } catch (err) {
-      setUpdating(false);
-      setProgress(null);
-      setResult({ success: false, message: getErrorMessage(err) });
-    }
+    setWsWaitOver(false);
+    setLaunch({ securityOnly, at: Date.now() });
   };
+  useEffect(() => {
+    if (!launch) return;
+    const id = setTimeout(() => setWsWaitOver(true), UPDATE_WS_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [launch]);
+  useEffect(() => {
+    if (!launch || !(connected || wsWaitOver)) return;
+    const { securityOnly } = launch;
+    setLaunch(null);
+    const actionId = securityOnly ? "system.update_security" : "system.update";
+    api
+      .dispatchAction(machineId, actionId)
+      .then((res) => {
+        requestIdRef.current = res.request_id;
+        const pending = pendingRef.current;
+        pendingRef.current = [];
+        for (const msg of pending) {
+          if (requestEventOwner((msg.data as { request_id?: unknown })?.request_id, res.request_id) === "mine") {
+            finish(msg.data as UpdateResultEvent);
+          }
+        }
+      })
+      .catch((err) => {
+        updatingRef.current = false;
+        setUpdating(false);
+        setProgress(null);
+        setResult({ success: false, message: getErrorMessage(err) });
+      });
+  }, [launch, connected, wsWaitOver, machineId, finish]);
 
   const securityPkgs =
     (packageData?.packages ?? []).filter((p) => p.security_update);
@@ -222,6 +309,17 @@ export default function UpdatePanel({
             <XCircle className="w-4 h-4 shrink-0" />
           )}
           {result.message}
+        </div>
+      )}
+
+      {/* BUGS-R0 3a — dpkg left half-configured: what to run on the host */}
+      {result && !result.success && result.dpkgIncomplete && (
+        <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm space-y-2">
+          <p className="text-foreground">{t("result.dpkgIncomplete")}</p>
+          <pre className="font-mono text-xs whitespace-pre-wrap rounded-md bg-black/90 text-emerald-200 px-3 py-2 select-all">
+            {DPKG_REPAIR_COMMANDS}
+          </pre>
+          <p className="text-xs text-muted-foreground">{t("result.dpkgThen")}</p>
         </div>
       )}
 

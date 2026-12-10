@@ -1,9 +1,11 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { X, Download, Shield, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useWebSocket } from "../hooks/useWebSocket";
 import type { Machine, WSDashboardMessage } from "../types";
 import { api } from "../services/api";
+import { requestEventOwner } from "../services/request-owner";
+import { UPDATE_WS_WAIT_MS, updateFailureKey, type UpdateResultEvent } from "../services/update-result";
 
 interface Props {
   machines: Machine[];
@@ -17,7 +19,7 @@ interface MachineProgress {
 }
 
 export default function BatchUpdateDialog({ machines, onClose }: Props) {
-  const { t } = useTranslation(["batchUpdate", "common"]);
+  const { t } = useTranslation(["batchUpdate", "updatePanel", "common"]);
   const [running, setRunning] = useState(false);
   const [securityOnly, setSecurityOnly] = useState(false);
   const [progress, setProgress] = useState<Record<string, MachineProgress>>({});
@@ -28,23 +30,73 @@ export default function BatchUpdateDialog({ machines, onClose }: Props) {
 
   const onlineMachines = machines.filter((m) => m.status === "ONLINE");
 
-  // WebSocket for streaming
-  const handleWsMessage = useCallback((msg: WSDashboardMessage) => {
-    if (msg.type === "update.progress" && msg.machine_id) {
+  // BUGS-R0 3a — a machine's outcome comes from update.result (the agent's
+  // REAL answer), never from the 100 % progress line, which the agent sends even
+  // when apt fails. Matched by the request_id the batch returned per machine;
+  // results arriving before that reply are kept and replayed.
+  const requestIdsRef = useRef<Record<string, string>>({});
+  const idsKnownRef = useRef(false);
+  const pendingRef = useRef<WSDashboardMessage[]>([]);
+
+  const applyResult = useCallback(
+    (machineId: string, ev: UpdateResultEvent) => {
+      const line = ev.success
+        ? t("updatePanel:result.done", { count: ev.package_count })
+        : t(`updatePanel:${updateFailureKey(ev.code)}`, { error: ev.error || "" }) +
+          (ev.dpkg_incomplete ? " — sudo dpkg --configure -a" : "");
       setProgress((prev) => ({
         ...prev,
-        [msg.machine_id!]: {
-          status: msg.data?.percent === 100 ? "success" : "updating",
-          percent: msg.data?.percent || 0,
-          line: msg.data?.line || "",
-        },
+        [machineId]: { status: ev.success ? "success" : "error", percent: 100, line },
       }));
-    }
-  }, []);
+    },
+    [t]
+  );
 
-  useWebSocket({ onMessage: handleWsMessage, enabled: running });
+  const handleResult = useCallback(
+    (msg: WSDashboardMessage) => {
+      const machineId = msg.machine_id!;
+      const own = requestIdsRef.current[machineId] ?? null;
+      const owner = idsKnownRef.current
+        ? requestEventOwner((msg.data as { request_id?: unknown })?.request_id, own ?? "")
+        : "pending";
+      if (owner === "pending") pendingRef.current.push(msg);
+      else if (owner === "mine") applyResult(machineId, msg.data as UpdateResultEvent);
+    },
+    [applyResult]
+  );
+
+  // WebSocket for streaming
+  const handleWsMessage = useCallback(
+    (msg: WSDashboardMessage) => {
+      if (msg.type === "update.progress" && msg.machine_id) {
+        setProgress((prev) => {
+          const cur = prev[msg.machine_id!];
+          // a finished machine keeps its outcome
+          if (cur?.status === "success" || cur?.status === "error") return prev;
+          return {
+            ...prev,
+            [msg.machine_id!]: {
+              status: "updating",
+              percent: msg.data?.percent || 0,
+              line: msg.data?.line || "",
+            },
+          };
+        });
+      } else if (msg.type === "update.result" && msg.machine_id) {
+        handleResult(msg);
+      }
+    },
+    [handleResult]
+  );
+
+  const { connected } = useWebSocket({ onMessage: handleWsMessage, enabled: running });
+  const connectedRef = useRef(false);
+  connectedRef.current = connected;
 
   const startBatch = async () => {
+    requestIdsRef.current = {};
+    idsKnownRef.current = false;
+    pendingRef.current = [];
     setRunning(true);
     setResult(null);
 
@@ -54,6 +106,13 @@ export default function BatchUpdateDialog({ machines, onClose }: Props) {
       initial[m.id] = { status: "pending", percent: 0, line: t("pending") };
     }
     setProgress(initial);
+
+    // Dispatch once our WebSocket listens (a fast failure must not be lost),
+    // at most UPDATE_WS_WAIT_MS.
+    const until = Date.now() + UPDATE_WS_WAIT_MS;
+    while (!connectedRef.current && Date.now() < until) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
 
     try {
       const response = await fetch("/api/machines/actions/batch", {
@@ -69,6 +128,13 @@ export default function BatchUpdateDialog({ machines, onClose }: Props) {
       });
 
       const data = await response.json();
+      for (const d of data.results?.dispatched ?? []) {
+        if (d.machineId && d.requestId) requestIdsRef.current[d.machineId] = d.requestId;
+      }
+      idsKnownRef.current = true;
+      const pending = pendingRef.current;
+      pendingRef.current = [];
+      for (const msg of pending) handleResult(msg);
       setResult({
         dispatched: data.dispatched || 0,
         failed: data.failed || 0,
@@ -202,7 +268,10 @@ export default function BatchUpdateDialog({ machines, onClose }: Props) {
                         />
                       </div>
                       {p?.line && (
-                        <p className="text-[10px] text-muted-foreground truncate">
+                        <p
+                          className={`text-[10px] ${p.status === "error" ? "text-destructive" : "text-muted-foreground truncate"}`}
+                          title={p.line}
+                        >
                           {p.line}
                         </p>
                       )}

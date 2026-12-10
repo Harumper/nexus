@@ -24,6 +24,7 @@ import { decryptWithSharedKey } from "../services/security.js";
 import { processSessionHello } from "../services/session-handshake.js";
 import { recordSecurityScan } from "../services/security-scan.js";
 import { relaySecurityAuditResponse } from "../services/security-audit-relay.js";
+import { relayUpdateResponse } from "../services/update-result-relay.js";
 import { updateMachineMetrics, actionsFailed } from "../services/prometheus.js";
 import { redactSensitive } from "../services/audit-redact.js";
 import type {
@@ -362,10 +363,18 @@ async function handleActionResponse(
     record: recordSecurityScan,
   });
 
-  const action = payload.success ? "ACTION_COMPLETE" : "ACTION_FAILED";
+  // System update (BUGS-R0 3a): the real outcome is in the data (agent 0.3.0
+  // answers success:true even when apt failed) — relayed as update.result, and
+  // used for the audit log and the failure counter.
+  const updateOutcome = relayUpdateResponse(machineId, payload, {
+    broadcast: broadcastToDashboard,
+  });
+  const succeeded = updateOutcome ?? payload.success;
+
+  const action = succeeded ? "ACTION_COMPLETE" : "ACTION_FAILED";
 
   // Increment the Prometheus counters
-  if (!payload.success) {
+  if (!succeeded) {
     actionsFailed.inc();
   }
 
@@ -384,8 +393,8 @@ async function handleActionResponse(
       details: redactSensitive({
         request_id: payload.request_id,
         action_id: payload.action_id,
-        success: payload.success,
-        error: payload.error,
+        success: succeeded,
+        error: payload.error ?? (updateOutcome === false ? payload.data?.error_output : undefined),
       }),
     },
   });

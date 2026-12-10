@@ -44,5 +44,19 @@
     "events_one": "{{count}} événement reçu",
     "events_other": "{{count}} événements reçus",
     "inProgress": " · en cours…"
+  },
+  "result": {
+    "done_one": "Mise à jour terminée : {{count}} paquet traité.",
+    "done_other": "Mise à jour terminée : {{count}} paquets traités.",
+    "silence": "Aucune nouvelle de l'agent depuis {{minutes}} minutes : il est peut-être déconnecté. Vérifie l'état réel de la machine (onglet Vue d'ensemble, puis « Vérifier les MAJ ») avant de relancer.",
+    "dpkgIncomplete": "dpkg est resté dans un état incomplet : des paquets sont dépaquetés mais pas configurés. Sur l'hôte, en SSH :",
+    "dpkgThen": "Puis clique sur « Vérifier les MAJ » et relance la mise à jour.",
+    "errors": {
+      "SANDBOX_EXDEV": "La mise à jour a échoué à cause de l'agent Nexus, pas de la machine : dpkg n'a pas pu remplacer un fichier système protégé par le bac à sable de l'agent (« Invalid cross-device link »). Une prochaine version de l'agent corrige ce point ; en attendant, lance la mise à jour en SSH sur l'hôte : sudo apt-get upgrade.",
+      "APT_LOCKED": "apt est déjà utilisé par un autre processus (unattended-upgrades ou une autre session). Réessaie dans quelques minutes.",
+      "INDEX_UPDATE_FAILED": "La mise à jour de l'index (apt-get update) a échoué : dépôts injoignables ou mal configurés. Aucun paquet n'a été modifié. Détail dans le journal.",
+      "DPKG_FAILED": "dpkg a échoué pendant l'installation des paquets. Détail dans le journal.",
+      "UPDATE_FAILED": "La mise à jour a échoué. Détail dans le journal. {{error}}"
+    }
   }
 }

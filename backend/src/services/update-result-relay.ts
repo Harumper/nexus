@@ -1,0 +1,99 @@
+// BUGS-R0 3a — the agent's final answer to a system update (`system.update`,
+// `system.update_security`) reaches the UI. Before, the UI concluded "success"
+// on the 100 % progress line, which the agent sends even when apt FAILS, and
+// waited forever when `apt-get update` failed (no 100 % at all).
+// Agent 0.3.0 answers success:true with data {success, output, error_output,
+// package_count}: the real outcome is data.success. The failure is classified
+// from apt's output (no agent change) into a stable code the UI translates, and
+// flags a dpkg left half-configured (the operator must repair it on the host).
+
+export type UpdateFailureCode =
+  | "SANDBOX_EXDEV"
+  | "APT_LOCKED"
+  | "INDEX_UPDATE_FAILED"
+  | "DPKG_FAILED"
+  | "UPDATE_FAILED";
+
+export const UPDATE_ACTIONS = new Set(["system.update", "system.update_security"]);
+/** Output tail relayed to the UI (the progress stream already carried every line). */
+export const UPDATE_TAIL_LINES = 40;
+export const UPDATE_TAIL_MAX = 8_000;
+
+// dpkg stopped mid-way: packages unpacked but not configured.
+const DPKG_INCOMPLETE = [
+  /dpkg: error processing/i,
+  /Errors were encountered while processing/i,
+  /dpkg was interrupted/i,
+  /Sub-process \/usr\/bin\/dpkg returned an error code/i,
+  /dpkg: dependency problems/i,
+];
+
+export interface UpdateOutcome {
+  success: boolean;
+  code: UpdateFailureCode | null;
+  dpkg_incomplete: boolean;
+  package_count: number;
+  error: string;
+  output_tail: string;
+}
+
+function tail(text: string): string {
+  const lines = text.split("\n");
+  const t = lines.slice(-UPDATE_TAIL_LINES).join("\n");
+  return t.length > UPDATE_TAIL_MAX ? t.slice(-UPDATE_TAIL_MAX) : t;
+}
+
+export function classifyUpdateResponse(payload: {
+  success?: boolean;
+  data?: { success?: boolean; output?: string; error_output?: string; package_count?: number } | null;
+  error?: unknown;
+}): UpdateOutcome {
+  const data = payload.data ?? {};
+  const output = typeof data.output === "string" ? data.output : "";
+  const error = String(
+    (payload.success === false ? payload.error : data.error_output) ?? "",
+  ).slice(0, 2_000);
+  const success = payload.success !== false && data.success === true;
+  const dpkgIncomplete = !success && DPKG_INCOMPLETE.some((re) => re.test(output));
+
+  let code: UpdateFailureCode | null = null;
+  if (!success) {
+    if (/Invalid cross-device link/i.test(output)) code = "SANDBOX_EXDEV";
+    else if (/Could not get lock|Unable to acquire the dpkg frontend lock|is another process using it/i.test(output)) code = "APT_LOCKED";
+    // The agent records "Installing updates..." only once `apt-get update` passed.
+    else if (payload.success !== false && output !== "" && !output.includes("Installing updates...")) code = "INDEX_UPDATE_FAILED";
+    else if (dpkgIncomplete) code = "DPKG_FAILED";
+    else code = "UPDATE_FAILED";
+  }
+  return {
+    success,
+    code,
+    dpkg_incomplete: dpkgIncomplete,
+    package_count: typeof data.package_count === "number" ? data.package_count : 0,
+    error,
+    output_tail: tail(output),
+  };
+}
+
+export interface UpdateRelayDeps {
+  broadcast: (msg: { type: string; machine_id: string; data: unknown }) => void;
+}
+
+/**
+ * Called for every action response. Broadcasts `update.result` for a system
+ * update and returns its REAL outcome (for the audit log); undefined otherwise.
+ */
+export function relayUpdateResponse(
+  machineId: string,
+  payload: { action_id?: string; request_id?: string; success?: boolean; data?: any; error?: unknown },
+  deps: UpdateRelayDeps,
+): boolean | undefined {
+  if (!payload.action_id || !UPDATE_ACTIONS.has(payload.action_id)) return undefined;
+  const outcome = classifyUpdateResponse(payload);
+  deps.broadcast({
+    type: "update.result",
+    machine_id: machineId,
+    data: { request_id: payload.request_id ?? null, action_id: payload.action_id, ...outcome },
+  });
+  return outcome.success;
+}
