@@ -8,7 +8,7 @@ first**: while the server still runs, you can see which machines are left.
 On the agent host, with `V` = the server version (bottom of the UI sidebar):
 
 ```bash
-V=0.3.0            # ← the server version
+V=0.4.0            # ← the server version
 mkdir -p /root/nexus-uninstall && cd /root/nexus-uninstall
 curl -fsSLO "https://github.com/Harumper/nexus/releases/download/v$V/install-agent.sh"
 curl -fsSLO "https://github.com/Harumper/nexus/releases/download/v$V/SHA256SUMS"

@@ -10,6 +10,16 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-10
+
+Reliability release (BUGS-R0): long agent tasks (updates, package installs,
+installers, Lynis) are followed from start to end and report their real
+outcome; apt runs outside the agent's sandbox. **New agent version (0.4.0).**
+**Operator action, once per machine, after upgrading the agent:** re-run
+`install-agent.sh` without `--enrollment-token` (sudoers refresh), adding
+`--allow-remote-script` on the hosts that run remote scripts — see
+UPGRADING.md, "4. The agents".
+
 ### Fixed — the agent version of BUGS-R0 (2d + 3b): apt outside the agent's sandbox, real outcomes
 **Operator action, once:** re-run `install-agent.sh` on each machine (without
 `--enrollment-token`) after upgrading the agent — the sudoers changes of
@@ -749,7 +759,8 @@ Baseline for the first public release. Highlights of the current feature set:
 - RBAC (ADMIN / OPERATOR / READONLY), critical-machine protection
 - Offline-signed, reproducible agent binaries with fail-closed verification
 
-[Unreleased]: https://github.com/Harumper/nexus/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Harumper/nexus/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Harumper/nexus/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Harumper/nexus/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Harumper/nexus/tree/v0.2.0
 [0.1.0]: https://github.com/Harumper/nexus/tree/v0.1.0
