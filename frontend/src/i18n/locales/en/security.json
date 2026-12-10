@@ -62,7 +62,8 @@
     "sysctlNetworkLabel": "Harden network/kernel sysctl (ICMP redirects, source routing, syncookies…)",
     "sysctlNetworkActive": "Hardened",
     "sysctlNetworkPreviewTitle": "Harden network/kernel sysctl",
-    "sysctlNetworkApply": "Harden"
+    "sysctlNetworkApply": "Harden",
+    "toolRunning": "Installing… (it goes on if you leave the tab)"
   },
   "firewallWizard": {
     "title": "Firewall wizard",
@@ -131,7 +132,8 @@
     "confirmError": "Confirmation failed",
     "analyzeError": "Port analysis failed",
     "policyApplied": "Policy applied — confirm within 60s (check your access).",
-    "policyError": "Failed to apply the policy"
+    "policyError": "Failed to apply the policy",
+    "toolExpired": "The install gave no answer within 35 min: check the machine (apt may still be running)."
   },
   "auditDialog": {
     "title": "Hardening audit",

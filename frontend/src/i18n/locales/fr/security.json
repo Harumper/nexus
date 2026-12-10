@@ -62,7 +62,8 @@
     "sysctlNetworkLabel": "Durcir le sysctl réseau/noyau (redirects ICMP, source routing, syncookies…)",
     "sysctlNetworkActive": "Durci",
     "sysctlNetworkPreviewTitle": "Durcir le sysctl réseau/noyau",
-    "sysctlNetworkApply": "Durcir"
+    "sysctlNetworkApply": "Durcir",
+    "toolRunning": "Installation… (elle continue si vous quittez l'onglet)"
   },
   "firewallWizard": {
     "title": "Assistant pare-feu",
@@ -131,7 +132,8 @@
     "confirmError": "Échec de la confirmation",
     "analyzeError": "Échec de l'analyse des ports",
     "policyApplied": "Politique appliquée — confirme avant 60s (vérifie ton accès).",
-    "policyError": "Échec de l'application de la politique"
+    "policyError": "Échec de l'application de la politique",
+    "toolExpired": "L'installation n'a pas répondu en 35 min : vérifiez la machine (apt peut encore tourner)."
   },
   "auditDialog": {
     "title": "Audit de durcissement",

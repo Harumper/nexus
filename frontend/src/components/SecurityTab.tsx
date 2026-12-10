@@ -8,9 +8,15 @@ import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useConfirm, Dialog, Textarea, Button, Input } from "./ui";
 import SecurityAuditDialog from "./SecurityAuditDialog";
+import { toolStartError, useToolTask } from "../hooks/useToolTask";
+import { toolFailureDetail, type ToolResultEvent } from "../services/tool-task";
 import LynisControl from "./LynisControl";
 import { offersAudit, type LynisView } from "../services/lynis-state";
 import type { SecurityAuditResult, ListeningService, SecurityScanPoint, MachineTaskView } from "../types";
+
+const F2B_ACTION = "security.harden_fail2ban";
+const AUTOUPD_ACTION = "security.enable_auto_updates";
+const TOOL_ACTIONS = [F2B_ACTION, AUTOUPD_ACTION] as const;
 
 interface SecurityTabProps {
   machineId: string;
@@ -57,7 +63,7 @@ function fullAuditResult(task: MachineTaskView | null | undefined): SecurityAudi
 // "Hardening" tab: Lynis audit (read-only) + 1-click remediations
 // (fail2ban, auto-updates, SSH with watchdog) + firewall wizard (60s watchdog).
 export default function SecurityTab({ machineId }: SecurityTabProps) {
-  const { t } = useTranslation(["security", "common"]);
+  const { t } = useTranslation(["security", "common", "packages"]);
   const [result, setResult] = useState<SecurityAuditResult | null>(null);
   // result reconstructed from history (warnings/suggestions detail absent).
   const [resultStale, setResultStale] = useState(false);
@@ -193,21 +199,41 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
     setPostureDirty(true);
   };
 
-  const applyFail2ban = async () => {
-    setApplying("fail2ban");
-    try {
-      await api.hardenFail2ban(machineId, {
-        bantime: f2bBantime,
-        findtime: f2bFindtime,
-        maxretry: f2bMaxretry,
-      });
+  // BUGS-R0 3b — fail2ban and unattended-upgrades install with apt: TOOL_INSTALL
+  // tasks (apt lock), followed to the agent's real answer and found again when
+  // the tab comes back (no HTTP wait that times out while apt still runs).
+  const onToolDone = (ev: ToolResultEvent) => {
+    const f2b = ev.action_id === F2B_ACTION;
+    if (!ev.success) {
+      toast.error(`${t(f2b ? "toasts.f2bError" : "toasts.remediationError")}: ${toolFailureDetail(ev) || "?"}`);
+      return;
+    }
+    if (f2b) {
       toast.success(t("toasts.f2bConfigured"));
+      markApplied({ fail2ban_active: ev.data?.fail2ban_active === true, fail2ban_installed: ev.data?.fail2ban_installed !== false });
+    } else {
+      toast.success(t("toasts.remediationApplied"));
+      markApplied({ auto_updates_active: ev.data?.auto_updates_active === true });
+    }
+  };
+  const toolTask = useToolTask(machineId, TOOL_ACTIONS, onToolDone, t("toasts.toolExpired"));
+  const toolBusy = (actionId: string) => toolTask.running === actionId;
+
+  const applyFail2ban = async () => {
+    try {
+      await toolTask.start(F2B_ACTION, { bantime: f2bBantime, findtime: f2bFindtime, maxretry: f2bMaxretry });
       setF2bOpen(false);
-      markApplied({ fail2ban_active: true, fail2ban_installed: true });
     } catch (err) {
-      toast.error(getErrorMessage(err, t("toasts.f2bError")));
-    } finally {
-      setApplying(null);
+      toast.error(toolStartError(err, t, t("toasts.f2bError")));
+    }
+  };
+
+  const applyAutoUpdates = async () => {
+    try {
+      await toolTask.start(AUTOUPD_ACTION);
+      setPreview(null);
+    } catch (err) {
+      toast.error(toolStartError(err, t, t("toasts.remediationError")));
     }
   };
 
@@ -371,7 +397,7 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
           changes={preview.changes}
           note={preview.note}
           applyLabel={preview.applyLabel}
-          applying={applying === preview.key}
+          applying={applying === preview.key || (preview.key === "autoupd" && toolBusy(AUTOUPD_ACTION))}
           disabled={preview.key === "sshd" && pending !== null}
           onApply={preview.onApply}
           onClose={() => setPreview(null)}
@@ -548,18 +574,21 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
                 active={result.fail2ban_active}
                 activeLabel={result.fail2ban_installed && !result.fail2ban_active ? t("remediations.fail2banInactive") : t("remediations.active")}
                 actionLabel={result.fail2ban_installed ? t("remediations.configure") : t("remediations.installConfigure")}
-                busy={applying === "fail2ban"}                onApply={() => setF2bOpen(true)}
+                busy={toolBusy(F2B_ACTION)}
+                runningLine={toolBusy(F2B_ACTION) ? toolTask.lastLine || t("remediations.toolRunning") : undefined}
+                onApply={() => setF2bOpen(true)}
               />
 
               <RemediationRow
                 label={t("remediations.autoUpdatesLabel")}
                 active={result.auto_updates_active}
                 activeLabel={t("remediations.active")}
-                busy={applying === "autoupd"}
+                busy={toolBusy(AUTOUPD_ACTION)}
+                runningLine={toolBusy(AUTOUPD_ACTION) ? toolTask.lastLine || t("remediations.toolRunning") : undefined}
                 previewLoading={previewLoading === "autoupd"}
                 previewing={preview?.key === "autoupd"}                onPreview={() =>
                   togglePreview("autoupd", "security.enable_auto_updates", t("remediations.autoUpdatesPreviewTitle"), t("remediations.enable"), () =>
-                    applyFromPreview("autoupd", () => api.enableAutoUpdates(machineId), { auto_updates_active: true })
+                    applyAutoUpdates()
                   )
                 }
               />
@@ -811,13 +840,13 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
         description={t("f2bDialog.desc")}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setF2bOpen(false)} disabled={applying === "fail2ban"}>
+            <Button variant="ghost" onClick={() => setF2bOpen(false)}>
               {t("common:actions.cancel")}
             </Button>
             <Button
               variant="primary"
               onClick={applyFail2ban}
-              loading={applying === "fail2ban"}
+              loading={toolBusy(F2B_ACTION)}
             >
               {t("common:actions.apply")}
             </Button>
@@ -858,6 +887,7 @@ function RemediationRow({
   onPreview,
   previewing,
   previewLoading,
+  runningLine,
 }: {
   label: string;
   icon?: typeof AlertTriangle;
@@ -872,14 +902,19 @@ function RemediationRow({
   onPreview?: () => void;
   previewing?: boolean;
   previewLoading?: boolean;
+  /** A running task's last output line (shown under the label). */
+  runningLine?: string;
 }) {
   const { t } = useTranslation("security");
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
-      <span className="text-sm text-foreground flex items-center gap-2">
-        {Icon && <Icon className="w-4 h-4" style={{ color: "var(--nx-text-weak)" }} />}
-        {label}
-      </span>
+      <div className="min-w-0">
+        <span className="text-sm text-foreground flex items-center gap-2">
+          {Icon && <Icon className="w-4 h-4" style={{ color: "var(--nx-text-weak)" }} />}
+          {label}
+        </span>
+        {runningLine && <span className="block text-xs text-muted-foreground font-mono truncate">{runningLine}</span>}
+      </div>
       <div className="shrink-0 flex items-center gap-2">
         {active && (
           <span className="inline-flex items-center gap-1 text-xs font-medium" style={{ color: "var(--nx-success)" }}>

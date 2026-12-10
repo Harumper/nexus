@@ -62,7 +62,7 @@
     "error": "node-exporter action failed",
     "trackInstallTitle": "Installing node-exporter",
     "trackUninstallTitle": "Uninstalling node-exporter",
-    "trackRunning": "Working… (up to ~1 min)",
+    "trackRunning": "Working… (it goes on if you close this window or leave the tab)",
     "close": "Close",
     "promTitle": "Add to your Prometheus",
     "promHint": "Nexus deploys the exporter; your Prometheus scrapes it. Add one of these blocks under scrape_configs.",
@@ -71,7 +71,8 @@
     "promTokenFileHint": "credentials_file must point to the file holding METRICS_TOKEN, as seen inside the Prometheus container ({{path}} by default). Adjust this path to your volume mounts: if it can't be found, discovery fails and the pool stays empty (\"No targets\").",
     "promStatic": "Static target — this machine only",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "expired": "No answer within 35 min: check the machine (apt may still be running)."
   },
   "tabs": {
     "overview": {

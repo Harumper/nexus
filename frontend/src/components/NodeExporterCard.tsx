@@ -4,6 +4,12 @@ import { Gauge, RefreshCw, Download, Trash2, CheckCircle2, XCircle, Copy, Check 
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { Dialog, Spinner } from "./ui";
+import { toolStartError, useToolTask } from "../hooks/useToolTask";
+import { toolFailureDetail, type ToolResultEvent } from "../services/tool-task";
+
+const NE_INSTALL = "monitoring.install_node_exporter";
+const NE_UNINSTALL = "monitoring.uninstall_node_exporter";
+const NE_ACTIONS = [NE_INSTALL, NE_UNINSTALL] as const;
 
 interface Props {
   machineId: string;
@@ -27,10 +33,9 @@ const PROM_TOKEN_FILE = "/etc/prometheus/secrets/nexus_metrics_token";
 // prometheus-node-exporter. Detailed system metrics are then scraped by
 // Prometheus (via the http_sd targets endpoint) — not stored by Nexus.
 export default function NodeExporterCard({ machineId, ip, hostname }: Props) {
-  const { t } = useTranslation(["machineDetail", "common"]);
+  const { t } = useTranslation(["machineDetail", "common", "packages"]);
   const [status, setStatus] = useState<NodeExporterStatus | null>(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState<null | "install" | "uninstall">(null);
   const [track, setTrack] = useState<Track | null>(null);
 
   const loadStatus = useCallback(async () => {
@@ -51,24 +56,29 @@ export default function NodeExporterCard({ machineId, ip, hostname }: Props) {
     loadStatus();
   }, [loadStatus]);
 
+  // BUGS-R0 3b — install / removal are TOOL_INSTALL tasks (apt lock): the
+  // result is the agent's real answer, found again when the tab comes back.
+  const onTaskDone = useCallback(
+    (ev: ToolResultEvent) => {
+      const action = ev.action_id === NE_UNINSTALL ? "uninstall" : "install";
+      setTrack(
+        ev.success
+          ? { action, phase: "done" }
+          : { action, phase: "error", message: toolFailureDetail(ev) || t("nodeExporter.error") }
+      );
+      void loadStatus();
+    },
+    [t, loadStatus]
+  );
+  const neTask = useToolTask(machineId, NE_ACTIONS, onTaskDone, t("nodeExporter.expired"));
+  const busy: null | "install" | "uninstall" = neTask.running === null ? null : neTask.running === NE_UNINSTALL ? "uninstall" : "install";
+
   const run = async (action: "install" | "uninstall") => {
-    setBusy(action);
     setTrack({ action, phase: "running" });
     try {
-      await api.dispatchActionSync(
-        machineId,
-        action === "install"
-          ? "monitoring.install_node_exporter"
-          : "monitoring.uninstall_node_exporter",
-        {},
-        120000
-      );
-      setTrack({ action, phase: "done" });
-      await loadStatus();
+      await neTask.start(action === "install" ? NE_INSTALL : NE_UNINSTALL);
     } catch (err) {
-      setTrack({ action, phase: "error", message: getErrorMessage(err, t("nodeExporter.error")) });
-    } finally {
-      setBusy(null);
+      setTrack({ action, phase: "error", message: toolStartError(err, t, t("nodeExporter.error")) });
     }
   };
 
@@ -162,29 +172,31 @@ export default function NodeExporterCard({ machineId, ip, hostname }: Props) {
         </>
       )}
 
-      {/* Tracking modal: spinner while the sync action runs, then result. */}
+      {/* Tracking modal: spinner while the task runs (closing it does not stop
+          the task — the buttons stay busy), then the real result. */}
       {track && (
         <Dialog
           open
-          onClose={() => track.phase !== "running" && setTrack(null)}
+          onClose={() => setTrack(null)}
           size="sm"
           title={t(track.action === "install" ? "nodeExporter.trackInstallTitle" : "nodeExporter.trackUninstallTitle")}
           footer={
-            track.phase !== "running" ? (
-              <button
-                onClick={() => setTrack(null)}
-                className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {t("nodeExporter.close")}
-              </button>
-            ) : undefined
+            <button
+              onClick={() => setTrack(null)}
+              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {t("nodeExporter.close")}
+            </button>
           }
         >
           <div className="flex items-center gap-3 text-sm">
             {track.phase === "running" && (
               <>
                 <Spinner size="sm" />
-                <span className="text-muted-foreground">{t("nodeExporter.trackRunning")}</span>
+                <span className="text-muted-foreground min-w-0">
+                  {t("nodeExporter.trackRunning")}
+                  {neTask.lastLine && <span className="block font-mono text-xs truncate">{neTask.lastLine}</span>}
+                </span>
               </>
             )}
             {track.phase === "done" && (

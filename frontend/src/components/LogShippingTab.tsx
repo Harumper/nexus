@@ -10,6 +10,10 @@ import { getErrorMessage } from "../services/errors";
 import { useAuth } from "../hooks/useAuth";
 import { useConfirm, Button, Input } from "./ui";
 import type { LogShippingStatus } from "../types";
+import { toolStartError, useToolTask } from "../hooks/useToolTask";
+import { toolFailureDetail, type ToolResultEvent } from "../services/tool-task";
+
+const SHIPPER_ACTIONS = ["logs.install_shipper"] as const;
 
 interface LogShippingTabProps {
   machineId: string;
@@ -30,7 +34,7 @@ function StatePill({ ok, label }: { ok: boolean; label: string }) {
 }
 
 export default function LogShippingTab({ machineId }: LogShippingTabProps) {
-  const { t } = useTranslation(["logShipping", "common"]);
+  const { t } = useTranslation(["logShipping", "common", "packages"]);
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
   const canDisable = user?.role === "ADMIN" || user?.role === "OPERATOR";
@@ -38,7 +42,7 @@ export default function LogShippingTab({ machineId }: LogShippingTabProps) {
 
   const [status, setStatus] = useState<LogShippingStatus | null>(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState<null | "install" | "configure" | "disable">(null);
+  const [busy, setBusy] = useState<null | "configure" | "disable">(null);
 
   // Config form.
   const [host, setHost] = useState("");
@@ -65,17 +69,25 @@ export default function LogShippingTab({ machineId }: LogShippingTabProps) {
     void refresh();
   }, [refresh]);
 
-  const doInstall = async () => {
-    setBusy("install");
-    try {
-      const res = await api.installLogShipper(machineId);
-      if (res.data.already_installed) toast.info(t("install.already"));
+  // BUGS-R0 3b — the install is a TOOL_INSTALL task (apt lock): followed to
+  // its real outcome, found again when the tab comes back.
+  const onInstallDone = useCallback(
+    (ev: ToolResultEvent) => {
+      if (!ev.success) toast.error(t("install.failed", { error: toolFailureDetail(ev) || t("errors.install") }));
+      else if (ev.data?.already_installed) toast.info(t("install.already"));
       else toast.success(t("install.done"));
-      await refresh();
+      void refresh();
+    },
+    [t, refresh]
+  );
+  const shipperTask = useToolTask(machineId, SHIPPER_ACTIONS, onInstallDone, t("install.expired"));
+  const installing = shipperTask.running !== null;
+
+  const doInstall = async () => {
+    try {
+      await shipperTask.start("logs.install_shipper");
     } catch (err) {
-      toast.error(getErrorMessage(err, t("errors.install")));
-    } finally {
-      setBusy(null);
+      toast.error(toolStartError(err, t, t("errors.install")));
     }
   };
 
@@ -215,12 +227,18 @@ export default function LogShippingTab({ machineId }: LogShippingTabProps) {
               variant="secondary"
               size="sm"
               onClick={doInstall}
-              loading={busy === "install"}
-              disabled={installed || busy !== null}
+              loading={installing}
+              disabled={installed || busy !== null || installing}
               icon={<Download />}
             >
               {installed ? t("install.already") : t("install.button")}
             </Button>
+            {installing && (
+              <p className="mt-2 text-xs text-muted-foreground" data-testid="shipper-install-running">
+                {t("install.running")}
+                {shipperTask.lastLine && <span className="block font-mono truncate">{shipperTask.lastLine}</span>}
+              </p>
+            )}
           </div>
 
           {/* Step 2 — configure */}

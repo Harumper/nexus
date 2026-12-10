@@ -21,7 +21,8 @@
     "SYSTEM_UPDATE": "mise à jour système",
     "SYSTEM_UPDATE_SECURITY": "mise à jour de sécurité",
     "PACKAGE_INSTALL": "installation de paquet",
-    "PACKAGE_REMOVE": "désinstallation de paquet"
+    "PACKAGE_REMOVE": "désinstallation de paquet",
+    "TOOL_INSTALL": "installation d'outil"
   },
   "runningInstall": "Installation de {{name}} en cours… (elle continue si tu quittes l'onglet)",
   "runningRemove": "Désinstallation de {{name}} en cours… (elle continue si tu quittes l'onglet)"

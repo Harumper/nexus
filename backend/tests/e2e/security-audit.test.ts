@@ -426,11 +426,14 @@ describe("Security hardening remediations (Phase 2 — fail2ban / auto-updates)"
   });
 
   it("should wire 1-click remediation in the frontend (api + SecurityTab)", () => {
+    // BUGS-R0 3b — fail2ban / auto-updates are TOOL_INSTALL tasks: started
+    // through the async route (api.startToolAction), followed by useToolTask.
     const apiFile = readFileSync(resolve(frontendSrc, "services/api.ts"), "utf8");
-    expect(apiFile).toMatch(/hardenFail2ban[\s\S]*security\.harden_fail2ban/);
-    expect(apiFile).toMatch(/enableAutoUpdates[\s\S]*security\.enable_auto_updates/);
+    expect(apiFile).toContain("async startToolAction(");
     const tab = readFileSync(resolve(frontendSrc, "components/SecurityTab.tsx"), "utf8");
-    expect(tab).toContain("hardenFail2ban");
+    expect(tab).toContain('const F2B_ACTION = "security.harden_fail2ban"');
+    expect(tab).toContain('const AUTOUPD_ACTION = "security.enable_auto_updates"');
+    expect(tab).toContain("toolTask.start(F2B_ACTION, { bantime: f2bBantime, findtime: f2bFindtime, maxretry: f2bMaxretry })");
     // i18n: title externalized to key security:remediations.title (FR label in the JSON).
     expect(tab).toContain("remediations.title");
     const fr = readFileSync(resolve(frontendSrc, "i18n/locales/fr/security.json"), "utf8");

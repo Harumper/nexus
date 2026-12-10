@@ -18,7 +18,10 @@
     "desc": "Installs Fluent Bit from its official apt repository, with the signing key pinned by fingerprint. Ubuntu/Debian only.",
     "button": "Install Fluent Bit",
     "already": "Already installed",
-    "done": "Fluent Bit installed"
+    "done": "Fluent Bit installed",
+    "running": "Installing Fluent Bit… (it goes on if you leave the tab)",
+    "failed": "Fluent Bit install failed: {{error}}",
+    "expired": "The install gave no answer within 35 min: check the machine (apt may still be running)."
   },
   "configure": {
     "title": "2. Point it at Loki",

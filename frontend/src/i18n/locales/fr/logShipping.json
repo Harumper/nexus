@@ -18,7 +18,10 @@
     "desc": "Installe Fluent Bit depuis son dépôt apt officiel, avec la clé de signature épinglée par empreinte. Ubuntu/Debian uniquement.",
     "button": "Installer Fluent Bit",
     "already": "Déjà installé",
-    "done": "Fluent Bit installé"
+    "done": "Fluent Bit installé",
+    "running": "Installation de Fluent Bit… (elle continue si vous quittez l'onglet)",
+    "failed": "Échec de l'installation de Fluent Bit : {{error}}",
+    "expired": "L'installation n'a pas répondu en 35 min : vérifiez la machine (apt peut encore tourner)."
   },
   "configure": {
     "title": "2. Le pointer vers Loki",

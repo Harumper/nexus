@@ -21,7 +21,8 @@
     "SYSTEM_UPDATE": "system update",
     "SYSTEM_UPDATE_SECURITY": "security update",
     "PACKAGE_INSTALL": "package install",
-    "PACKAGE_REMOVE": "package removal"
+    "PACKAGE_REMOVE": "package removal",
+    "TOOL_INSTALL": "tool install"
   },
   "runningInstall": "Installing {{name}}… (it goes on if you leave the tab)",
   "runningRemove": "Removing {{name}}… (it goes on if you leave the tab)"

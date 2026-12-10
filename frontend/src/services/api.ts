@@ -807,28 +807,15 @@ class ApiClient {
     });
   }
 
-  // "1-click" hardening remediations (Phase 2)
-  async hardenFail2ban(
-    id: string,
-    opts: { bantime?: string; findtime?: string; maxretry?: string } = {}
-  ) {
-    return this.request<{ success: boolean; data: { fail2ban_active: boolean } }>(
-      `/machines/${id}/actions/sync`,
-      {
-        method: "POST",
-        body: JSON.stringify({ action_id: "security.harden_fail2ban", params: opts, timeout: 60000 }),
-      }
-    );
-  }
-
-  async enableAutoUpdates(id: string) {
-    return this.request<{ success: boolean; data: { auto_updates_active: boolean } }>(
-      `/machines/${id}/actions/sync`,
-      {
-        method: "POST",
-        body: JSON.stringify({ action_id: "security.enable_auto_updates", params: {}, timeout: 60000 }),
-      }
-    );
+  // BUGS-R0 3b — a specialized installer (fail2ban, unattended-upgrades, Fluent
+  // Bit, node exporter install / removal): a TOOL_INSTALL task under the apt
+  // lock, started through the async route; the screen follows it
+  // (hooks/useToolTask.ts) — 409 TASK_RUNNING while another apt task runs.
+  async startToolAction(id: string, actionId: string, params: Record<string, unknown> = {}) {
+    return this.request<{ success: boolean; request_id: string; task_id: string }>(`/machines/${id}/actions`, {
+      method: "POST",
+      body: JSON.stringify({ action_id: actionId, params }),
+    });
   }
 
   async setLoginBanner(id: string, text?: string) {
@@ -883,18 +870,6 @@ class ApiClient {
       {
         method: "POST",
         body: JSON.stringify({ action_id: "logs.shipping_status", params: {}, timeout: 15000 }),
-      }
-    );
-  }
-
-  // Installs Fluent Bit from the official apt repo (GPG-pinned). ADMIN-only, apt =
-  // slow → generous timeout.
-  async installLogShipper(id: string) {
-    return this.request<{ success: boolean; data: { installed?: boolean; already_installed?: boolean; binary: string; codename?: string } }>(
-      `/machines/${id}/actions/sync`,
-      {
-        method: "POST",
-        body: JSON.stringify({ action_id: "logs.install_shipper", params: {}, timeout: 180000 }),
       }
     );
   }

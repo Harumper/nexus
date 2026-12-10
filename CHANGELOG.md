@@ -59,6 +59,14 @@ on the hosts that run them, re-run `install-agent.sh` with
   script opt-in is now a root-owned marker `/etc/nexus/allow-remote-script`,
   and the privhelper re-verifies the script's signature as root.
 
+### Fixed — the installer screens follow their task (BUGS-R0 3b, UI)
+- fail2ban, automatic updates (Security tab), Fluent Bit (Log shipping) and
+  the node exporter install / removal no longer wait on a 1–3 min HTTP
+  request: an apt install that took longer showed a timeout while it went on.
+  The screen now follows the task to the agent's real answer, shows its last
+  output line, and finds it again when you come back to the tab. Another apt
+  task running on the machine is named in the message.
+
 ### Fixed — Keycloak sessions no longer reload the page and lose it (BUGS-R0 1a/1b)
 - A failed token refresh (Wi-Fi blip, laptop waking up, Keycloak restarting) no
   longer redirects to Keycloak: it is retried at the next tick, when the tab

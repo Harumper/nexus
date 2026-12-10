@@ -49,16 +49,72 @@ export async function startLockedAction(
   return { ok: true, taskId, requestId };
 }
 
-/** Closes the TOOL_INSTALL task with the agent's answer (no-op for other actions). */
+/** The answer broadcast to the screens (`tool.result`): the action's own data without its full output. */
+export interface ToolResultEvent {
+  request_id: string;
+  task_id: string | null;
+  action_id: string;
+  success: boolean;
+  error: string;
+  data: Record<string, unknown> | null;
+  output_tail: string;
+}
+
+const OUTPUT_TAIL_LINES = 20;
+
+export function toolResultEvent(
+  payload: { request_id: string; action_id: string; success?: boolean; error?: string; data?: unknown },
+  taskId: string | null,
+): ToolResultEvent {
+  const raw = payload.data && typeof payload.data === "object" && !Array.isArray(payload.data) ? (payload.data as Record<string, unknown>) : null;
+  let data: Record<string, unknown> | null = null;
+  let tail = "";
+  if (raw) {
+    const { output, ...rest } = raw;
+    data = rest;
+    if (typeof output === "string") tail = output.split("\n").filter((l) => l.trim() !== "").slice(-OUTPUT_TAIL_LINES).join("\n");
+  }
+  return {
+    request_id: payload.request_id,
+    task_id: taskId,
+    action_id: payload.action_id,
+    success: payload.success === true,
+    error: typeof payload.error === "string" ? payload.error : "",
+    data,
+    output_tail: tail,
+  };
+}
+
+export interface LockedRelayDeps {
+  finishTask: typeof finishTask;
+  broadcast?: (msg: { type: string; machine_id: string; data: unknown }) => void;
+}
+
+/**
+ * Closes the TOOL_INSTALL task with the agent's answer, then tells the screens
+ * (`tool.result`, matched by request_id): the REAL outcome, whatever HTTP did
+ * (no-op for other actions).
+ */
 export async function relayLockedActionResponse(
+  machineId: string,
   payload: { request_id?: string; action_id?: string; success?: boolean; error?: string; data?: unknown },
-  finish: typeof finishTask = finishTask,
+  deps: LockedRelayDeps = { finishTask },
 ): Promise<void> {
   if (!payload.request_id || !payload.action_id || !isAptLocked(payload.action_id)) return;
   const ok = payload.success === true;
-  await finish(payload.request_id, {
-    status: ok ? "SUCCEEDED" : "FAILED",
-    result: payload.data ?? null,
-    ...(ok ? {} : { errorCode: "ACTION_FAILED", error: payload.error ?? "" }),
+  const taskId = await deps
+    .finishTask(payload.request_id, {
+      status: ok ? "SUCCEEDED" : "FAILED",
+      result: payload.data ?? null,
+      ...(ok ? {} : { errorCode: "ACTION_FAILED", error: payload.error ?? "" }),
+    })
+    .catch((err) => {
+      console.error("[Tasks] installer task close failed:", err);
+      return null;
+    });
+  deps.broadcast?.({
+    type: "tool.result",
+    machine_id: machineId,
+    data: toolResultEvent({ ...payload, request_id: payload.request_id, action_id: payload.action_id }, taskId ?? null),
   });
 }

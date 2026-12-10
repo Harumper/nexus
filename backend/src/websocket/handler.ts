@@ -413,7 +413,11 @@ async function handleActionResponse(
   // BUGS-R0 2c — a package install/remove task is closed BEFORE its waiters
   // wake up (the Lynis install chains apt tasks: the lock must be free).
   // BUGS-R0 3b — a specialized installer's TOOL_INSTALL task (apt lock), same order.
-  await relayLockedActionResponse(payload).catch((err) => console.error("[Tasks] installer task close failed:", err));
+  // The screens follow it over WS (`tool.result`), not through a long HTTP wait.
+  await relayLockedActionResponse(machineId, payload, {
+    finishTask: (requestId, outcome) => finishTask(requestId, outcome),
+    broadcast: broadcastToDashboard,
+  }).catch((err) => console.error("[Tasks] installer task close failed:", err));
   const packageOutcome = await relayPackageResponse(machineId, payload, {
     broadcast: broadcastToDashboard,
     finishTask: (requestId, outcome) => finishTask(requestId, outcome),

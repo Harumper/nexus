@@ -40,6 +40,7 @@ import {
   TASK_RULES,
   _resetLiveTasksForTests,
   appendTaskProgressByRequest,
+  finishTask,
   getCurrentTask,
   startTask,
 } from "../../src/services/machine-tasks.js";
@@ -108,8 +109,21 @@ describe.skipIf(!URL)("BUGS-R0 2d/3b — on a real PostgreSQL", () => {
     // a package install now waits for it
     const again = await post(actionRoutes, `/api/machines/${M}/actions`, { action_id: "logs.install_shipper", params: {} });
     expect(again.status).toBe(409);
-    await relayLockedActionResponse({ request_id: fire.body.request_id, action_id: "monitoring.install_node_exporter", success: false, error: "node exporter install failed: E: boom", data: { success: false } });
+    const told: any[] = [];
+    await relayLockedActionResponse(M, { request_id: fire.body.request_id, action_id: "monitoring.install_node_exporter", success: false, error: "node exporter install failed: E: boom", data: { success: false, output: "a\nE: boom\n", installed: false } }, {
+      finishTask: (r, o) => finishTask(r, o, prisma),
+      broadcast: (msg) => told.push(msg),
+    });
     expect(await prisma.machineTask.findUniqueOrThrow({ where: { id: task.id } })).toMatchObject({ status: "FAILED", errorCode: "ACTION_FAILED" });
+    // the screens get the REAL outcome over WS, with the request id, without the full output
+    expect(told).toEqual([{
+      type: "tool.result",
+      machine_id: M,
+      data: { request_id: fire.body.request_id, task_id: task.id, action_id: "monitoring.install_node_exporter", success: false, error: "node exporter install failed: E: boom", data: { success: false, installed: false }, output_tail: "a\nE: boom" },
+    }]);
+    // another action's answer: nothing closed, nothing told
+    await relayLockedActionResponse(M, { request_id: rid(), action_id: "package.install", success: true }, { finishTask: () => { throw new Error("closed"); }, broadcast: (msg) => told.push(msg) });
+    expect(told).toHaveLength(1);
   });
 
   it("bulk logs.install_shipper: one TOOL_INSTALL task per machine; a machine under an update is skipped with the reason", async () => {
