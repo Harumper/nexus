@@ -28,6 +28,22 @@ the "Supply chain & agent integrity" section of the README.
   a few seconds, a valid Keycloak session is taken over, otherwise the page is
   reloaded once, then a clear message with a "Sign in again" button is shown.
 
+### Added — the Security tab knows whether Lynis is installed (BUGS-R0 2b)
+- The Security tab shows the right button for the known Lynis state: "Run the
+  audit" with the Lynis version when it is installed, "Install Lynis"
+  (operators, with confirmation, through `package.install`) when it is not —
+  instead of starting an audit that can only fail. The date of the last
+  detection is shown, with a "Check again" link.
+- Nothing is sent to the agent at each visit: the state is kept in the
+  database (new `MachineTool` table, migration `20261210120000_add_machine_tool`)
+  and updated by audit results, by the "Lynis not installed" answer of an audit
+  (Lynis removed by hand), by installs/removals through Nexus, and by "Check
+  again" (reads `/usr/sbin/lynis`, `/usr/bin/lynis`, `/usr/local/bin/lynis`).
+  A Lynis found only in `/usr/local/bin` is reported as not usable by the agent.
+- Installing is harmless when Lynis was already installed by hand. When apt
+  does not know the package, the index is refreshed once and the install
+  retried.
+
 ### Fixed — the system update tells the truth (BUGS-R0 3a)
 - A failed update (single machine or batch) no longer shows "Update done": the
   outcome now comes from the agent's final answer, not from the last progress

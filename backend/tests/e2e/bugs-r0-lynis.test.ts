@@ -80,7 +80,7 @@ describe("BUGS-R0 2a — the agent's failures reach the dialog", () => {
   it("every action response goes through the relay (success AND failure)", () => {
     const handler = read("backend/src/websocket/handler.ts");
     const fn = handler.slice(handler.indexOf("async function handleActionResponse("));
-    expect(fn).toMatch(/relaySecurityAuditResponse\(machineId, payload, \{\s*broadcast: broadcastToDashboard,\s*record: recordSecurityScan,\s*\}\);/);
+    expect(fn).toMatch(/relaySecurityAuditResponse\(machineId, payload, \{\s*broadcast: broadcastToDashboard,\s*record: recordSecurityScan,\s*(?:recordLynis: [^\n]*\n\s*)?\}\);/);
     expect(fn).not.toMatch(/payload\.action_id === "security\.audit" && payload\.success/);
   });
 });

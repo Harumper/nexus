@@ -231,6 +231,17 @@ export interface Setting {
 }
 
 // WebSocket dashboard messages
+/** BUGS-R0 2b — last known state of Lynis on a machine (backend MachineTool). */
+export interface LynisToolState {
+  installed: boolean;
+  version: string | null;
+  path: string | null;
+  /** The agent can run it (/usr/sbin/lynis or /usr/bin/lynis). */
+  usable: boolean;
+  source: "AUDIT" | "AUDIT_NOT_INSTALLED" | "INSTALL" | "REMOVE" | "RECHECK";
+  detectedAt: string;
+}
+
 export interface WSDashboardMessage {
   type: string;
   machine_id?: string;

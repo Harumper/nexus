@@ -36,6 +36,11 @@ export function classifySecurityAuditError(err: unknown): { code: SecurityAuditE
 export interface SecurityAuditRelayDeps {
   broadcast: (msg: { type: string; machine_id: string; data: unknown }) => void;
   record: (machineId: string, data: any) => Promise<unknown>;
+  /** BUGS-R0 2b — the known lynis state (services/machine-tools.ts). */
+  recordLynis?: (
+    machineId: string,
+    s: { installed: boolean; version?: string | null; path?: string | null; source: "AUDIT" | "AUDIT_NOT_INSTALLED" },
+  ) => Promise<unknown>;
 }
 
 /** Called for every action response; does nothing unless it is a `security.audit`. */
@@ -51,6 +56,15 @@ export function relaySecurityAuditResponse(
     deps.record(machineId, payload.data).catch((err) =>
       console.error("[Security] recordSecurityScan failed:", err)
     );
+    // The audit ran: lynis is there, at a path the agent can run.
+    deps
+      .recordLynis?.(machineId, {
+        installed: true,
+        version: typeof payload.data.lynis_version === "string" ? payload.data.lynis_version : null,
+        path: null,
+        source: "AUDIT",
+      })
+      .catch((err) => console.error("[Security] lynis state update failed:", err));
     deps.broadcast({
       type: "security.audit.result",
       machine_id: machineId,
@@ -62,6 +76,13 @@ export function relaySecurityAuditResponse(
   const failure = payload.success
     ? { code: "AUDIT_FAILED" as const, error: "empty audit result" }
     : classifySecurityAuditError(payload.error);
+  // Lynis removed by hand while the known state said "present": the tab flips
+  // to "Install Lynis".
+  if (failure.code === "LYNIS_NOT_INSTALLED") {
+    deps
+      .recordLynis?.(machineId, { installed: false, source: "AUDIT_NOT_INSTALLED" })
+      .catch((err) => console.error("[Security] lynis state update failed:", err));
+  }
   deps.broadcast({
     type: "security.audit.failed",
     machine_id: machineId,

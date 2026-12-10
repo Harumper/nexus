@@ -8,6 +8,8 @@ import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useConfirm, Dialog, Textarea, Button, Input } from "./ui";
 import SecurityAuditDialog from "./SecurityAuditDialog";
+import LynisControl from "./LynisControl";
+import { offersAudit, type LynisView } from "../services/lynis-state";
 import type { SecurityAuditResult, ListeningService, SecurityScanPoint } from "../types";
 
 interface SecurityTabProps {
@@ -49,6 +51,10 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
   // result reconstructed from history (warnings/suggestions detail absent).
   const [resultStale, setResultStale] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false); // audit progress modal
+  // BUGS-R0 2b — an audit's answer (result / LYNIS_NOT_INSTALLED) updates the
+  // known Lynis state server-side: re-read it when the dialog closes.
+  const [lynisReloadKey, setLynisReloadKey] = useState(0);
+  const [lynisView, setLynisView] = useState<LynisView>("unknown");
   const [applying, setApplying] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [remaining, setRemaining] = useState(0);
@@ -378,22 +384,14 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
               <Trans i18nKey="header.subtitle" t={t} components={[<strong key="0" />]} />
             </p>
           </div>
-          <button
-            onClick={runAudit}
-            disabled={auditOpen}
-            className="shrink-0 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50"
-            style={{ background: "var(--nx-primary)", color: "var(--nx-primary-foreground)" }}
-          >
-            {result ? (
-              <>
-                <RefreshCw className="w-4 h-4" /> {t("header.runAudit")}
-              </>
-            ) : (
-              <>
-                <Play className="w-4 h-4" /> {t("header.startAudit")}
-              </>
-            )}
-          </button>
+          <LynisControl
+            machineId={machineId}
+            hasResult={!!result}
+            auditOpen={auditOpen}
+            reloadKey={lynisReloadKey}
+            onRunAudit={runAudit}
+            onViewChange={setLynisView}
+          />
         </div>
       </div>
 
@@ -401,7 +399,10 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
       {auditOpen && (
         <SecurityAuditDialog
           machineId={machineId}
-          onClose={() => setAuditOpen(false)}
+          onClose={() => {
+            setAuditOpen(false);
+            setLynisReloadKey((k) => k + 1);
+          }}
           onResult={(data) => {
             setResult(data);
             setResultStale(false);
@@ -412,7 +413,8 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
       )}
 
       {/* Initial state */}
-      {!result && !auditOpen && (
+      {/* Lynis absent: the header already says to install it — no "run an audit" here */}
+      {!result && !auditOpen && offersAudit(lynisView) && (
         <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
           {t("header.empty")}
         </div>

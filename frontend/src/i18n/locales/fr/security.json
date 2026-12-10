@@ -145,10 +145,32 @@
     "successText": "Audit terminé — indice de durcissement <0>{{score}}</0>. Détail dans l'onglet.",
     "working": "Audit en cours…",
     "errors": {
-      "LYNIS_NOT_INSTALLED": "Lynis n'est pas installé sur cette machine. Installe le paquet lynis (apt install lynis ou dnf install lynis), puis relance l'audit.",
+      "LYNIS_NOT_INSTALLED": "Lynis n'est pas installé sur cette machine. Demande à un opérateur de l'installer depuis cet onglet, ou installe le paquet sur l'hôte (apt install lynis), puis relance l'audit.",
       "LYNIS_TIMEOUT": "L'audit Lynis a dépassé la limite de 5 minutes de l'agent et a été interrompu.",
       "LYNIS_CANNOT_RUN": "Lynis n'a pas pu s'exécuter : droits sudo insuffisants (sudoers obsolète : réinstalle l'agent), ou un autre audit Lynis est déjà en cours sur cette machine.",
-      "AUDIT_FAILED": "L'audit a échoué : {{error}}"
+      "AUDIT_FAILED": "L'audit a échoué : {{error}}",
+      "LYNIS_NOT_INSTALLED_INSTALL_BUTTON": "Lynis n'est pas installé sur cette machine. Ferme cette fenêtre, puis clique sur « Installer Lynis » en haut de l'onglet."
+    }
+  },
+  "lynis": {
+    "absent": "Lynis n'est pas installé sur cette machine : il faut l'installer pour lancer l'audit (paquet lynis, lecture seule une fois installé).",
+    "unusable": "Lynis est présent dans {{path}}, mais l'agent ne sait l'exécuter que depuis /usr/sbin ou /usr/bin : installe le paquet lynis.",
+    "install": "Installer Lynis",
+    "installing": "Installation…",
+    "askOperator": "Demande à un opérateur de l'installer.",
+    "confirmTitle": "Installer Lynis ?",
+    "confirmDesc": "Le paquet lynis sera installé sur la machine avec apt (s'il est déjà présent, rien ne change). L'index apt est rafraîchi si le paquet est introuvable.",
+    "installed": "Lynis installé {{version}}.",
+    "version": "Lynis {{version}}",
+    "detectedAt": "Détecté le {{date}}",
+    "neverDetected": "État de Lynis jamais détecté",
+    "recheck": "Revérifier",
+    "rechecking": "Vérification…",
+    "recheckError": "La revérification a échoué",
+    "errors": {
+      "LYNIS_INSTALL_FAILED": "L'installation de Lynis a échoué :\n{{error}}",
+      "LYNIS_NOT_AVAILABLE": "Le paquet lynis est introuvable dans les dépôts apt de la machine, même après rafraîchissement de l'index (dépôt universe désactivé ?).\n{{error}}",
+      "LYNIS_INSTALL_TIMEOUT": "Pas de réponse de l'agent pendant l'installation. Clique sur « Revérifier » pour voir l'état réel. {{error}}"
     }
   }
 }

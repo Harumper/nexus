@@ -768,6 +768,23 @@ class ApiClient {
     );
   }
 
+  // BUGS-R0 2b — the known Lynis state (no agent call), "Check again", install.
+  async lynisState(id: string) {
+    return this.request<{ state: import("../types").LynisToolState | null }>(`/machines/${id}/security/lynis`);
+  }
+
+  async lynisRecheck(id: string) {
+    return this.request<{ state: import("../types").LynisToolState }>(`/machines/${id}/security/lynis/recheck`, {
+      method: "POST",
+    });
+  }
+
+  async lynisInstall(id: string) {
+    return this.request<{ success: boolean; operation_id: string }>(`/machines/${id}/security/lynis/install`, {
+      method: "POST",
+    });
+  }
+
   // "1-click" hardening remediations (Phase 2)
   async hardenFail2ban(
     id: string,

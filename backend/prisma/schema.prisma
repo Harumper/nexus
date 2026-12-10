@@ -176,6 +176,7 @@ model Machine {
   groupMembers      MachineGroupMember[]
   bootstrapTokens   BootstrapToken[]
   securityScans     SecurityScan[]
+  tools             MachineTool[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -212,6 +213,24 @@ model SecurityScan {
 // ===================== BOOTSTRAP TOKENS =====================
 // Short-lived tokens (1h) to protect the download of the binary and the script
 // during enrollment. Separate from Machine.enrollmentToken which serves the ECDSA handshake.
+
+// BUGS-R0 2b — last KNOWN state of a tool the Security tab depends on (lynis
+// today; 2d: the agent's own inventory). Never polled: updated by what passes
+// through the server (audit result, LYNIS_NOT_INSTALLED, package install/remove,
+// an explicit "Check again"). One row per (machine, tool).
+model MachineTool {
+  id         String   @id @default(cuid())
+  machineId  String
+  machine    Machine  @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  name       String // "lynis"
+  installed  Boolean
+  version    String?
+  path       String? // where it was found (/usr/local/bin/lynis is NOT runnable by agent 0.3.0)
+  source     String // AUDIT | AUDIT_NOT_INSTALLED | INSTALL | REMOVE | RECHECK
+  detectedAt DateTime @default(now())
+
+  @@unique([machineId, name])
+}
 
 model BootstrapToken {
   id        String    @id @default(cuid())

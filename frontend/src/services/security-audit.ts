@@ -15,9 +15,17 @@ export const AUDIT_WS_WAIT_MS = 5_000;
 export const AUDIT_ERROR_CODES = ["LYNIS_NOT_INSTALLED", "LYNIS_TIMEOUT", "LYNIS_CANNOT_RUN", "AUDIT_FAILED"] as const;
 export type AuditErrorCode = (typeof AUDIT_ERROR_CODES)[number];
 
-/** i18n key (namespace `security`) of a failure code; unknown → the generic one. */
-export function auditErrorKey(code: unknown): `auditDialog.errors.${AuditErrorCode}` {
+/**
+ * i18n key (namespace `security`) of a failure code; unknown → the generic one.
+ * Lynis missing: whoever can install it (OPERATOR/ADMIN, BUGS-R0 2b) is sent to
+ * the "Install Lynis" button; a READONLY user keeps the apt command.
+ */
+export function auditErrorKey(
+  code: unknown,
+  canInstall = false,
+): `auditDialog.errors.${AuditErrorCode}` | "auditDialog.errors.LYNIS_NOT_INSTALLED_INSTALL_BUTTON" {
   const known = (AUDIT_ERROR_CODES as readonly unknown[]).includes(code) ? (code as AuditErrorCode) : "AUDIT_FAILED";
+  if (known === "LYNIS_NOT_INSTALLED" && canInstall) return "auditDialog.errors.LYNIS_NOT_INSTALLED_INSTALL_BUTTON";
   return `auditDialog.errors.${known}`;
 }
 

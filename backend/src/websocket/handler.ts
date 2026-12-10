@@ -25,6 +25,8 @@ import { processSessionHello } from "../services/session-handshake.js";
 import { recordSecurityScan } from "../services/security-scan.js";
 import { relaySecurityAuditResponse } from "../services/security-audit-relay.js";
 import { relayUpdateResponse } from "../services/update-result-relay.js";
+import { lynisStateFromPackageAction, recordToolState } from "../services/machine-tools.js";
+import { isLynisInstallRequest } from "../services/lynis-ops.js";
 import { updateMachineMetrics, actionsFailed } from "../services/prometheus.js";
 import { redactSensitive } from "../services/audit-redact.js";
 import type {
@@ -349,6 +351,9 @@ async function handleActionResponse(
   machineId: string,
   payload: any
 ): Promise<void> {
+  // Read BEFORE resolving the wait (the install flow then forgets the id).
+  const ownLynisInstall = isLynisInstallRequest(payload.request_id);
+
   // Resolve the promise if someone is waiting for this response
   if (payload.request_id) {
     resolveResponse(payload.request_id, payload);
@@ -361,7 +366,17 @@ async function handleActionResponse(
   relaySecurityAuditResponse(machineId, payload, {
     broadcast: broadcastToDashboard,
     record: recordSecurityScan,
+    recordLynis: (id, s) => recordToolState(id, "lynis", s),
   });
+
+  // BUGS-R0 2b — lynis installed / removed through Nexus (any screen). The
+  // Security tab's own install records the state itself (with the version).
+  const lynisChange = ownLynisInstall ? null : lynisStateFromPackageAction(payload);
+  if (lynisChange) {
+    recordToolState(machineId, "lynis", lynisChange).catch((err) =>
+      console.error("[Security] lynis state update failed:", err)
+    );
+  }
 
   // System update (BUGS-R0 3a): the real outcome is in the data (agent 0.3.0
   // answers success:true even when apt failed) — relayed as update.result, and

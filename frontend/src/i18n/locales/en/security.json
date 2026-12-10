@@ -145,10 +145,32 @@
     "successText": "Audit done — hardening index <0>{{score}}</0>. Detail in the tab.",
     "working": "Audit in progress…",
     "errors": {
-      "LYNIS_NOT_INSTALLED": "Lynis is not installed on this machine. Install the lynis package (apt install lynis or dnf install lynis), then run the audit again.",
+      "LYNIS_NOT_INSTALLED": "Lynis is not installed on this machine. Ask an operator to install it from this tab, or install the package on the host (apt install lynis), then run the audit again.",
       "LYNIS_TIMEOUT": "The Lynis audit went past the agent's 5-minute limit and was stopped.",
       "LYNIS_CANNOT_RUN": "Lynis could not run: insufficient sudo rights (stale sudoers: reinstall the agent), or another Lynis audit is already running on this machine.",
-      "AUDIT_FAILED": "The audit failed: {{error}}"
+      "AUDIT_FAILED": "The audit failed: {{error}}",
+      "LYNIS_NOT_INSTALLED_INSTALL_BUTTON": "Lynis is not installed on this machine. Close this window, then click \"Install Lynis\" at the top of the tab."
+    }
+  },
+  "lynis": {
+    "absent": "Lynis is not installed on this machine: install it to run the audit (lynis package, read-only once installed).",
+    "unusable": "Lynis is present at {{path}}, but the agent can only run it from /usr/sbin or /usr/bin: install the lynis package.",
+    "install": "Install Lynis",
+    "installing": "Installing…",
+    "askOperator": "Ask an operator to install it.",
+    "confirmTitle": "Install Lynis?",
+    "confirmDesc": "The lynis package will be installed on the machine with apt (if it is already there, nothing changes). The apt index is refreshed if the package is not found.",
+    "installed": "Lynis installed {{version}}.",
+    "version": "Lynis {{version}}",
+    "detectedAt": "Detected on {{date}}",
+    "neverDetected": "Lynis state never detected",
+    "recheck": "Check again",
+    "rechecking": "Checking…",
+    "recheckError": "Checking again failed",
+    "errors": {
+      "LYNIS_INSTALL_FAILED": "Installing Lynis failed:\n{{error}}",
+      "LYNIS_NOT_AVAILABLE": "The lynis package is not in the machine's apt repositories, even after refreshing the index (universe repository disabled?).\n{{error}}",
+      "LYNIS_INSTALL_TIMEOUT": "No answer from the agent during the install. Click \"Check again\" to see the real state. {{error}}"
     }
   }
 }

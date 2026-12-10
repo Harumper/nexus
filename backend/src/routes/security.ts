@@ -2,7 +2,10 @@ import type { FastifyInstance } from "fastify";
 import { prisma } from "../services/database.js";
 import { requireAuth, getUserFromRequest } from "../middleware/auth.js";
 import { dispatchAction } from "../services/action-dispatcher.js";
-import { sendDispatchError } from "../services/action-http-status.js";
+import { sendDispatchError, sendActionWaitError } from "../services/action-http-status.js";
+import { getToolState } from "../services/machine-tools.js";
+import { DispatchRefusedError, recheckLynis, startLynisInstall } from "../services/lynis-ops.js";
+import { lynisDeps } from "../services/lynis-ops-deps.js";
 
 export async function securityRoutes(app: FastifyInstance): Promise<void> {
   // Runs a Lynis audit ASYNCHRONOUSLY: we dispatch and immediately return the
@@ -29,6 +32,49 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
       }
 
       return reply.send({ success: true, request_id: result.requestId });
+    }
+  );
+
+  // BUGS-R0 2b — the KNOWN Lynis state (no agent call): null = never detected.
+  app.get(
+    "/api/machines/:id/security/lynis",
+    { preHandler: [requireAuth] },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      return reply.send({ state: await getToolState(id, "lynis") });
+    }
+  );
+
+  // "Check again": fs.read of a fixed list of paths (read-only action → any
+  // role, central RBAC). Bounded: 3 reads × 15 s.
+  app.post(
+    "/api/machines/:id/security/lynis/recheck",
+    { preHandler: [requireAuth] },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const user = getUserFromRequest(request);
+      try {
+        const state = await recheckLynis(id, { sub: user?.sub, role: user?.role }, lynisDeps);
+        return reply.send({ state });
+      } catch (err) {
+        if (err instanceof DispatchRefusedError) return sendDispatchError(reply, err.result);
+        return sendActionWaitError(reply, err);
+      }
+    }
+  );
+
+  // "Install Lynis": package.install (OPERATOR, central RBAC — a refusal is
+  // answered here, nothing sent). Async: 202 + operation_id, the outcome comes
+  // as security.lynis.install over WS.
+  app.post(
+    "/api/machines/:id/security/lynis/install",
+    { preHandler: [requireAuth] },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const user = getUserFromRequest(request);
+      const started = await startLynisInstall(id, { sub: user?.sub, role: user?.role }, lynisDeps);
+      if (!started.ok) return sendDispatchError(reply, started.refusal);
+      return reply.code(202).send({ success: true, operation_id: started.operationId });
     }
   );
 

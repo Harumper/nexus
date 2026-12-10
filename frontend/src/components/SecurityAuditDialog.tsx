@@ -4,6 +4,8 @@ import { Trans, useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
+import { useAuth } from "../hooks/useAuth";
+import { canInstallLynis } from "../services/lynis-state";
 import { Dialog, Button } from "./ui";
 import type { WSDashboardMessage, SecurityAuditResult } from "../types";
 import {
@@ -38,6 +40,8 @@ function stripAnsi(s: string): string {
 // output streamed live (WebSocket), until the result arrives.
 export default function SecurityAuditDialog({ machineId, machineName, onClose, onResult }: Props) {
   const { t } = useTranslation(["security", "common"]);
+  const { user } = useAuth();
+  const canInstall = canInstallLynis(user?.role);
   const [status, setStatus] = useState<Status>("working");
   const [percent, setPercent] = useState(0);
   const [log, setLog] = useState<string[]>([]);
@@ -84,7 +88,7 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
         const d = (msg.data ?? {}) as { code?: string; error?: string };
         const error = d.error || "";
         if (error) append(`✗ ${error}`);
-        setErrorMsg(t(auditErrorKey(d.code), { error }));
+        setErrorMsg(t(auditErrorKey(d.code, canInstall), { error }));
         statusRef.current = "failed";
         setStatus("failed");
       } else if (msg.type === "security.audit.result") {
@@ -103,7 +107,7 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
         onResult(data);
       }
     },
-    [append, onResult, t]
+    [append, onResult, t, canInstall]
   );
 
   const handleWs = useCallback(
