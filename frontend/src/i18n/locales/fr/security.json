@@ -136,13 +136,19 @@
   "auditDialog": {
     "title": "Audit de durcissement",
     "titleWithName": "Audit de durcissement — {{name}}",
-    "timeout": "Délai dépassé : aucune réponse de l'agent. Vérifie l'agent / les sudoers Lynis.",
+    "timeout": "Aucune réponse de l'agent après 6 minutes (il interrompt Lynis à 5 minutes et répond toujours) : l'agent est probablement déconnecté. Vérifie son état dans l'onglet Vue d'ensemble.",
     "resultLine": "✓ Audit terminé — indice {{index}}, {{warnings}} avertissement(s), {{suggestions}} suggestion(s).",
     "starting": "Lancement de l'audit Lynis…",
     "startError": "Échec du lancement",
     "launchError": "Impossible de lancer l'audit",
     "analyzing": "Lynis analyse la configuration (parefeu, SSH, kernel, comptes, MAJ…)",
     "successText": "Audit terminé — indice de durcissement <0>{{score}}</0>. Détail dans l'onglet.",
-    "working": "Audit en cours…"
+    "working": "Audit en cours…",
+    "errors": {
+      "LYNIS_NOT_INSTALLED": "Lynis n'est pas installé sur cette machine. Installe le paquet lynis (apt install lynis ou dnf install lynis), puis relance l'audit.",
+      "LYNIS_TIMEOUT": "L'audit Lynis a dépassé la limite de 5 minutes de l'agent et a été interrompu.",
+      "LYNIS_CANNOT_RUN": "Lynis n'a pas pu s'exécuter : droits sudo insuffisants (sudoers obsolète : réinstalle l'agent), ou un autre audit Lynis est déjà en cours sur cette machine.",
+      "AUDIT_FAILED": "L'audit a échoué : {{error}}"
+    }
   }
 }

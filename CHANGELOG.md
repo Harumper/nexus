@@ -28,6 +28,15 @@ the "Supply chain & agent integrity" section of the README.
   a few seconds, a valid Keycloak session is taken over, otherwise the page is
   reloaded once, then a clear message with a "Sign in again" button is shown.
 
+### Fixed — the Lynis audit always shows the agent's real answer (BUGS-R0 2a)
+- A failed audit (Lynis not installed, sudo refused, the agent's 5-minute
+  limit, any other error) is now shown at once in the audit dialog with a
+  translated message — instead of "Timed out" after 3 min 15. No agent change:
+  the server recognizes the messages of agent 0.3.0.
+- The dialog waits up to 6 minutes (beyond the agent's own limit, which
+  always answers) and reacts only to its own audit, not to another user's
+  audit on the same machine.
+
 ## [0.3.0] - 2026-12-04
 
 First public release: images on ghcr.io, GitHub Release with the signed agent,

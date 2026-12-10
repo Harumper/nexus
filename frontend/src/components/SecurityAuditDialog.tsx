@@ -6,6 +6,12 @@ import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { Dialog, Button } from "./ui";
 import type { WSDashboardMessage, SecurityAuditResult } from "../types";
+import {
+  AUDIT_CLIENT_TIMEOUT_MS,
+  AUDIT_WS_WAIT_MS,
+  auditErrorKey,
+  auditEventOwner,
+} from "../services/security-audit";
 
 interface Props {
   machineId: string;
@@ -17,8 +23,6 @@ interface Props {
 
 type Status = "working" | "success" | "failed";
 
-// Safety net: a bit beyond the backend timeout.
-const CLIENT_TIMEOUT_MS = 195_000;
 
 // Strips ANSI sequences (colors AND cursor movements). lynis
 // --no-colors removes colors but not the `\x1b[<n>C` alignment of
@@ -60,7 +64,7 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
     const iv = setInterval(() => {
       const ms = Date.now() - startedAtRef.current;
       setElapsed(Math.floor(ms / 1000));
-      if (ms > CLIENT_TIMEOUT_MS) {
+      if (ms > AUDIT_CLIENT_TIMEOUT_MS) {
         setStatus("failed");
         setErrorMsg(t("auditDialog.timeout"));
       }
@@ -68,13 +72,21 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
     return () => clearInterval(iv);
   }, [status]);
 
-  const handleWs = useCallback(
+  // BUGS-R0 2a — our audit's request_id; its result/failure events received
+  // before the dispatch returned it are kept here and replayed then.
+  const requestIdRef = useRef<string | null>(null);
+  const pendingRef = useRef<WSDashboardMessage[]>([]);
+
+  const finish = useCallback(
     (msg: WSDashboardMessage) => {
-      if (msg.machine_id !== machineId || statusRef.current !== "working") return;
-      if (msg.type === "security.audit.progress") {
-        const d = msg.data as { line?: string; percent?: number };
-        if (d?.line) append(d.line);
-        if (typeof d?.percent === "number") setPercent(d.percent);
+      if (statusRef.current !== "working") return;
+      if (msg.type === "security.audit.failed") {
+        const d = (msg.data ?? {}) as { code?: string; error?: string };
+        const error = d.error || "";
+        if (error) append(`✗ ${error}`);
+        setErrorMsg(t(auditErrorKey(d.code), { error }));
+        statusRef.current = "failed";
+        setStatus("failed");
       } else if (msg.type === "security.audit.result") {
         const data = msg.data as SecurityAuditResult;
         setPercent(100);
@@ -86,26 +98,65 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
             suggestions: data.suggestion_count,
           })
         );
+        statusRef.current = "success";
         setStatus("success");
         onResult(data);
       }
     },
-    [machineId, append, onResult]
+    [append, onResult, t]
   );
 
-  useWebSocket({ onMessage: handleWs, enabled: status === "working" });
+  const handleWs = useCallback(
+    (msg: WSDashboardMessage) => {
+      if (msg.machine_id !== machineId || statusRef.current !== "working") return;
+      if (msg.type === "security.audit.progress") {
+        const d = msg.data as { line?: string; percent?: number };
+        if (d?.line) append(d.line);
+        if (typeof d?.percent === "number") setPercent(d.percent);
+      } else if (msg.type === "security.audit.result" || msg.type === "security.audit.failed") {
+        const owner = auditEventOwner((msg.data as { request_id?: unknown })?.request_id, requestIdRef.current);
+        if (owner === "pending") pendingRef.current.push(msg);
+        else if (owner === "mine") finish(msg);
+      }
+    },
+    [machineId, append, finish]
+  );
 
-  // Start the audit on mount (the dispatch is async: the rest arrives via WS).
+  const { connected } = useWebSocket({ onMessage: handleWs, enabled: status === "working" });
+
+  // Start the audit once our WebSocket is open (the dispatch is async: the rest
+  // arrives via WS, and "Lynis not installed" comes back in milliseconds — it
+  // must not be broadcast before we listen), at the latest after AUDIT_WS_WAIT_MS.
+  const launchedRef = useRef(false);
+  const [wsWaitOver, setWsWaitOver] = useState(false);
   useEffect(() => {
     startedAtRef.current = Date.now();
     setLog([t("auditDialog.starting")]);
-    api.securityAudit(machineId).catch((err) => {
-      append(`✗ ${getErrorMessage(err, t("auditDialog.startError"))}`);
-      setErrorMsg(getErrorMessage(err, t("auditDialog.launchError")));
-      setStatus("failed");
-    });
+    const id = setTimeout(() => setWsWaitOver(true), AUDIT_WS_WAIT_MS);
+    return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (launchedRef.current || !(connected || wsWaitOver)) return;
+    launchedRef.current = true;
+    api
+      .securityAudit(machineId)
+      .then((res) => {
+        requestIdRef.current = res.request_id;
+        const pending = pendingRef.current;
+        pendingRef.current = [];
+        for (const msg of pending) {
+          if (auditEventOwner((msg.data as { request_id?: unknown })?.request_id, res.request_id) === "mine") finish(msg);
+        }
+      })
+      .catch((err) => {
+        append(`✗ ${getErrorMessage(err, t("auditDialog.startError"))}`);
+        setErrorMsg(getErrorMessage(err, t("auditDialog.launchError")));
+        statusRef.current = "failed";
+        setStatus("failed");
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connected, wsWaitOver]);
 
   // Modal persists during the work (no accidental close).
   const guardedClose = status === "working" ? () => {} : onClose;

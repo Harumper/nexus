@@ -39,6 +39,8 @@ When adding a new watchdog action, follow this exact pattern. Don't invent varia
 - `sshd.harden`: drop-in `/etc/ssh/sshd_config.d/99-nexus-hardening.conf`, **`sshd -t` before reload**, reload via **SIGHUP** (`systemctl reload ssh` remains blocked in sudoers), 120s watchdog.
 - `firewall.apply_policy`: `network.listening_services` (`ss`, read-only) proposes the ports → ufw allow + enable, 60s watchdog. SSH always allowed (anti-lockout).
 
+The agent's `security.audit` answer goes through `services/security-audit-relay.ts` (BUGS-R0 2a): success → persisted + `security.audit.result`, ANY failure → `security.audit.failed` (stable code from the agent error prefix), both with `request_id`; the dialog matches its own `request_id` and gives up only past the agent's 5-min limit.
+
 Anti-lock-out = golden rule: never disable password/root SSH by default, always watchdog + `sshd -t`. When you add a remediation: Go action (`security`/`firewall` capability), **sudoers in both places**, read-only → add to `READ_ONLY_ACTIONS` (backend), mutation → do NOT add it.
 
 ## Security rules

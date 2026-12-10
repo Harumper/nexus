@@ -566,7 +566,11 @@ describe("Security scan history & trend (Phase 3)", () => {
     expect(route).not.toContain("waitForResponse");
     const handler = readFileSync(resolve(backendSrc, "websocket/handler.ts"), "utf8");
     expect(handler).toContain("security.audit.progress");
-    expect(handler).toContain("security.audit.result");
+    // result AND failure are relayed by services/security-audit-relay.ts (BUGS-R0 2a)
+    expect(handler).toContain("relaySecurityAuditResponse(machineId, payload, {");
+    const relay = readFileSync(resolve(backendSrc, "services/security-audit-relay.ts"), "utf8");
+    expect(relay).toContain('"security.audit.result"');
+    expect(relay).toContain('"security.audit.failed"');
     // The progress modal listens to the WS stream (live console, like the agent upgrade).
     const dialog = readFileSync(resolve(frontendSrc, "components/SecurityAuditDialog.tsx"), "utf8");
     expect(dialog).toContain("useWebSocket");

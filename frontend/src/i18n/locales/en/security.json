@@ -136,13 +136,19 @@
   "auditDialog": {
     "title": "Hardening audit",
     "titleWithName": "Hardening audit — {{name}}",
-    "timeout": "Timed out: no response from the agent. Check the agent / the Lynis sudoers.",
+    "timeout": "No answer from the agent after 6 minutes (it stops Lynis at 5 minutes and always answers): the agent is probably disconnected. Check its state in the Overview tab.",
     "resultLine": "✓ Audit done — index {{index}}, {{warnings}} warning(s), {{suggestions}} suggestion(s).",
     "starting": "Starting the Lynis audit…",
     "startError": "Launch failed",
     "launchError": "Unable to start the audit",
     "analyzing": "Lynis is analyzing the configuration (firewall, SSH, kernel, accounts, updates…)",
     "successText": "Audit done — hardening index <0>{{score}}</0>. Detail in the tab.",
-    "working": "Audit in progress…"
+    "working": "Audit in progress…",
+    "errors": {
+      "LYNIS_NOT_INSTALLED": "Lynis is not installed on this machine. Install the lynis package (apt install lynis or dnf install lynis), then run the audit again.",
+      "LYNIS_TIMEOUT": "The Lynis audit went past the agent's 5-minute limit and was stopped.",
+      "LYNIS_CANNOT_RUN": "Lynis could not run: insufficient sudo rights (stale sudoers: reinstall the agent), or another Lynis audit is already running on this machine.",
+      "AUDIT_FAILED": "The audit failed: {{error}}"
+    }
   }
 }

@@ -23,6 +23,7 @@ import { prisma } from "../services/database.js";
 import { decryptWithSharedKey } from "../services/security.js";
 import { processSessionHello } from "../services/session-handshake.js";
 import { recordSecurityScan } from "../services/security-scan.js";
+import { relaySecurityAuditResponse } from "../services/security-audit-relay.js";
 import { updateMachineMetrics, actionsFailed } from "../services/prometheus.js";
 import { redactSensitive } from "../services/audit-redact.js";
 import type {
@@ -352,19 +353,14 @@ async function handleActionResponse(
     resolveResponse(payload.request_id, payload);
   }
 
-  // Security audit (async dispatch): persists the history, evaluates the posture
-  // alerts, and broadcasts the full result to the dashboard (the Security tab
-  // waits for it over WS — no long HTTP request, hence no 504).
-  if (payload.action_id === "security.audit" && payload.success && payload.data) {
-    recordSecurityScan(machineId, payload.data).catch((err) =>
-      console.error("[Security] recordSecurityScan failed:", err)
-    );
-    broadcastToDashboard({
-      type: "security.audit.result",
-      machine_id: machineId,
-      data: payload.data,
-    });
-  }
+  // Security audit (async dispatch): a success is persisted (history, posture
+  // alerts) and broadcast as security.audit.result; a failure is broadcast as
+  // security.audit.failed with a stable code (BUGS-R0 2a). The Security tab
+  // waits for either over WS — no long HTTP request, hence no 504.
+  relaySecurityAuditResponse(machineId, payload, {
+    broadcast: broadcastToDashboard,
+    record: recordSecurityScan,
+  });
 
   const action = payload.success ? "ACTION_COMPLETE" : "ACTION_FAILED";
 

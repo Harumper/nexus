@@ -1,0 +1,70 @@
+// BUGS-R0 2a — the agent's answer to a Lynis audit (`security.audit`) reaches
+// the Security tab in EVERY case. A success is persisted and broadcast as
+// `security.audit.result`; a failure (Lynis missing, sudo refused, agent-side
+// timeout, any error) is broadcast as `security.audit.failed` with a stable
+// code the UI translates. Before, a failure was only audited: the dialog
+// waited for its own timeout and showed "Timed out".
+// Both carry the request_id: a dialog reacts only to its own audit.
+
+export type SecurityAuditErrorCode =
+  | "LYNIS_NOT_INSTALLED"
+  | "LYNIS_TIMEOUT"
+  | "LYNIS_CANNOT_RUN"
+  | "AUDIT_FAILED";
+
+/** Longest agent error relayed to the dashboard (the full one is in the audit log). */
+export const AUDIT_ERROR_MAX = 500;
+
+// Stable prefixes of the agent's errors (agent/internal/actions/security_audit.go,
+// agent 0.3.0 and later). Matched case-insensitively, at the start.
+const PREFIXES: Array<[string, SecurityAuditErrorCode]> = [
+  ["lynis not installed", "LYNIS_NOT_INSTALLED"],
+  ["lynis audit interrupted: timeout", "LYNIS_TIMEOUT"],
+  ["lynis could not run", "LYNIS_CANNOT_RUN"],
+];
+
+export function classifySecurityAuditError(err: unknown): { code: SecurityAuditErrorCode; error: string } {
+  const raw = typeof err === "string" ? err : err == null ? "" : String(err);
+  const error = raw.trim().slice(0, AUDIT_ERROR_MAX);
+  const lower = error.toLowerCase();
+  for (const [prefix, code] of PREFIXES) {
+    if (lower.startsWith(prefix)) return { code, error };
+  }
+  return { code: "AUDIT_FAILED", error };
+}
+
+export interface SecurityAuditRelayDeps {
+  broadcast: (msg: { type: string; machine_id: string; data: unknown }) => void;
+  record: (machineId: string, data: any) => Promise<unknown>;
+}
+
+/** Called for every action response; does nothing unless it is a `security.audit`. */
+export function relaySecurityAuditResponse(
+  machineId: string,
+  payload: { action_id?: string; request_id?: string; success?: boolean; data?: any; error?: unknown },
+  deps: SecurityAuditRelayDeps,
+): void {
+  if (payload.action_id !== "security.audit") return;
+  const requestId = payload.request_id ?? null;
+
+  if (payload.success && payload.data) {
+    deps.record(machineId, payload.data).catch((err) =>
+      console.error("[Security] recordSecurityScan failed:", err)
+    );
+    deps.broadcast({
+      type: "security.audit.result",
+      machine_id: machineId,
+      data: { ...payload.data, request_id: requestId },
+    });
+    return;
+  }
+
+  const failure = payload.success
+    ? { code: "AUDIT_FAILED" as const, error: "empty audit result" }
+    : classifySecurityAuditError(payload.error);
+  deps.broadcast({
+    type: "security.audit.failed",
+    machine_id: machineId,
+    data: { request_id: requestId, ...failure },
+  });
+}
