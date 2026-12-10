@@ -178,6 +178,10 @@ describe("BUGS-R0 2c — package task rules", () => {
     const tab = read("frontend/src/components/PackagesTab.tsx");
     expect(tab).toMatch(/api\s*\.currentTask\(machineId, PACKAGE_TASK_KINDS\)/);
     expect(tab).toContain('if (msg.type === "package.result") {');
+    // unmount / machine change: the old instance stops following (no second toast on resume)
+    const resume = tab.slice(tab.indexOf("// Coming back:"), tab.indexOf("}, [machineId]);"));
+    expect(resume).toMatch(/return \(\) => \{[^}]*followGenRef\.current\+\+;[^}]*actingRef\.current = null;[^}]*requestIdRef\.current = null;/s);
+    expect(tab).toMatch(/await api\.removePackage\(machineId, name\);\s*if \(gen !== followGenRef\.current\) return;/);
     expect(read("frontend/src/components/BulkActionDialog.tsx")).toContain('if (actionId === "package.install" || actionId === "package.remove") params.packages = [paramValue.trim()];');
     expect(read("backend/src/services/lynis-ops-deps.ts")).toContain('startTaskedAction(machineId, "package.install", { packages: ["lynis"] }, user)');
     expect(read("backend/prisma/migrations/20261210160000_machine_task_params/migration.sql")).toContain('ALTER TABLE "MachineTask" ADD COLUMN "params" JSONB;');

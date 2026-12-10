@@ -87,6 +87,7 @@ export default function PackagesTab({ machineId }: PackagesTabProps) {
   const requestIdRef = useRef<string | null>(null);
   const pendingRef = useRef<WSDashboardMessage[]>([]);
   const actingRef = useRef<{ name: string; kind: "install" | "remove" } | null>(null);
+  const followGenRef = useRef(0);
   useEffect(() => {
     actingRef.current = acting;
   }, [acting]);
@@ -129,12 +130,19 @@ export default function PackagesTab({ machineId }: PackagesTabProps) {
   connectedRef.current = connected;
 
   // Coming back: an install / remove still running on this machine.
+  // followGenRef: bumped on unmount / machine change — a run() still awaiting
+  // its HTTP reply from a previous mount must not start following again.
   useEffect(() => {
     let cancelled = false;
+    const gen = ++followGenRef.current;
+    actingRef.current = null;
+    requestIdRef.current = null;
+    pendingRef.current = [];
+    setActing(null);
     api
       .currentTask(machineId, PACKAGE_TASK_KINDS)
       .then(({ task }) => {
-        if (cancelled || !task || actingRef.current) return;
+        if (cancelled || gen !== followGenRef.current || !task || actingRef.current) return;
         requestIdRef.current = task.requestId;
         const next = { name: taskPackages(task).join(", ") || "?", kind: task.kind === "PACKAGE_REMOVE" ? ("remove" as const) : ("install" as const) };
         actingRef.current = next;
@@ -143,6 +151,12 @@ export default function PackagesTab({ machineId }: PackagesTabProps) {
       .catch(() => undefined);
     return () => {
       cancelled = true;
+      // unmounted / other machine: this instance stops following (a socket
+      // closing late must not report the outcome a second time)
+      followGenRef.current++;
+      actingRef.current = null;
+      requestIdRef.current = null;
+      pendingRef.current = [];
     };
   }, [machineId]);
 
@@ -161,6 +175,7 @@ export default function PackagesTab({ machineId }: PackagesTabProps) {
 
   const run = async (name: string, kind: "install" | "remove") => {
     const next = { name, kind };
+    const gen = followGenRef.current;
     requestIdRef.current = null;
     pendingRef.current = [];
     actingRef.current = next;
@@ -170,6 +185,7 @@ export default function PackagesTab({ machineId }: PackagesTabProps) {
     while (!connectedRef.current && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
     try {
       const res = kind === "install" ? await api.installPackage(machineId, name) : await api.removePackage(machineId, name);
+      if (gen !== followGenRef.current) return; // left meanwhile: the screen shown now follows it
       requestIdRef.current = res.request_id;
       const pending = pendingRef.current;
       pendingRef.current = [];
@@ -177,8 +193,11 @@ export default function PackagesTab({ machineId }: PackagesTabProps) {
         if (requestEventOwner((msg.data as { request_id?: unknown })?.request_id, res.request_id) === "mine") finish(msg.data as PackageResultEvent);
       }
     } catch (err) {
-      actingRef.current = null;
-      setActing(null);
+      if (gen === followGenRef.current) {
+        actingRef.current = null;
+        setActing(null);
+      }
+      // a refused start is still reported, even if the user left meanwhile
       const busy = busyAptKind(err);
       toast.error(busy !== null ? t("aptBusy", { kind: t(`taskKinds.${busy}`, { defaultValue: busy }) }) : getErrorMessage(err));
     }
