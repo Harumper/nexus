@@ -10,7 +10,8 @@
     "docs": "Documentation",
     "groupManagement": "Gestion",
     "groupAnalysis": "Analyse",
-    "groupSystem": "Système"
+    "groupSystem": "Système",
+    "security": "Sécurité"
   },
   "theme": {
     "label": "Thème",

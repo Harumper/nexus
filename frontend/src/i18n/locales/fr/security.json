@@ -324,5 +324,35 @@
       "toastAccepted": "Constat accepté",
       "toastRevoked": "Acceptation révoquée"
     }
+  },
+  "fleet": {
+    "subtitle": "Posture de durcissement du parc, d'après le dernier audit Lynis de chaque machine. Lecture seule : aucune machine n'est interrogée.",
+    "reload": "Recharger",
+    "summary": "{{machines}} machine(s), {{audited}} auditée(s), {{stale}} sans audit récent (plus de {{days}} jours ou jamais).",
+    "col": {
+      "machine": "Machine",
+      "index": "Indice",
+      "delta": "Δ",
+      "open": "Constats ouverts",
+      "lynis": "Lynis",
+      "lastAudit": "Dernier audit"
+    },
+    "warnings_one": "{{count}} avertissement",
+    "warnings_other": "{{count}} avertissements",
+    "suggestions_one": "{{count}} suggestion",
+    "suggestions_other": "{{count}} suggestions",
+    "rawCounts": "comptes Lynis bruts (audit antérieur au suivi des constats)",
+    "accepted_one": "+ {{count}} accepté",
+    "accepted_other": "+ {{count}} acceptés",
+    "stale": "ancien",
+    "never": "jamais audité",
+    "common": {
+      "title": "Constats communs à plusieurs machines",
+      "hint": "Constats ouverts (non acceptés) du dernier audit, partagés par au moins deux machines : une même correction sert plusieurs fois. Avertissements d'abord.",
+      "none": "Aucun constat ouvert partagé par plusieurs machines.",
+      "warning": "avertissement",
+      "machines_one": "{{count}} machine",
+      "machines_other": "{{count}} machines"
+    }
   }
 }

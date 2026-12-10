@@ -43,6 +43,15 @@ the "Supply chain & agent integrity" section of the README.
 - Migration `20261211010000_lynis_findings_acceptances` (new tables
   `SecurityFinding`, `FindingAcceptance`; no data rewritten). Findings are kept
   for the last 100 audits of each machine; older audits keep their score.
+- Fleet security page (menu Analysis → Security, LYNIS-UX-3): one row per
+  machine with the last audit's hardening index and its change since the
+  previous audit, open warnings / suggestions (accepted findings excluded;
+  Lynis' raw counts for an audit made before findings tracking), Lynis version
+  and distribution, the last audit's date (flagged after 8 days, or never),
+  sortable; then the open findings shared by several machines, warnings first.
+  Each machine links to its Security tab (`/machines/:id?tab=security`).
+  Read-only, from the database: no machine is queried
+  (`GET /api/security/fleet`).
 
 ### Fixed
 - A screen that was left no longer receives live events: a WebSocket closing

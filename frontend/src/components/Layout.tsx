@@ -7,6 +7,7 @@ import {
   Server,
   Bell,
   ScrollText,
+  ShieldCheck,
   Settings,
   BarChart3,
   LogOut,
@@ -44,6 +45,7 @@ function buildNavSections(integrations: { nautilusEnabled: boolean }, t: TFunc) 
       label: t("nav.groupAnalysis"),
       items: [
         { to: "/compare", icon: BarChart3, label: t("nav.compare") },
+        { to: "/security", icon: ShieldCheck, label: t("nav.security") },
         { to: "/audit", icon: ScrollText, label: t("nav.audit") },
       ],
     },

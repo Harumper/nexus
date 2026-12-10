@@ -768,6 +768,11 @@ class ApiClient {
     return this.request<import("./lynis-remediation").FindingsResponse>(`/machines/${machineId}/security/findings`);
   }
 
+  // LYNIS-UX-3 — the fleet's security posture (database only, no agent call).
+  async securityFleet() {
+    return this.request<import("./security-fleet").FleetView>(`/security/fleet`);
+  }
+
   // LYNIS-UX-2 — accept a finding on a machine (OPERATOR / ADMIN), revoke it.
   async acceptFinding(machineId: string, body: { testId: string; key: string | null; status: "ACCEPTED" | "NOT_APPLICABLE"; reason: string }) {
     return this.request<{ acceptance: import("./lynis-remediation").AcceptanceView }>(`/machines/${machineId}/security/acceptances`, {

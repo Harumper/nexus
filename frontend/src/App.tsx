@@ -22,6 +22,7 @@ const AlertCreate = lazy(() => import("./pages/AlertCreate"));
 const AuditLog = lazy(() => import("./pages/AuditLog"));
 const Containers = lazy(() => import("./pages/Containers"));
 const Compare = lazy(() => import("./pages/Compare"));
+const SecurityFleet = lazy(() => import("./pages/SecurityFleet"));
 const Alerts = lazy(() => import("./pages/Alerts"));
 const Settings = lazy(() => import("./pages/Settings"));
 const Account = lazy(() => import("./pages/Account"));
@@ -108,6 +109,7 @@ export default function App() {
           <Route path="/audit" element={<AuditLog />} />
           <Route path="/containers" element={<Containers />} />
           <Route path="/compare" element={<Compare />} />
+          <Route path="/security" element={<SecurityFleet />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/account" element={<Account />} />
           <Route path="/docs" element={<Docs />} />

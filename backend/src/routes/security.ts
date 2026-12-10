@@ -16,6 +16,7 @@ import { DispatchRefusedError, recheckLynis, startLynisInstall } from "../servic
 import { lynisDeps } from "../services/lynis-ops-deps.js";
 import { sendTaskNotStarted } from "../services/task-http.js";
 import { normalizeAudit } from "../services/lynis-findings.js";
+import { loadFleetView } from "../services/security-fleet.js";
 import { activeAcceptances, createAcceptance, latestDiff, parseAcceptance, revokeAcceptance } from "../services/finding-acceptances.js";
 
 export async function securityRoutes(app: FastifyInstance): Promise<void> {
@@ -167,6 +168,14 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
       if (!a) return reply.code(404).send({ error: "No active acceptance with this id on this machine" });
       return reply.send({ acceptance: a });
     }
+  );
+
+  // LYNIS-UX-3 — the fleet's posture (one row per machine, shared findings).
+  // Read-only, from the database: no agent is asked.
+  app.get(
+    "/api/security/fleet",
+    { preHandler: [requireAuth] },
+    async (_request, reply) => reply.send(await loadFleetView())
   );
 
   // Scan history (for the trend curve). Most recent to oldest.

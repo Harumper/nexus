@@ -324,5 +324,35 @@
       "toastAccepted": "Finding accepted",
       "toastRevoked": "Acceptance revoked"
     }
+  },
+  "fleet": {
+    "subtitle": "The fleet's hardening posture, from each machine's last Lynis audit. Read-only: no machine is queried.",
+    "reload": "Reload",
+    "summary": "{{machines}} machine(s), {{audited}} audited, {{stale}} without a recent audit (older than {{days}} days, or never).",
+    "col": {
+      "machine": "Machine",
+      "index": "Index",
+      "delta": "Δ",
+      "open": "Open findings",
+      "lynis": "Lynis",
+      "lastAudit": "Last audit"
+    },
+    "warnings_one": "{{count}} warning",
+    "warnings_other": "{{count}} warnings",
+    "suggestions_one": "{{count}} suggestion",
+    "suggestions_other": "{{count}} suggestions",
+    "rawCounts": "Lynis' raw counts (audit before findings tracking)",
+    "accepted_one": "+ {{count}} accepted",
+    "accepted_other": "+ {{count}} accepted",
+    "stale": "old",
+    "never": "never audited",
+    "common": {
+      "title": "Findings shared by several machines",
+      "hint": "Open (not accepted) findings of the last audit, on at least two machines: one fix serves several times. Warnings first.",
+      "none": "No open finding shared by several machines.",
+      "warning": "warning",
+      "machines_one": "{{count}} machine",
+      "machines_other": "{{count}} machines"
+    }
   }
 }
