@@ -1,0 +1,294 @@
+// BUGS-R0 2c — MachineTask: a long action on a machine followed from start to
+// end, whatever screen is open (or none).
+//
+// - Created RUNNING with the action's request_id BEFORE the action is sent
+//   (dispatchAction opts.requestId): the answer may come back in milliseconds.
+// - One RUNNING task per (machine, lockKey): partial unique index in the
+//   migration → a second start gets TaskBusyError with the running task (409),
+//   so the screen attaches to it instead of starting another one.
+// - The answer ends it (SUCCEEDED with the FULL result / FAILED with a stable
+//   code); no answer by expiresAt → EXPIRED (sweep every minute + before each
+//   start). A late answer still lands on an EXPIRED task: it is the truth.
+// - Live output: kept in memory while RUNNING (a page that comes back gets the
+//   lines so far), written to `log` when the task ends.
+// - 100 finished tasks kept per machine and kind.
+
+import { Prisma } from "@prisma/client";
+import { prisma } from "./database.js";
+
+export const TASK_KINDS = ["SECURITY_AUDIT"] as const;
+export type TaskKind = (typeof TASK_KINDS)[number];
+
+export const TASK_RULES: Record<TaskKind, { lockKey: string | null; maxMs: number }> = {
+  // Agent 0.3.0 stops Lynis after 5 min (security_audit.go); 1 min of margin
+  // for the answer to come back. 2d raises the agent limit (and this one).
+  SECURITY_AUDIT: { lockKey: "lynis", maxMs: 6 * 60_000 },
+};
+
+export const TASK_KEEP_PER_KIND = 100;
+export const TASK_LOG_MAX_LINES = 500;
+export const TASK_ERROR_MAX = 2000;
+
+export function isTaskKind(k: unknown): k is TaskKind {
+  return typeof k === "string" && (TASK_KINDS as readonly string[]).includes(k);
+}
+
+type Db = typeof prisma;
+type TaskRow = Prisma.MachineTaskGetPayload<object>;
+
+export class TaskBusyError extends Error {
+  constructor(public running: TaskRow) {
+    super(`a ${running.kind} task is already running on this machine`);
+  }
+}
+export class TaskMachineNotFoundError extends Error {}
+
+// ---- live state (RUNNING tasks of this backend process) ----
+interface Live {
+  taskId: string;
+  machineId: string;
+  kind: TaskKind;
+  lines: string[];
+  progress: number;
+}
+const liveById = new Map<string, Live>();
+const liveByMachineKind = new Map<string, Live>();
+const mk = (machineId: string, kind: string) => `${machineId}/${kind}`;
+
+function forgetLive(taskId: string): Live | undefined {
+  const live = liveById.get(taskId);
+  if (!live) return undefined;
+  liveById.delete(taskId);
+  if (liveByMachineKind.get(mk(live.machineId, live.kind)) === live) liveByMachineKind.delete(mk(live.machineId, live.kind));
+  return live;
+}
+function trackLive(t: { id: string; machineId: string; kind: string; progress: number }): Live {
+  const live: Live = { taskId: t.id, machineId: t.machineId, kind: t.kind as TaskKind, lines: [], progress: t.progress };
+  liveById.set(t.id, live);
+  liveByMachineKind.set(mk(t.machineId, t.kind), live);
+  return live;
+}
+
+const isUniqueViolation = (err: unknown) => err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
+const isFkViolation = (err: unknown) => err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2003";
+
+/** Starts a task (RUNNING) for a request about to be sent. TaskBusyError if one holds the lock. */
+export async function startTask(
+  machineId: string,
+  kind: TaskKind,
+  requestId: string,
+  userId: string | undefined,
+  db: Db = prisma,
+  now: Date = new Date(),
+): Promise<TaskRow> {
+  const rule = TASK_RULES[kind];
+  // An overdue task must not hold the lock until the next sweep.
+  await expireOverdue(db, now, { machineId });
+  try {
+    const task = await db.machineTask.create({
+      data: {
+        machineId,
+        kind,
+        lockKey: rule.lockKey,
+        requestId,
+        userId: userId ?? null,
+        expiresAt: new Date(now.getTime() + rule.maxMs),
+        startedAt: now,
+      },
+    });
+    trackLive(task);
+    return task;
+  } catch (err) {
+    if (isFkViolation(err)) throw new TaskMachineNotFoundError("machine not found");
+    if (isUniqueViolation(err) && rule.lockKey) {
+      const running = await db.machineTask.findFirst({ where: { machineId, lockKey: rule.lockKey, status: "RUNNING" } });
+      if (running) throw new TaskBusyError(running);
+    }
+    throw err;
+  }
+}
+
+/** The action was refused before being sent: the task never existed. */
+export async function discardTask(taskId: string, db: Db = prisma): Promise<void> {
+  forgetLive(taskId);
+  await db.machineTask.delete({ where: { id: taskId } }).catch(() => undefined);
+}
+
+/**
+ * A progress line of the machine's running task of this kind (agent 0.3.0's
+ * progress messages carry no request_id: the lock guarantees there is one).
+ * Returns the task id, or null when no task is running.
+ */
+export async function appendTaskProgress(
+  machineId: string,
+  kind: TaskKind,
+  line: string | undefined,
+  percent: number | undefined,
+  db: Db = prisma,
+): Promise<string | null> {
+  let live = liveByMachineKind.get(mk(machineId, kind));
+  if (!live) {
+    // Started before a backend restart: re-attach (earlier lines are lost).
+    const running = await db.machineTask.findFirst({ where: { machineId, kind, status: "RUNNING" }, orderBy: { startedAt: "desc" } });
+    if (!running) return null;
+    live = trackLive(running);
+  }
+  if (typeof line === "string" && line) {
+    live.lines.push(line);
+    if (live.lines.length > TASK_LOG_MAX_LINES) live.lines.splice(0, live.lines.length - TASK_LOG_MAX_LINES);
+  }
+  if (typeof percent === "number" && Number.isFinite(percent)) live.progress = Math.max(0, Math.min(100, Math.round(percent)));
+  return live.taskId;
+}
+
+export interface TaskOutcome {
+  status: "SUCCEEDED" | "FAILED";
+  result?: unknown;
+  errorCode?: string;
+  error?: string;
+}
+
+/** The agent answered: ends the task (RUNNING, or EXPIRED if the answer came late). Returns its id. */
+export async function finishTask(
+  requestId: string,
+  outcome: TaskOutcome,
+  db: Db = prisma,
+  now: Date = new Date(),
+): Promise<string | null> {
+  const task = await db.machineTask.findUnique({ where: { requestId } });
+  if (!task || (task.status !== "RUNNING" && task.status !== "EXPIRED")) return null;
+  const live = forgetLive(task.id);
+  const updated = await db.machineTask.updateMany({
+    where: { id: task.id, status: { in: ["RUNNING", "EXPIRED"] } },
+    data: {
+      status: outcome.status,
+      finishedAt: now,
+      progress: outcome.status === "SUCCEEDED" ? 100 : live?.progress ?? task.progress,
+      result: outcome.result === undefined ? Prisma.DbNull : (outcome.result as Prisma.InputJsonValue),
+      errorCode: outcome.status === "FAILED" ? (outcome.errorCode ?? "FAILED") : null,
+      error: outcome.status === "FAILED" ? (outcome.error ?? "").slice(0, TASK_ERROR_MAX) : null,
+      ...(live ? { log: live.lines.join("\n") } : {}),
+    },
+  });
+  if (updated.count === 0) return null;
+  await pruneTasks(task.machineId, task.kind, db);
+  return task.id;
+}
+
+type ExpiredTask = { id: string; machineId: string; kind: string; requestId: string };
+let expiredListener: ((t: ExpiredTask) => void) | null = null;
+/** Told about every task that expires (the dashboard broadcast, wired in index.ts). */
+export function onTaskExpired(fn: ((t: ExpiredTask) => void) | null): void {
+  expiredListener = fn;
+}
+
+/** RUNNING tasks past their deadline → EXPIRED. Returns the expired tasks. */
+export async function expireOverdue(
+  db: Db = prisma,
+  now: Date = new Date(),
+  where: { machineId?: string } = {},
+): Promise<Array<{ id: string; machineId: string; kind: string; requestId: string }>> {
+  const overdue = await db.machineTask.findMany({
+    where: { status: "RUNNING", expiresAt: { lt: now }, ...where },
+    select: { id: true, machineId: true, kind: true, requestId: true, progress: true },
+  });
+  const done: Array<{ id: string; machineId: string; kind: string; requestId: string }> = [];
+  for (const t of overdue) {
+    const live = forgetLive(t.id);
+    const res = await db.machineTask.updateMany({
+      where: { id: t.id, status: "RUNNING" },
+      data: {
+        status: "EXPIRED",
+        finishedAt: now,
+        errorCode: "TASK_EXPIRED",
+        error: "no answer from the agent before the time limit",
+        progress: live?.progress ?? t.progress,
+        ...(live ? { log: live.lines.join("\n") } : {}),
+      },
+    });
+    if (res.count > 0) {
+      const e = { id: t.id, machineId: t.machineId, kind: t.kind, requestId: t.requestId };
+      done.push(e);
+      try {
+        expiredListener?.(e);
+      } catch (err) {
+        console.error("[Tasks] expired listener failed:", err);
+      }
+    }
+  }
+  return done;
+}
+
+/** Keeps the TASK_KEEP_PER_KIND most recent finished tasks of a machine and kind. */
+export async function pruneTasks(machineId: string, kind: string, db: Db = prisma): Promise<number> {
+  const old = await db.machineTask.findMany({
+    where: { machineId, kind, status: { not: "RUNNING" } },
+    orderBy: { startedAt: "desc" },
+    skip: TASK_KEEP_PER_KIND,
+    select: { id: true },
+  });
+  if (old.length === 0) return 0;
+  const res = await db.machineTask.deleteMany({ where: { id: { in: old.map((t) => t.id) } } });
+  return res.count;
+}
+
+// ---- reads (what the screens get) ----
+
+export interface PublicTask {
+  id: string;
+  kind: string;
+  status: string;
+  requestId: string;
+  progress: number;
+  startedAt: string;
+  expiresAt: string;
+  finishedAt: string | null;
+  errorCode: string | null;
+  error: string | null;
+  log?: string[];
+  result?: unknown;
+}
+
+export function toPublicTask(t: TaskRow, opts: { log?: boolean; result?: boolean } = {}): PublicTask {
+  const live = liveById.get(t.id);
+  const out: PublicTask = {
+    id: t.id,
+    kind: t.kind,
+    status: t.status,
+    requestId: t.requestId,
+    progress: live?.progress ?? t.progress,
+    startedAt: t.startedAt.toISOString(),
+    expiresAt: t.expiresAt.toISOString(),
+    finishedAt: t.finishedAt ? t.finishedAt.toISOString() : null,
+    errorCode: t.errorCode,
+    error: t.error,
+  };
+  if (opts.log) out.log = live ? [...live.lines] : t.log ? t.log.split("\n") : [];
+  if (opts.result) out.result = t.result ?? null;
+  return out;
+}
+
+/** The running task of this kind (live resume), with its output so far. */
+export async function getCurrentTask(machineId: string, kind: TaskKind, db: Db = prisma): Promise<PublicTask | null> {
+  const t = await db.machineTask.findFirst({ where: { machineId, kind, status: "RUNNING" }, orderBy: { startedAt: "desc" } });
+  return t ? toPublicTask(t, { log: true }) : null;
+}
+
+/** The last successful task of this kind, with its full result. */
+export async function getLatestSucceeded(machineId: string, kind: TaskKind, db: Db = prisma): Promise<PublicTask | null> {
+  const t = await db.machineTask.findFirst({ where: { machineId, kind, status: "SUCCEEDED" }, orderBy: { finishedAt: "desc" } });
+  return t ? toPublicTask(t, { result: true }) : null;
+}
+
+/** History (no log, no result). */
+export async function listTasks(machineId: string, kind: TaskKind, limit: number, db: Db = prisma): Promise<PublicTask[]> {
+  const take = Math.max(1, Math.min(limit, TASK_KEEP_PER_KIND));
+  const rows = await db.machineTask.findMany({ where: { machineId, kind }, orderBy: { startedAt: "desc" }, take });
+  return rows.map((t) => toPublicTask(t));
+}
+
+/** Test hook: forget the in-memory live state (a backend restart). */
+export function _resetLiveTasksForTests(): void {
+  liveById.clear();
+  liveByMachineKind.clear();
+}

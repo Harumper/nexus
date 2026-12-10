@@ -36,6 +36,11 @@ export function classifySecurityAuditError(err: unknown): { code: SecurityAuditE
 export interface SecurityAuditRelayDeps {
   broadcast: (msg: { type: string; machine_id: string; data: unknown }) => void;
   record: (machineId: string, data: any) => Promise<unknown>;
+  /** BUGS-R0 2c — ends the audit's MachineTask (full result / error code). */
+  finishTask?: (
+    requestId: string,
+    outcome: { status: "SUCCEEDED" | "FAILED"; result?: unknown; errorCode?: string; error?: string },
+  ) => Promise<unknown>;
   /** BUGS-R0 2b — the known lynis state (services/machine-tools.ts). */
   recordLynis?: (
     machineId: string,
@@ -56,6 +61,11 @@ export function relaySecurityAuditResponse(
     deps.record(machineId, payload.data).catch((err) =>
       console.error("[Security] recordSecurityScan failed:", err)
     );
+    if (requestId) {
+      deps
+        .finishTask?.(requestId, { status: "SUCCEEDED", result: payload.data })
+        .catch((err) => console.error("[Security] audit task update failed:", err));
+    }
     // The audit ran: lynis is there, at a path the agent can run.
     deps
       .recordLynis?.(machineId, {
@@ -82,6 +92,11 @@ export function relaySecurityAuditResponse(
     deps
       .recordLynis?.(machineId, { installed: false, source: "AUDIT_NOT_INSTALLED" })
       .catch((err) => console.error("[Security] lynis state update failed:", err));
+  }
+  if (requestId) {
+    deps
+      .finishTask?.(requestId, { status: "FAILED", errorCode: failure.code, error: failure.error })
+      .catch((err) => console.error("[Security] audit task update failed:", err));
   }
   deps.broadcast({
     type: "security.audit.failed",

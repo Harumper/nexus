@@ -38,11 +38,21 @@ export function consumeInternalRequest(requestId: string): boolean {
   return internalRequests.delete(requestId);
 }
 
+/** A fresh action request id (same format the agent dedups on). */
+export function newRequestId(): string {
+  return `req_${crypto.randomBytes(16).toString("hex")}`;
+}
+const REQUEST_ID_RE = /^req_[0-9a-f]{32}$/;
+
 export async function dispatchAction(
   machineId: string,
   action: DispatchActionBody,
   userId?: string,
-  userRole?: string
+  userRole?: string,
+  // BUGS-R0 2c — a caller that records the request BEFORE sending it (a
+  // MachineTask) passes the id it recorded: the answer may come back in
+  // milliseconds, before dispatchAction returns.
+  opts?: { requestId?: string }
 ): Promise<{ success: boolean; error?: string; code?: "AGENT_NOT_CONNECTED" | "AGENT_UNSUPPORTED"; requestId?: string }> {
   // 1a. Per-action RBAC: READONLY = read-only, OPERATOR = mutations except
   // ADMIN-only (script.execute), ADMIN = everything. userRole undefined = internal
@@ -114,7 +124,10 @@ export async function dispatchAction(
   // memory only) — CRYPTO-004 forward secrecy.
   const sessionKey = session.sessionKey;
 
-  const requestId = `req_${crypto.randomBytes(16).toString("hex")}`;
+  if (opts?.requestId !== undefined && !REQUEST_ID_RE.test(opts.requestId)) {
+    return { success: false, error: "invalid request id" };
+  }
+  const requestId = opts?.requestId ?? newRequestId();
   const actionPayload = JSON.stringify({
     request_id: requestId,
     action_id: action.action_id,

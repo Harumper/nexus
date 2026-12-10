@@ -177,6 +177,7 @@ model Machine {
   bootstrapTokens   BootstrapToken[]
   securityScans     SecurityScan[]
   tools             MachineTool[]
+  tasks             MachineTask[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -427,3 +428,39 @@ model MachineGroupMember {
   @@index([machineId])
 }
 
+// BUGS-R0 2c — a long action on a machine (Lynis audit, later package check /
+// system update / installs), followed from start to end whatever the screen:
+// a page that comes back finds it RUNNING (live resume) or finished with its
+// full result. requestId = the action's request_id (recorded BEFORE sending).
+// One RUNNING task per (machineId, lockKey): partial unique index
+// "MachineTask_running_lock_key" in migration 20261210140000_add_machine_task —
+// Prisma cannot express it, do not drop it. 100 finished tasks kept per
+// machine and kind (services/machine-tasks.ts).
+enum MachineTaskStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+  EXPIRED
+}
+
+model MachineTask {
+  id         String            @id @default(cuid())
+  machineId  String
+  machine    Machine           @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  kind       String // SECURITY_AUDIT (services/machine-tasks.ts TASK_KINDS)
+  lockKey    String? // "lynis": one running task per machine and key
+  status     MachineTaskStatus @default(RUNNING)
+  requestId  String            @unique
+  userId     String?
+  progress   Int               @default(0)
+  log        String? // last output lines, written when the task ends (live: in memory)
+  result     Json? // the full result (SUCCEEDED)
+  errorCode  String?
+  error      String?
+  startedAt  DateTime          @default(now())
+  expiresAt  DateTime
+  finishedAt DateTime?
+
+  @@index([machineId, kind, startedAt])
+  @@index([status, expiresAt])
+}

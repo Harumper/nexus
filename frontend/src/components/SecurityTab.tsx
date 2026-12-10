@@ -10,7 +10,7 @@ import { useConfirm, Dialog, Textarea, Button, Input } from "./ui";
 import SecurityAuditDialog from "./SecurityAuditDialog";
 import LynisControl from "./LynisControl";
 import { offersAudit, type LynisView } from "../services/lynis-state";
-import type { SecurityAuditResult, ListeningService, SecurityScanPoint } from "../types";
+import type { SecurityAuditResult, ListeningService, SecurityScanPoint, MachineTaskView } from "../types";
 
 interface SecurityTabProps {
   machineId: string;
@@ -43,6 +43,17 @@ function scanPointToResult(p: SecurityScanPoint): SecurityAuditResult {
   };
 }
 
+// BUGS-R0 2c — the full result kept on the last successful audit task.
+function fullAuditResult(task: MachineTaskView | null | undefined): SecurityAuditResult | null {
+  const r = task?.result as Partial<SecurityAuditResult> | null | undefined;
+  if (!r || typeof r !== "object" || typeof r.hardening_index !== "number") return null;
+  return {
+    ...(r as SecurityAuditResult),
+    warnings: Array.isArray(r.warnings) ? r.warnings : [],
+    suggestions: Array.isArray(r.suggestions) ? r.suggestions : [],
+  };
+}
+
 // "Hardening" tab: Lynis audit (read-only) + 1-click remediations
 // (fail2ban, auto-updates, SSH with watchdog) + firewall wizard (60s watchdog).
 export default function SecurityTab({ machineId }: SecurityTabProps) {
@@ -51,6 +62,11 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
   // result reconstructed from history (warnings/suggestions detail absent).
   const [resultStale, setResultStale] = useState(false);
   const [auditOpen, setAuditOpen] = useState(false); // audit progress modal
+  // BUGS-R0 2c — an audit found RUNNING when the tab opens: the dialog follows it.
+  const [auditAttach, setAuditAttach] = useState<MachineTaskView | null>(null);
+  // When the result shown was obtained (full result of the last audit task).
+  const [resultAt, setResultAt] = useState<string | null>(null);
+  const liveResultRef = useRef(false);
   // BUGS-R0 2b — an audit's answer (result / LYNIS_NOT_INSTALLED) updates the
   // known Lynis state server-side: re-read it when the dialog closes.
   const [lynisReloadKey, setLynisReloadKey] = useState(0);
@@ -106,16 +122,38 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
   };
 
   useEffect(() => {
-    // On mount: load the trend AND, absent a live audit, display the
-    // last known posture (reconstructed from the last persisted scan).
+    // On mount (BUGS-R0 2c): an audit still RUNNING → the dialog follows it
+    // live; the last audit's FULL result (warnings/suggestions included) is
+    // shown with its date. Only audits from before 2c fall back to the posture
+    // reconstructed from the scan history (no detail).
+    let cancelled = false;
+    liveResultRef.current = false;
     (async () => {
-      const scans = await loadHistory();
-      // result === null on mount; we never overwrite a live result.
-      if (scans.length > 0 && !result) {
+      const [scans, current, latest] = await Promise.all([
+        loadHistory(),
+        api.currentTask(machineId, "SECURITY_AUDIT").then((r) => r.task).catch(() => null),
+        api.latestTask(machineId, "SECURITY_AUDIT").then((r) => r.task).catch(() => null),
+      ]);
+      if (cancelled) return;
+      if (current?.status === "RUNNING") {
+        setAuditAttach(current);
+        setAuditOpen(true);
+      }
+      // We never overwrite a live result (an audit that ended meanwhile).
+      if (liveResultRef.current) return;
+      const full = fullAuditResult(latest);
+      if (full) {
+        setResult(full);
+        setResultStale(false);
+        setResultAt(latest?.finishedAt ?? null);
+      } else if (scans.length > 0) {
         setResult(scanPointToResult(scans[0]));
         setResultStale(true);
       }
     })();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [machineId]);
 
@@ -399,13 +437,17 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
       {auditOpen && (
         <SecurityAuditDialog
           machineId={machineId}
+          attach={auditAttach}
           onClose={() => {
             setAuditOpen(false);
+            setAuditAttach(null);
             setLynisReloadKey((k) => k + 1);
           }}
           onResult={(data) => {
+            liveResultRef.current = true;
             setResult(data);
             setResultStale(false);
+            setResultAt(new Date().toISOString());
             setPostureDirty(false);
             loadHistory();
           }}
@@ -423,6 +465,11 @@ export default function SecurityTab({ machineId }: SecurityTabProps) {
       {/* Results */}
       {result && (
         <>
+          {!resultStale && resultAt && (
+            <div className="text-xs text-muted-foreground px-1" data-testid="last-audit-at">
+              {t("lastAudit", { date: formatDateTime(resultAt) })}
+            </div>
+          )}
           {resultStale && (
             <div className="rounded-lg border border-border bg-elevated px-4 py-2.5 text-xs text-muted-foreground flex items-center gap-2">
               <RefreshCw className="w-3.5 h-3.5 shrink-0" />

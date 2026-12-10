@@ -309,7 +309,7 @@ describe("BUGS-R0 2b — wiring", () => {
     const tab = read("frontend/src/components/SecurityTab.tsx");
     const ctl = read("frontend/src/components/LynisControl.tsx");
     expect(tab).toContain("<LynisControl");
-    expect(tab).toMatch(/setAuditOpen\(false\);\s*setLynisReloadKey\(\(k\) => k \+ 1\);/);
+    expect(tab).toMatch(/setAuditOpen\(false\);\s*(?:setAuditAttach\(null\);\s*)?setLynisReloadKey\(\(k\) => k \+ 1\);/);
     expect(ctl).toContain("offersAudit(view) ? (");
     expect(ctl).toContain("canInstall ? (");
     expect(ctl).toContain('t("lynis.detectedAt", { date: formatDateTime(state.detectedAt) })');

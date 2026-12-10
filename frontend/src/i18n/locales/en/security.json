@@ -150,7 +150,8 @@
       "LYNIS_CANNOT_RUN": "Lynis could not run: insufficient sudo rights (stale sudoers: reinstall the agent), or another Lynis audit is already running on this machine.",
       "AUDIT_FAILED": "The audit failed: {{error}}",
       "LYNIS_NOT_INSTALLED_INSTALL_BUTTON": "Lynis is not installed on this machine. Close this window, then click \"Install Lynis\" at the top of the tab."
-    }
+    },
+    "resumed": "An audit is already running on this machine: following it live."
   },
   "lynis": {
     "absent": "Lynis is not installed on this machine: install it to run the audit (lynis package, read-only once installed).",
@@ -172,5 +173,6 @@
       "LYNIS_NOT_AVAILABLE": "The lynis package is not in the machine's apt repositories, even after refreshing the index (universe repository disabled?).\n{{error}}",
       "LYNIS_INSTALL_TIMEOUT": "No answer from the agent during the install. Click \"Check again\" to see the real state. {{error}}"
     }
-  }
+  },
+  "lastAudit": "Last audit on {{date}}."
 }

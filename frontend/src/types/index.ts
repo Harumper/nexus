@@ -150,6 +150,22 @@ export interface ListeningService {
   docker_managed?: boolean;
 }
 
+// BUGS-R0 2c — a long task on a machine, as the backend followed it.
+export interface MachineTaskView {
+  id: string;
+  kind: string;
+  status: "RUNNING" | "SUCCEEDED" | "FAILED" | "EXPIRED";
+  requestId: string;
+  progress: number;
+  startedAt: string;
+  expiresAt: string;
+  finishedAt: string | null;
+  errorCode: string | null;
+  error: string | null;
+  log?: string[];
+  result?: unknown;
+}
+
 export interface SecurityAuditResult {
   hardening_index: number; // -1 if not available
   lynis_version: string;

@@ -1,7 +1,14 @@
 import type { FastifyInstance } from "fastify";
 import { prisma } from "../services/database.js";
 import { requireAuth, getUserFromRequest } from "../middleware/auth.js";
-import { dispatchAction } from "../services/action-dispatcher.js";
+import { dispatchAction, newRequestId } from "../services/action-dispatcher.js";
+import {
+  TaskBusyError,
+  TaskMachineNotFoundError,
+  discardTask,
+  startTask,
+  toPublicTask,
+} from "../services/machine-tasks.js";
 import { sendDispatchError, sendActionWaitError } from "../services/action-http-status.js";
 import { getToolState } from "../services/machine-tools.js";
 import { DispatchRefusedError, recheckLynis, startLynisInstall } from "../services/lynis-ops.js";
@@ -21,17 +28,39 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
       const { id } = request.params as { id: string };
       const user = getUserFromRequest(request);
 
+      // BUGS-R0 2c — the audit is a MachineTask, recorded BEFORE it is sent
+      // (the answer may come back in milliseconds). One at a time per machine:
+      // a second start gets 409 + the running task, and the screen attaches to it.
+      const requestId = newRequestId();
+      let task;
+      try {
+        task = await startTask(id, "SECURITY_AUDIT", requestId, user?.sub);
+      } catch (err) {
+        if (err instanceof TaskBusyError) {
+          return reply.code(409).send({
+            success: false,
+            code: "TASK_RUNNING",
+            error: "A security audit is already running on this machine",
+            task: toPublicTask(err.running, { log: true }),
+          });
+        }
+        if (err instanceof TaskMachineNotFoundError) return reply.code(404).send({ success: false, error: "Machine not found" });
+        throw err;
+      }
+
       const result = await dispatchAction(
         id,
         { action_id: "security.audit", params: {} },
         user?.sub,
-        user?.role
+        user?.role,
+        { requestId }
       );
       if (!result.success || !result.requestId) {
+        await discardTask(task.id);
         return sendDispatchError(reply, result);
       }
 
-      return reply.send({ success: true, request_id: result.requestId });
+      return reply.send({ success: true, request_id: result.requestId, task_id: task.id });
     }
   );
 

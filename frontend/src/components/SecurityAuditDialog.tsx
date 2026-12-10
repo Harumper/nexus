@@ -7,12 +7,15 @@ import { useWebSocket } from "../hooks/useWebSocket";
 import { useAuth } from "../hooks/useAuth";
 import { canInstallLynis } from "../services/lynis-state";
 import { Dialog, Button } from "./ui";
-import type { WSDashboardMessage, SecurityAuditResult } from "../types";
+import type { WSDashboardMessage, SecurityAuditResult, MachineTaskView } from "../types";
 import {
   AUDIT_CLIENT_TIMEOUT_MS,
   AUDIT_WS_WAIT_MS,
   auditErrorKey,
   auditEventOwner,
+  auditStartedAt,
+  isOwnTaskExpiry,
+  runningAuditFrom,
 } from "../services/security-audit";
 
 interface Props {
@@ -21,6 +24,11 @@ interface Props {
   onClose: () => void;
   /** Called when the audit returns its result (to refresh the tab). */
   onResult: (data: SecurityAuditResult) => void;
+  /**
+   * BUGS-R0 2c — an audit already running on the machine (the page came back
+   * to it): follow it — its output so far, then live — instead of starting one.
+   */
+  attach?: MachineTaskView | null;
 }
 
 type Status = "working" | "success" | "failed";
@@ -38,7 +46,7 @@ function stripAnsi(s: string): string {
 
 // Lynis audit progress modal (like the agent update): progress bar + shell
 // output streamed live (WebSocket), until the result arrives.
-export default function SecurityAuditDialog({ machineId, machineName, onClose, onResult }: Props) {
+export default function SecurityAuditDialog({ machineId, machineName, onClose, onResult, attach }: Props) {
   const { t } = useTranslation(["security", "common"]);
   const { user } = useAuth();
   const canInstall = canInstallLynis(user?.role);
@@ -79,6 +87,7 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
   // BUGS-R0 2a — our audit's request_id; its result/failure events received
   // before the dispatch returned it are kept here and replayed then.
   const requestIdRef = useRef<string | null>(null);
+  const launchedRef = useRef(false);
   const pendingRef = useRef<WSDashboardMessage[]>([]);
 
   const finish = useCallback(
@@ -117,13 +126,17 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
         const d = msg.data as { line?: string; percent?: number };
         if (d?.line) append(d.line);
         if (typeof d?.percent === "number") setPercent(d.percent);
+      } else if (isOwnTaskExpiry(msg, requestIdRef.current)) {
+        setErrorMsg(t("auditDialog.timeout"));
+        statusRef.current = "failed";
+        setStatus("failed");
       } else if (msg.type === "security.audit.result" || msg.type === "security.audit.failed") {
         const owner = auditEventOwner((msg.data as { request_id?: unknown })?.request_id, requestIdRef.current);
         if (owner === "pending") pendingRef.current.push(msg);
         else if (owner === "mine") finish(msg);
       }
     },
-    [machineId, append, finish]
+    [machineId, append, finish, t]
   );
 
   const { connected } = useWebSocket({ onMessage: handleWs, enabled: status === "working" });
@@ -131,9 +144,30 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
   // Start the audit once our WebSocket is open (the dispatch is async: the rest
   // arrives via WS, and "Lynis not installed" comes back in milliseconds — it
   // must not be broadcast before we listen), at the latest after AUDIT_WS_WAIT_MS.
-  const launchedRef = useRef(false);
   const [wsWaitOver, setWsWaitOver] = useState(false);
+  // Follow a running audit: its output so far, its progress, its start time.
+  const follow = useCallback(
+    (task: MachineTaskView) => {
+      requestIdRef.current = task.requestId;
+      startedAtRef.current = auditStartedAt(task, Date.now());
+      setElapsed(Math.floor((Date.now() - startedAtRef.current) / 1000));
+      setLog([t("auditDialog.resumed"), ...(task.log ?? []).map(stripAnsi)]);
+      setPercent(task.progress);
+      const pending = pendingRef.current;
+      pendingRef.current = [];
+      for (const msg of pending) {
+        if (auditEventOwner((msg.data as { request_id?: unknown })?.request_id, task.requestId) === "mine") finish(msg);
+      }
+    },
+    [t, finish]
+  );
+
   useEffect(() => {
+    if (attach) {
+      launchedRef.current = true; // nothing to start: it is running
+      follow(attach);
+      return;
+    }
     startedAtRef.current = Date.now();
     setLog([t("auditDialog.starting")]);
     const id = setTimeout(() => setWsWaitOver(true), AUDIT_WS_WAIT_MS);
@@ -154,6 +188,12 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
         }
       })
       .catch((err) => {
+        // Already running (another page / user): follow that one.
+        const running = runningAuditFrom(err);
+        if (running) {
+          follow(running);
+          return;
+        }
         append(`✗ ${getErrorMessage(err, t("auditDialog.startError"))}`);
         setErrorMsg(getErrorMessage(err, t("auditDialog.launchError")));
         statusRef.current = "failed";

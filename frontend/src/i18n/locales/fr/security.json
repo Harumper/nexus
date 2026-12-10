@@ -150,7 +150,8 @@
       "LYNIS_CANNOT_RUN": "Lynis n'a pas pu s'exécuter : droits sudo insuffisants (sudoers obsolète : réinstalle l'agent), ou un autre audit Lynis est déjà en cours sur cette machine.",
       "AUDIT_FAILED": "L'audit a échoué : {{error}}",
       "LYNIS_NOT_INSTALLED_INSTALL_BUTTON": "Lynis n'est pas installé sur cette machine. Ferme cette fenêtre, puis clique sur « Installer Lynis » en haut de l'onglet."
-    }
+    },
+    "resumed": "Audit déjà en cours sur cette machine : suivi en direct repris."
   },
   "lynis": {
     "absent": "Lynis n'est pas installé sur cette machine : il faut l'installer pour lancer l'audit (paquet lynis, lecture seule une fois installé).",
@@ -172,5 +173,6 @@
       "LYNIS_NOT_AVAILABLE": "Le paquet lynis est introuvable dans les dépôts apt de la machine, même après rafraîchissement de l'index (dépôt universe désactivé ?).\n{{error}}",
       "LYNIS_INSTALL_TIMEOUT": "Pas de réponse de l'agent pendant l'installation. Clique sur « Revérifier » pour voir l'état réel. {{error}}"
     }
-  }
+  },
+  "lastAudit": "Dernier audit le {{date}}."
 }

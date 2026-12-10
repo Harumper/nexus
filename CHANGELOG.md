@@ -28,6 +28,22 @@ the "Supply chain & agent integrity" section of the README.
   a few seconds, a valid Keycloak session is taken over, otherwise the page is
   reloaded once, then a clear message with a "Sign in again" button is shown.
 
+### Added — long tasks are followed from start to end: the Lynis audit (BUGS-R0 2c-1)
+- New `MachineTask` table (migration `20261210140000_add_machine_task`): a long
+  action on a machine, recorded with its request id BEFORE it is sent, then
+  RUNNING → SUCCEEDED (full result kept) / FAILED (stable code) / EXPIRED (no
+  answer by its deadline; a late answer still lands). One running task per
+  machine and lock key (partial unique index); the 100 most recent finished
+  tasks are kept per machine and kind. Read through `GET
+  /api/machines/:id/tasks{,/current,/latest}?kind=`.
+- The Lynis audit is the first such task:
+  - leaving the Security tab no longer loses it: coming back reopens the
+    dialog on the running audit, with its output so far, then live;
+  - starting an audit while one is running (another page, another user)
+    follows the running one instead (`409 TASK_RUNNING`);
+  - the tab shows the last audit's FULL result (warnings and suggestions
+    included) with its date, instead of a summary rebuilt from the history.
+
 ### Changed — the machine page no longer polls the agent (BUGS-R0 2e)
 - The "Attention required" panel shows the health and certificate signals the
   backend last saw (new `GET /api/machines/:id/signals`, kept from every

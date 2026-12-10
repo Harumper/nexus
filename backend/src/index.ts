@@ -7,6 +7,7 @@ import compress from "@fastify/compress";
 import cookie from "@fastify/cookie";
 import { connectDatabase, disconnectDatabase, pingDatabase } from "./services/database.js";
 import { setupWebSocketServer } from "./websocket/server.js";
+import { broadcastToDashboard } from "./websocket/dashboard.js";
 import { checkOfflineMachines } from "./services/machine-manager.js";
 import { authRoutes } from "./routes/auth.js";
 import { setupRoutes } from "./routes/setup.js";
@@ -33,6 +34,8 @@ import { networkRoutes } from "./routes/network.js";
 import { sshRoutes } from "./routes/ssh.js";
 import { securityRoutes } from "./routes/security.js";
 import { signalsRoutes } from "./routes/signals.js";
+import { taskRoutes } from "./routes/tasks.js";
+import { expireOverdue, onTaskExpired } from "./services/machine-tasks.js";
 import { bulkRoutes } from "./routes/bulk.js";
 import { integrationsRoutes } from "./routes/integrations.js";
 import { packagesRoutes } from "./routes/packages.js";
@@ -279,6 +282,7 @@ async function main() {
   await app.register(sshRoutes);
   await app.register(securityRoutes);
   await app.register(signalsRoutes); // BUGS-R0 2e
+  await app.register(taskRoutes); // BUGS-R0 2c
   await app.register(bulkRoutes);
   await app.register(integrationsRoutes);
   await app.register(packagesRoutes);
@@ -358,6 +362,17 @@ async function main() {
 
   // Hardening posture: DB read of the latest SecurityScan (cheap), every
   // 15 min. Also triggered after each audit (route /security/audit).
+  // BUGS-R0 2c — tasks with no answer by their deadline → EXPIRED (the screens
+  // following them are told; the lock is released).
+  onTaskExpired((t) =>
+    broadcastToDashboard({
+      type: "task.updated",
+      machine_id: t.machineId,
+      data: { task_id: t.id, kind: t.kind, request_id: t.requestId, status: "EXPIRED", error_code: "TASK_EXPIRED" },
+    })
+  );
+  const stopTaskExpiry = jitteredInterval("task-expiry", () => expireOverdue(), 60_000);
+
   const stopHardeningAlert = jitteredInterval(
     "hardening-alerts",
     () => evaluateHardeningAlerts().catch((err) => console.error("[AlertEngine] Hardening eval error:", err)),
@@ -406,6 +421,7 @@ async function main() {
     stopHealthAlert();
     stopCertAlert();
     stopHardeningAlert();
+    stopTaskExpiry();
     stopLifecycle();
     stopFleetMetrics();
     stopMetricsCleanup();

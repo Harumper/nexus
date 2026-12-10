@@ -28,6 +28,7 @@ import { relayUpdateResponse } from "../services/update-result-relay.js";
 import { lynisStateFromPackageAction, recordToolState } from "../services/machine-tools.js";
 import { isLynisInstallRequest } from "../services/lynis-ops.js";
 import { recordSignalFromResponse } from "../services/machine-signals.js";
+import { appendTaskProgress, finishTask } from "../services/machine-tasks.js";
 import { updateMachineMetrics, actionsFailed } from "../services/prometheus.js";
 import { redactSensitive } from "../services/audit-redact.js";
 import type {
@@ -334,14 +335,22 @@ async function handleAuthenticatedMessage(
       });
       break;
 
-    case MSG_TYPES.SECURITY_PROGRESS:
+    case MSG_TYPES.SECURITY_PROGRESS: {
       // Relay the Lynis audit progress (live console of the Security tab).
+      // BUGS-R0 2c — also kept on the running audit task, so a page that comes
+      // back gets the lines so far (agent 0.3.0 sends no request_id here: the
+      // lynis lock guarantees a single running audit per machine).
+      const taskId = await appendTaskProgress(machineId, "SECURITY_AUDIT", payload?.line, payload?.percent).catch((err) => {
+        console.error("[Tasks] progress update failed:", err);
+        return null;
+      });
       broadcastToDashboard({
         type: "security.audit.progress",
         machine_id: machineId,
-        data: payload,
+        data: { ...payload, task_id: taskId },
       });
       break;
+    }
 
     default:
       console.warn(`[WS] Unknown message type: ${type}`);
@@ -371,6 +380,7 @@ async function handleActionResponse(
     broadcast: broadcastToDashboard,
     record: recordSecurityScan,
     recordLynis: (id, s) => recordToolState(id, "lynis", s),
+    finishTask: (requestId, outcome) => finishTask(requestId, outcome),
   });
 
   // BUGS-R0 2b — lynis installed / removed through Nexus (any screen). The

@@ -761,9 +761,22 @@ class ApiClient {
   // result arrive via WebSocket (security.audit.progress / .result), and the
   // summary is persisted on the backend for history.
   async securityAudit(id: string) {
-    return this.request<{ success: boolean; request_id: string }>(
+    return this.request<{ success: boolean; request_id: string; task_id: string }>(
       `/machines/${id}/security/audit`,
       { method: "POST" }
+    );
+  }
+
+  // BUGS-R0 2c — a machine's long tasks as the backend followed them (no agent call).
+  async currentTask(id: string, kind: string) {
+    return this.request<{ task: import("../types").MachineTaskView | null }>(
+      `/machines/${id}/tasks/current?kind=${encodeURIComponent(kind)}`
+    );
+  }
+
+  async latestTask(id: string, kind: string) {
+    return this.request<{ task: import("../types").MachineTaskView | null }>(
+      `/machines/${id}/tasks/latest?kind=${encodeURIComponent(kind)}`
     );
   }
 

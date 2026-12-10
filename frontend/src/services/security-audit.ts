@@ -1,5 +1,6 @@
 // BUGS-R0 2a — the Lynis audit dialog's rules (pure, tested in
-// backend/tests/e2e/bugs-r0-lynis.test.ts).
+// backend/tests/e2e/bugs-r0-lynis.test.ts and bugs-r0-tasks.test.ts).
+import type { MachineTaskView } from "../types";
 
 /** The agent kills Lynis after 5 min and answers (agent/internal/actions/security_audit.go). */
 export const AGENT_AUDIT_LIMIT_MS = 5 * 60_000;
@@ -27,6 +28,31 @@ export function auditErrorKey(
   const known = (AUDIT_ERROR_CODES as readonly unknown[]).includes(code) ? (code as AuditErrorCode) : "AUDIT_FAILED";
   if (known === "LYNIS_NOT_INSTALLED" && canInstall) return "auditDialog.errors.LYNIS_NOT_INSTALLED_INSTALL_BUTTON";
   return `auditDialog.errors.${known}`;
+}
+
+/**
+ * BUGS-R0 2c — an audit is already running on the machine (started from
+ * another page, another user, or before the page was left): the start answers
+ * 409 TASK_RUNNING with that task, and the dialog attaches to it.
+ */
+export function runningAuditFrom(err: unknown): MachineTaskView | null {
+  if (!err || typeof err !== "object") return null;
+  const e = err as { status?: unknown; body?: { code?: unknown; task?: unknown } };
+  if (e.status !== 409 || e.body?.code !== "TASK_RUNNING") return null;
+  const task = e.body.task as MachineTaskView | undefined;
+  return task && typeof task.requestId === "string" && task.status === "RUNNING" ? task : null;
+}
+
+/** When the followed audit started (elapsed time and client timeout count from there, not from the page). */
+export function auditStartedAt(task: Pick<MachineTaskView, "startedAt"> | null | undefined, now: number): number {
+  const t = task ? Date.parse(task.startedAt) : NaN;
+  return Number.isFinite(t) && t <= now ? t : now;
+}
+
+/** The backend gave up on our audit (no answer by its deadline). */
+export function isOwnTaskExpiry(msg: { type?: string; data?: unknown }, requestId: string | null): boolean {
+  const d = (msg.data ?? {}) as { request_id?: unknown; status?: unknown };
+  return msg.type === "task.updated" && d.status === "EXPIRED" && requestId !== null && d.request_id === requestId;
 }
 
 /** Whose audit an event belongs to (services/request-owner.ts). */
