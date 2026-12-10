@@ -33,6 +33,18 @@ const URL = process.env.NEXUS_TEST_DATABASE_URL;
 const rid = (n: number) => `req_${n.toString(16).padStart(32, "0")}`;
 let n = 0;
 
+describe("BUGS-R0 2c-1 — the database tests are not skipped in CI", () => {
+  it("CI provides NEXUS_TEST_DATABASE_URL (service postgres in test-backend)", () => {
+    if (process.env.CI) expect(URL, "NEXUS_TEST_DATABASE_URL must be set in CI: the MachineTask tests would be skipped").toBeTruthy();
+    const ci = read(".gitlab-ci.yml");
+    const job = ci.slice(ci.indexOf("\ntest-backend:"), ci.indexOf("\ntest-agent:"));
+    expect(job).toContain("- name: postgres:16-alpine");
+    expect(job).toContain('NEXUS_TEST_DATABASE_URL: "postgresql://nexus_test:nexus-ci-throwaway@postgres:5432/nexus_test"');
+    expect(job).toContain('until DATABASE_URL="$NEXUS_TEST_DATABASE_URL" npx prisma migrate deploy; do');
+    expect(job.indexOf("npx prisma migrate deploy")).toBeLessThan(job.indexOf("- npm run test"));
+  });
+});
+
 describe.skipIf(!URL)("BUGS-R0 2c-1 — MachineTask on a real PostgreSQL", () => {
   let db: PrismaClient;
   const M = "m-task-1";

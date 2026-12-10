@@ -147,6 +147,18 @@ release-version-check:
 test-backend:
   stage: test
   image: node:22-alpine
+  # BUGS-R0 2c — the MachineTask tests run against a REAL PostgreSQL (the
+  # one-running-task rule is a partial unique index): a throwaway service,
+  # same major as production (docker-compose.yml), migrations applied.
+  # These credentials exist only inside this job's network.
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+  variables:
+    POSTGRES_DB: nexus_test
+    POSTGRES_USER: nexus_test
+    POSTGRES_PASSWORD: nexus-ci-throwaway
+    NEXUS_TEST_DATABASE_URL: "postgresql://nexus_test:nexus-ci-throwaway@postgres:5432/nexus_test"
   before_script:
     # bash + curl + jq: the tests run nexus-release.sh, ci-publish-agent-package.sh and ci-release-lib.sh for real.
     # openssl: install-4b runs install-agent.sh's signature check (OpenSSL path) for real.
@@ -158,6 +170,13 @@ test-backend:
   script:
     - npx tsc --noEmit
     - npm run build
+    # The service may still be starting: retry, fail the job after ~60 s.
+    - |
+      i=0
+      until DATABASE_URL="$NEXUS_TEST_DATABASE_URL" npx prisma migrate deploy; do
+        i=$((i+1)); [ "$i" -ge 30 ] && { echo "PostgreSQL service not ready / migrations failed"; exit 1; }
+        sleep 2
+      done
     - npm run test
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'

@@ -5,6 +5,7 @@ import { waitForResponse } from "../services/action-response.js";
 import { sendDispatchError, sendActionWaitError } from "../services/action-http-status.js";
 import { prisma } from "../services/database.js";
 import { getConnectedMachineIds } from "../websocket/sessions.js";
+import { taskManagedRefusal } from "../services/machine-tasks.js";
 
 export async function actionRoutes(app: FastifyInstance): Promise<void> {
   // Dispatch an action and wait for response (synchronous)
@@ -32,6 +33,10 @@ export async function actionRoutes(app: FastifyInstance): Promise<void> {
         timeout?: number;
       };
       const user = getUserFromRequest(request);
+
+      // BUGS-R0 2c — task-managed actions only run through their own route.
+      const asTask = taskManagedRefusal(body.action_id);
+      if (asTask) return reply.code(409).send(asTask);
 
       const result = await dispatchAction(id, body, user?.sub, user?.role);
 
@@ -77,6 +82,10 @@ export async function actionRoutes(app: FastifyInstance): Promise<void> {
       };
       const user = getUserFromRequest(request);
 
+      // BUGS-R0 2c — task-managed actions only run through their own route.
+      const asTask = taskManagedRefusal(body.action_id);
+      if (asTask) return reply.code(409).send(asTask);
+
       const result = await dispatchAction(id, body, user?.sub, user?.role);
 
       if (!result.success) {
@@ -120,6 +129,10 @@ export async function actionRoutes(app: FastifyInstance): Promise<void> {
         online_only?: boolean;
       };
       const user = getUserFromRequest(request);
+
+      // BUGS-R0 2c — task-managed actions only run through their own route.
+      const asTask = taskManagedRefusal(body.action_id);
+      if (asTask) return reply.code(409).send(asTask);
 
       // Determine the target machines
       let targetIds: string[];

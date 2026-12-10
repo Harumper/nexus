@@ -28,6 +28,16 @@ the "Supply chain & agent integrity" section of the README.
   a few seconds, a valid Keycloak session is taken over, otherwise the page is
   reloaded once, then a clear message with a "Sign in again" button is shown.
 
+### Changed — task-managed actions only run through their own route; DB tests in CI (BUGS-R0 2c)
+- The generic action routes (`/actions/sync`, `/actions`, `/actions/batch`)
+  answer `409 ACTION_REQUIRES_TASK` with the route to use for an action that
+  runs as a followed task (`security.audit` → `POST
+  /api/machines/:id/security/audit`): it would otherwise run with no task (no
+  lock, no live resume, no kept result). Nothing is sent to the agent.
+- CI: `test-backend` has a throwaway PostgreSQL 16 service with the
+  migrations applied; the MachineTask tests run there (a guard test fails the
+  job if they would be skipped).
+
 ### Added — long tasks are followed from start to end: the Lynis audit (BUGS-R0 2c-1)
 - New `MachineTask` table (migration `20261210140000_add_machine_task`): a long
   action on a machine, recorded with its request id BEFORE it is sent, then

@@ -25,6 +25,30 @@ export const TASK_RULES: Record<TaskKind, { lockKey: string | null; maxMs: numbe
   SECURITY_AUDIT: { lockKey: "lynis", maxMs: 6 * 60_000 },
 };
 
+/**
+ * Actions run ONLY as tasks, through their own route: the generic action
+ * routes (/actions/sync, /actions, /actions/batch) refuse them — otherwise they
+ * would run with no task (no lock, no live resume, no persisted result).
+ * 2c-2 adds the package check and the system update here.
+ */
+export const TASK_MANAGED_ACTIONS: Record<string, { kind: TaskKind; route: string }> = {
+  "security.audit": { kind: "SECURITY_AUDIT", route: "POST /api/machines/:id/security/audit" },
+};
+
+/** The refusal of a task-managed action on a generic route (409), or null. */
+export function taskManagedRefusal(
+  actionId: unknown,
+): { success: false; code: "ACTION_REQUIRES_TASK"; error: string; route: string } | null {
+  if (typeof actionId !== "string" || !Object.prototype.hasOwnProperty.call(TASK_MANAGED_ACTIONS, actionId)) return null;
+  const { route } = TASK_MANAGED_ACTIONS[actionId];
+  return {
+    success: false,
+    code: "ACTION_REQUIRES_TASK",
+    error: `'${actionId}' runs as a followed task: use ${route}`,
+    route,
+  };
+}
+
 export const TASK_KEEP_PER_KIND = 100;
 export const TASK_LOG_MAX_LINES = 500;
 export const TASK_ERROR_MAX = 2000;
