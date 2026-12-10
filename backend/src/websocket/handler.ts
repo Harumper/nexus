@@ -27,6 +27,7 @@ import { relaySecurityAuditResponse } from "../services/security-audit-relay.js"
 import { relayUpdateResponse } from "../services/update-result-relay.js";
 import { lynisStateFromPackageAction, recordToolState } from "../services/machine-tools.js";
 import { isLynisInstallRequest } from "../services/lynis-ops.js";
+import { recordSignalFromResponse } from "../services/machine-signals.js";
 import { updateMachineMetrics, actionsFailed } from "../services/prometheus.js";
 import { redactSensitive } from "../services/audit-redact.js";
 import type {
@@ -358,6 +359,9 @@ async function handleActionResponse(
   if (payload.request_id) {
     resolveResponse(payload.request_id, payload);
   }
+
+  // BUGS-R0 2e — keep the last health / certificate answer for the machine page.
+  recordSignalFromResponse(machineId, payload);
 
   // Security audit (async dispatch): a success is persisted (history, posture
   // alerts) and broadcast as security.audit.result; a failure is broadcast as

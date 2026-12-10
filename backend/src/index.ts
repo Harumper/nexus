@@ -32,6 +32,7 @@ import { firewallRoutes } from "./routes/firewall.js";
 import { networkRoutes } from "./routes/network.js";
 import { sshRoutes } from "./routes/ssh.js";
 import { securityRoutes } from "./routes/security.js";
+import { signalsRoutes } from "./routes/signals.js";
 import { bulkRoutes } from "./routes/bulk.js";
 import { integrationsRoutes } from "./routes/integrations.js";
 import { packagesRoutes } from "./routes/packages.js";
@@ -277,6 +278,7 @@ async function main() {
   await app.register(networkRoutes);
   await app.register(sshRoutes);
   await app.register(securityRoutes);
+  await app.register(signalsRoutes); // BUGS-R0 2e
   await app.register(bulkRoutes);
   await app.register(integrationsRoutes);
   await app.register(packagesRoutes);

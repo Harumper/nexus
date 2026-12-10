@@ -12,5 +12,6 @@
   "securityDetail": "dont {{count}} de sécurité",
   "expiresIn": "Expire dans {{days}}j",
   "certsOk_one": "{{count}} cert OK · prochain renouvellement dans {{days}}j",
-  "certsOk_other": "{{count}} certs OK · prochain renouvellement dans {{days}}j"
+  "certsOk_other": "{{count}} certs OK · prochain renouvellement dans {{days}}j",
+  "checkedAt": "Vérifié le {{date}} — Recharger interroge l'agent"
 }

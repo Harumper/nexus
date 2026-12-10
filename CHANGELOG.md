@@ -28,6 +28,16 @@ the "Supply chain & agent integrity" section of the README.
   a few seconds, a valid Keycloak session is taken over, otherwise the page is
   reloaded once, then a clear message with a "Sign in again" button is shown.
 
+### Changed — the machine page no longer polls the agent (BUGS-R0 2e)
+- The "Attention required" panel shows the health and certificate signals the
+  backend last saw (new `GET /api/machines/:id/signals`, kept from every
+  `system.health_summary` / `ssl.scan` answer, including the alert
+  evaluators'), with the date they were obtained. It re-reads them every
+  minute only while the browser tab is visible — no agent call. Before, each
+  open page ran both actions on the agent every 60 s, even in a hidden tab.
+- The agent is asked only when the backend knows nothing yet (after a backend
+  restart: the signals are kept in memory) or when the user clicks "Reload".
+
 ### Added — the Security tab knows whether Lynis is installed (BUGS-R0 2b)
 - The Security tab shows the right button for the known Lynis state: "Run the
   audit" with the Lynis version when it is installed, "Install Lynis"

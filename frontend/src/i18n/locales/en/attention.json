@@ -12,5 +12,6 @@
   "securityDetail": "incl. {{count}} security",
   "expiresIn": "Expires in {{days}}d",
   "certsOk_one": "{{count}} cert OK · next renewal in {{days}}d",
-  "certsOk_other": "{{count}} certs OK · next renewal in {{days}}d"
+  "certsOk_other": "{{count}} certs OK · next renewal in {{days}}d",
+  "checkedAt": "Checked on {{date}} — Reload asks the agent"
 }

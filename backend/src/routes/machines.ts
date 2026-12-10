@@ -33,6 +33,7 @@ import { isSudoersOutdated, getExpectedSudoersHash } from "../services/sudoers-v
 import { isAgentSupported, MIN_AGENT_VERSION } from "../services/build-info.js";
 import { agentArchOf } from "../services/agent-binaries.js";
 import { agentInstallUrlProblem, describeAgentUrlProblem } from "../services/agent-install-url.js";
+import { forgetSignals } from "../services/machine-signals.js";
 
 interface MachineForBootstrap {
   id: string;
@@ -435,6 +436,7 @@ export async function machineRoutes(app: FastifyInstance): Promise<void> {
 
       try {
         await prisma.machine.delete({ where: { id } });
+        forgetSignals(id); // BUGS-R0 2e
         evictMachine(id); // drop its live metrics buffer
       } catch (err: any) {
         request.log.error({ err, machineId: id }, "[Machines] Delete failed");

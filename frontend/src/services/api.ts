@@ -734,6 +734,11 @@ class ApiClient {
     }>("/integrations/nautilus/snapshot");
   }
 
+  // BUGS-R0 2e — health / certificate signals as last known by the backend (no agent call).
+  async machineSignals(id: string) {
+    return this.request<import("./attention-policy").KnownSignals>(`/machines/${id}/signals`);
+  }
+
   // SSL scan
   async sslScan(id: string) {
     return this.request<{

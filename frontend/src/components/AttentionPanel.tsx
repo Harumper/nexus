@@ -5,6 +5,7 @@ import {
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { MachineAttentionData } from "../hooks/useMachineAttention";
+import { formatDateTime } from "../lib/format";
 
 interface Props {
   data: MachineAttentionData;
@@ -26,7 +27,9 @@ interface Props {
  */
 export default function AttentionPanel({ data, onTabChange, onShowFailedServices }: Props) {
   const { t } = useTranslation(["attention", "common"]);
-  const { updatesCount, securityUpdates, minCertDays, loading, error, reload } = data;
+  const { updatesCount, securityUpdates, minCertDays, loading, error, reload, healthAt, sslAt } = data;
+  // BUGS-R0 2e — the signals shown are the last known ones: say when they were obtained.
+  const checkedAt = [healthAt, sslAt].filter((d): d is string => Boolean(d)).sort()[0] ?? null;
   // Null guard: if the agent is unreachable, some sources may return
   // null instead of an empty array — we normalize to avoid a
   // `.filter/.length of null` crash at render.
@@ -52,6 +55,12 @@ export default function AttentionPanel({ data, onTabChange, onShowFailedServices
           {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
         </button>
       </div>
+
+      {checkedAt && (
+        <div className="text-[10px] mb-2" style={{ color: "var(--nx-text-weak)" }} data-testid="attention-checked-at">
+          {t("checkedAt", { date: formatDateTime(checkedAt) })}
+        </div>
+      )}
 
       {error && (
         <div className="rounded px-2 py-1.5 text-[11px] mb-2" style={{ background: "var(--nx-danger-subtle)", color: "var(--nx-danger)" }}>

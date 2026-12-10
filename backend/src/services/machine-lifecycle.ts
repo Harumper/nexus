@@ -1,6 +1,7 @@
 import { prisma } from "./database.js";
 import { broadcastToDashboard } from "../websocket/dashboard.js";
 import { redactSensitive } from "./audit-redact.js";
+import { forgetSignals } from "./machine-signals.js";
 
 async function getSetting(key: string, defaultValue: number): Promise<number> {
   const setting = await prisma.setting.findUnique({ where: { key } });
@@ -101,6 +102,7 @@ export async function checkMachineLifecycle(): Promise<void> {
     });
     const deleteIds = toDelete.map(m => m.id);
     await prisma.machine.deleteMany({ where: { id: { in: deleteIds } } });
+    deleteIds.forEach(forgetSignals); // BUGS-R0 2e
     for (const machine of toDelete) {
       console.log(`[Lifecycle] Machine ${machine.name} (${machine.id}) → DELETED`);
     }
