@@ -9,7 +9,11 @@
 //            refresh (system.package_list runs apt-get update) and one retry.
 //            Installing a Lynis already installed by hand is harmless: apt says
 //            "already the newest version" and succeeds.
+//   BUGS-R0 2c — the install is a PACKAGE_INSTALL task and the index refresh a
+//   PACKAGE_CHECK task (apt lock): refused with 409 + the running task during
+//   an update; the task is closed before this flow wakes up (handler order).
 import { randomUUID } from "node:crypto";
+import type { StartedTask } from "./task-dispatch.js";
 import {
   classifyReadError,
   detectLynis,
@@ -38,11 +42,14 @@ export interface LynisOpsDeps {
     s: { installed: boolean; version?: string | null; path?: string | null; source: ToolSource },
   ) => Promise<ToolState>;
   broadcast: (msg: { type: string; machine_id: string; data: unknown }) => void;
+  /** package.install lynis as a PACKAGE_INSTALL task (services/task-dispatch.ts). */
+  startInstall: (machineId: string, user: { sub?: string; role?: string }) => Promise<StartedTask>;
+  /** apt-get update as a PACKAGE_CHECK task (services/package-check.ts); resolves when it ended. */
+  refreshIndex: (machineId: string, user: { sub?: string; role?: string }) => Promise<StartedTask>;
 }
 
 export const RECHECK_READ_TIMEOUT_MS = 15_000;
 export const INSTALL_TIMEOUT_MS = 240_000;
-export const INDEX_REFRESH_TIMEOUT_MS = 120_000;
 const OUTPUT_TAIL_LINES = 15;
 
 /** Nothing was sent (RBAC, agent not connected…): the route answers with it. */
@@ -88,34 +95,41 @@ function tail(output: unknown): string {
   return lines.slice(-OUTPUT_TAIL_LINES).join("\n").slice(-2_000);
 }
 
-async function installOnce(machineId: string, user: User, deps: LynisOpsDeps, first?: DispatchResult) {
-  const sent =
-    first ?? (await deps.dispatch(machineId, { action_id: "package.install", params: { packages: ["lynis"] } }, user.sub, user.role));
-  if (!sent.success || !sent.requestId) throw new DispatchRefusedError(sent);
-  ownInstallRequests.add(sent.requestId);
+/** An apt task did not start (busy, refused, invalid…). */
+export class TaskNotStartedError extends Error {
+  constructor(readonly started: Exclude<StartedTask, { ok: true }>) {
+    super(
+      started.reason === "busy"
+        ? `an apt task (${started.running.kind}) is running on this machine`
+        : started.reason === "refused"
+          ? started.refusal.error || "dispatch refused"
+          : started.reason === "invalid"
+            ? started.error
+            : "machine not found",
+    );
+  }
+}
+
+async function waitInstall(requestId: string, deps: LynisOpsDeps) {
+  ownInstallRequests.add(requestId);
   try {
-    return (await deps.wait(sent.requestId, INSTALL_TIMEOUT_MS)) as { success?: boolean; output?: string } | null;
+    return (await deps.wait(requestId, INSTALL_TIMEOUT_MS)) as { success?: boolean; output?: string } | null;
   } finally {
-    ownInstallRequests.delete(sent.requestId);
+    ownInstallRequests.delete(requestId);
   }
 }
 
 export type InstallStart =
   | { ok: true; operationId: string; done: Promise<void> }
-  | { ok: false; refusal: DispatchResult };
+  | { ok: false; notStarted: Exclude<StartedTask, { ok: true }> };
 
 /**
  * Sends package.install at once (a refusal — RBAC, agent offline — is returned
  * synchronously), then follows it in the background and broadcasts the outcome.
  */
 export async function startLynisInstall(machineId: string, user: User, deps: LynisOpsDeps): Promise<InstallStart> {
-  const first = await deps.dispatch(
-    machineId,
-    { action_id: "package.install", params: { packages: ["lynis"] } },
-    user.sub,
-    user.role,
-  );
-  if (!first.success || !first.requestId) return { ok: false, refusal: first };
+  const first = await deps.startInstall(machineId, user);
+  if (!first.ok) return { ok: false, notStarted: first };
   ownInstallRequests.add(first.requestId); // before its answer can arrive
   const operationId = randomUUID();
   const send = (data: Record<string, unknown>) =>
@@ -123,13 +137,15 @@ export async function startLynisInstall(machineId: string, user: User, deps: Lyn
 
   const done = (async () => {
     try {
-      let data = await installOnce(machineId, user, deps, first);
+      let data = await waitInstall(first.requestId, deps);
       if (data?.success !== true && /Unable to locate package lynis|has no installation candidate/i.test(String(data?.output ?? ""))) {
-        // Stale or empty apt index: refresh it once (apt-get update), retry once.
-        const refresh = await deps.dispatch(machineId, { action_id: "system.package_list" }, user.sub, user.role);
-        if (!refresh.success || !refresh.requestId) throw new DispatchRefusedError(refresh);
-        await deps.wait(refresh.requestId, INDEX_REFRESH_TIMEOUT_MS);
-        data = await installOnce(machineId, user, deps);
+        // Stale or empty apt index: refresh it once (apt-get update, a
+        // PACKAGE_CHECK task — it also refreshes the Updates list), retry once.
+        const refresh = await deps.refreshIndex(machineId, user);
+        if (!refresh.ok) throw new TaskNotStartedError(refresh);
+        const again = await deps.startInstall(machineId, user);
+        if (!again.ok) throw new TaskNotStartedError(again);
+        data = await waitInstall(again.requestId, deps);
       }
       if (data?.success !== true) {
         const notFound = /Unable to locate package lynis|has no installation candidate/i.test(String(data?.output ?? ""));

@@ -65,7 +65,14 @@ describe("BUGS-R0 2c — task-managed actions are refused by the generic routes"
   });
 
   it("the list: only known task kinds, each with its own route; lookalikes are not caught", () => {
-    expect(Object.keys(TASK_MANAGED_ACTIONS)).toEqual(["security.audit", "system.package_list", "system.update", "system.update_security"]);
+    expect(Object.keys(TASK_MANAGED_ACTIONS)).toEqual([
+      "security.audit",
+      "system.package_list",
+      "system.update",
+      "system.update_security",
+      "package.install",
+      "package.remove",
+    ]);
     expect(taskManagedRefusal("security.audit.progress")).toBeNull();
     expect(taskManagedRefusal("toString")).toBeNull();
     expect(taskManagedRefusal(undefined)).toBeNull();

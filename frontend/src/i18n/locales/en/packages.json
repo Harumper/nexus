@@ -8,5 +8,21 @@
   "confirmInstall": "Install \"{{name}}\"?",
   "confirmRemove": "Uninstall \"{{name}}\"?",
   "toastInstalled": "\"{{name}}\" installed",
-  "toastRemoved": "\"{{name}}\" uninstalled"
+  "toastRemoved": "\"{{name}}\" uninstalled",
+  "aptBusy": "An apt task is already running on this machine ({{kind}}): try again once it has ended.",
+  "expired": "No answer from the agent before the limit (15 min): check the package's real state on the machine.",
+  "errors": {
+    "APT_LOCKED": "{{name}}: apt is locked by another process on the machine. {{error}}",
+    "PACKAGE_NOT_FOUND": "{{name}}: package not found in the machine's repositories (or not installed). {{error}}",
+    "PACKAGE_FAILED": "{{name}}: the apt operation failed. {{error}}"
+  },
+  "taskKinds": {
+    "PACKAGE_CHECK": "update check",
+    "SYSTEM_UPDATE": "system update",
+    "SYSTEM_UPDATE_SECURITY": "security update",
+    "PACKAGE_INSTALL": "package install",
+    "PACKAGE_REMOVE": "package removal"
+  },
+  "runningInstall": "Installing {{name}}… (it goes on if you leave the tab)",
+  "runningRemove": "Removing {{name}}… (it goes on if you leave the tab)"
 }

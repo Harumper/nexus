@@ -36,6 +36,7 @@ import { securityRoutes } from "./routes/security.js";
 import { signalsRoutes } from "./routes/signals.js";
 import { taskRoutes } from "./routes/tasks.js";
 import { updatesRoutes } from "./routes/updates.js";
+import { packageTaskRoutes } from "./routes/packages-tasks.js";
 import { expireOverdue, onTaskExpired } from "./services/machine-tasks.js";
 import { bulkRoutes } from "./routes/bulk.js";
 import { integrationsRoutes } from "./routes/integrations.js";
@@ -285,6 +286,7 @@ async function main() {
   await app.register(signalsRoutes); // BUGS-R0 2e
   await app.register(taskRoutes); // BUGS-R0 2c
   await app.register(updatesRoutes); // BUGS-R0 2c-2
+  await app.register(packageTaskRoutes); // BUGS-R0 2c
   await app.register(bulkRoutes);
   await app.register(integrationsRoutes);
   await app.register(packagesRoutes);

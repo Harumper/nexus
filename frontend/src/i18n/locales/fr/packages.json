@@ -8,5 +8,21 @@
   "confirmInstall": "Installer \"{{name}}\" ?",
   "confirmRemove": "Désinstaller \"{{name}}\" ?",
   "toastInstalled": "\"{{name}}\" installé",
-  "toastRemoved": "\"{{name}}\" désinstallé"
+  "toastRemoved": "\"{{name}}\" désinstallé",
+  "aptBusy": "Une tâche apt est déjà en cours sur cette machine ({{kind}}) : réessaie quand elle sera terminée.",
+  "expired": "Pas de réponse de l'agent avant la limite (15 min) : vérifie l'état réel du paquet sur la machine.",
+  "errors": {
+    "APT_LOCKED": "{{name}} : apt est verrouillé par un autre processus sur la machine. {{error}}",
+    "PACKAGE_NOT_FOUND": "{{name}} : paquet introuvable dans les dépôts de la machine (ou non installé). {{error}}",
+    "PACKAGE_FAILED": "{{name}} : l'opération apt a échoué. {{error}}"
+  },
+  "taskKinds": {
+    "PACKAGE_CHECK": "vérification des mises à jour",
+    "SYSTEM_UPDATE": "mise à jour système",
+    "SYSTEM_UPDATE_SECURITY": "mise à jour de sécurité",
+    "PACKAGE_INSTALL": "installation de paquet",
+    "PACKAGE_REMOVE": "désinstallation de paquet"
+  },
+  "runningInstall": "Installation de {{name}} en cours… (elle continue si tu quittes l'onglet)",
+  "runningRemove": "Désinstallation de {{name}} en cours… (elle continue si tu quittes l'onglet)"
 }

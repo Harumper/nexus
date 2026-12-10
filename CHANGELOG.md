@@ -28,6 +28,27 @@ the "Supply chain & agent integrity" section of the README.
   a few seconds, a valid Keycloak session is taken over, otherwise the page is
   reloaded once, then a clear message with a "Sign in again" button is shown.
 
+### Fixed — package install / remove are followed tasks (BUGS-R0 2c)
+- `package.install` / `package.remove` run as `PACKAGE_INSTALL` /
+  `PACKAGE_REMOVE` tasks under the `apt` lock (new routes `POST
+  /api/machines/:id/packages/{install,remove}` with `{"packages": [...]}`,
+  names validated, nothing else passed to the agent). An install during a
+  system update, a check or another install is refused (`409 TASK_RUNNING`,
+  with the running task). The generic action routes refuse both actions.
+- The outcome is apt's REAL one: before, the Packages tab said "installed"
+  whenever the agent answered, even when apt had failed (agent 0.3.0 reports
+  it in `data.success`). Failures are classified (apt locked, package not
+  found, failed) and shown with apt's last line.
+- The Packages tab finds a running install / removal again when it comes back
+  ("Installing nginx… it goes on if you leave the tab").
+- The Security tab's "Install Lynis" goes through the same tasks (its index
+  refresh is a `PACKAGE_CHECK` task, which also refreshes the Updates list).
+- Fleet install / removal: one task per machine (a machine busy with apt is
+  skipped, with the reason). Fixed: the bulk dialog sent `name` where the
+  agent expects `packages`, so a bulk install / removal always failed.
+- `MachineTask.params` (migration `20261210160000_machine_task_params`): the
+  validated params of a task (which packages).
+
 ### Fixed — the list of updates and the system update survive leaving the page (BUGS-R0 2c-2)
 - The list of pending updates is kept (a `PACKAGE_CHECK` task, with the holds
   and its date): the Updates panel opens on it ("List checked on …") instead

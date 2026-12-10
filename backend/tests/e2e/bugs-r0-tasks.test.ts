@@ -58,7 +58,8 @@ describe.skipIf(!URL)("BUGS-R0 2c-1 — MachineTask on a real PostgreSQL", () =>
     await db.$disconnect();
   });
   beforeEach(async () => {
-    await db.machineTask.deleteMany({});
+    // only this file's machines: the DB test files run in parallel on one database
+    await db.machineTask.deleteMany({ where: { machineId: { in: [M, "m-task-2"] } } });
     _resetLiveTasksForTests();
     onTaskExpired(null);
   });

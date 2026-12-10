@@ -47,6 +47,30 @@ vi.mock("../../src/middleware/auth.js", () => ({
 vi.mock("../../src/services/action-dispatcher.js", () => ({
   dispatchAction: (...args: any[]) => m.dispatch.dispatchAction(...args),
 }));
+// BUGS-R0 2c — the install / index refresh are apt tasks (their DB side is
+// tested in bugs-r0-package-tasks.test.ts): here they go straight to the fake agent.
+vi.mock("../../src/services/lynis-ops-deps.js", async () => {
+  const { waitForResponse } = await import("../../src/services/action-response.js");
+  const { recordToolState } = await import("../../src/services/machine-tools.js");
+  const send = async (machineId: string, action: any, user: any) => {
+    const r = await m.dispatch.dispatchAction(machineId, action, user?.sub, user?.role);
+    return r.success && r.requestId ? { ok: true, taskId: "task-" + r.requestId, requestId: r.requestId } : { ok: false, reason: "refused", refusal: r };
+  };
+  return {
+    lynisDeps: {
+      dispatch: (...a: any[]) => m.dispatch.dispatchAction(...a),
+      wait: waitForResponse,
+      record: (id: string, s: any) => recordToolState(id, "lynis", s),
+      broadcast: (msg: any) => m.broadcasts.push(msg),
+      startInstall: (id: string, user: any) => send(id, { action_id: "package.install", params: { packages: ["lynis"] } }, user),
+      refreshIndex: async (id: string, user: any) => {
+        const r: any = await send(id, { action_id: "system.package_list", params: {} }, user);
+        if (r.ok) await waitForResponse(r.requestId, 5_000);
+        return r;
+      },
+    },
+  };
+});
 
 import { securityRoutes } from "../../src/routes/security.js";
 import { resolveResponse } from "../../src/services/action-response.js";

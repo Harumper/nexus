@@ -171,7 +171,8 @@
     "errors": {
       "LYNIS_INSTALL_FAILED": "L'installation de Lynis a échoué :\n{{error}}",
       "LYNIS_NOT_AVAILABLE": "Le paquet lynis est introuvable dans les dépôts apt de la machine, même après rafraîchissement de l'index (dépôt universe désactivé ?).\n{{error}}",
-      "LYNIS_INSTALL_TIMEOUT": "Pas de réponse de l'agent pendant l'installation. Clique sur « Revérifier » pour voir l'état réel. {{error}}"
+      "LYNIS_INSTALL_TIMEOUT": "Pas de réponse de l'agent pendant l'installation. Clique sur « Revérifier » pour voir l'état réel. {{error}}",
+      "APT_BUSY": "Une tâche apt est en cours sur cette machine ({{kind}}) : réessaie quand elle sera terminée."
     }
   },
   "lastAudit": "Dernier audit le {{date}}."

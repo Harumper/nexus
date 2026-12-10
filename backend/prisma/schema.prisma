@@ -452,6 +452,7 @@ model MachineTask {
   status     MachineTaskStatus @default(RUNNING)
   requestId  String            @unique
   userId     String?
+  params     Json? // the action's (validated) params: which packages, for a screen that comes back
   progress   Int               @default(0)
   log        String? // last output lines, written when the task ends (live: in memory)
   result     Json? // the full result (SUCCEEDED)

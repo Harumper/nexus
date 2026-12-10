@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { formatDateTime } from "../lib/format";
+import { busyAptKind } from "../services/package-task";
 import { useAuth } from "../hooks/useAuth";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { requestEventOwner } from "../services/request-owner";
@@ -43,7 +44,7 @@ export default function LynisControl({
   /** The tab hides its "run an audit" empty state when Lynis must be installed first. */
   onViewChange?: (view: LynisView) => void;
 }) {
-  const { t } = useTranslation("security");
+  const { t } = useTranslation(["security", "packages"]);
   const { user } = useAuth();
   const { confirm, ConfirmDialogElement } = useConfirm();
   const [state, setState] = useState<LynisToolState | null>(null);
@@ -157,7 +158,13 @@ export default function LynisControl({
     } catch (err) {
       installingRef.current = false;
       setInstalling(false);
-      setInstallError(getErrorMessage(err, t("lynis.errors.LYNIS_INSTALL_FAILED", { error: "" })));
+      // BUGS-R0 2c — an apt task (update, check, install) holds the machine
+      const busy = busyAptKind(err);
+      setInstallError(
+        busy !== null
+          ? t("lynis.errors.APT_BUSY", { kind: t(`packages:taskKinds.${busy}`, { defaultValue: busy }) })
+          : getErrorMessage(err, t("lynis.errors.LYNIS_INSTALL_FAILED", { error: "" }))
+      );
     }
   };
 

@@ -22,11 +22,42 @@ export interface TaskDispatchDeps {
 }
 const realDeps: TaskDispatchDeps = { dispatch: dispatchAction, startTask, discardTask };
 
+/** Debian package names (CLAUDE.md "Validation regexes"); the agent re-validates. */
+export const PACKAGE_NAME_RE = /^[a-z0-9][a-z0-9+.\-]*$/;
+export const MAX_PACKAGES_PER_TASK = 50;
+
+/**
+ * The params a task-managed action accepts — nothing else reaches the agent
+ * (the routes and /api/bulk/dispatch pass user input here).
+ * Returns the params to send, or an error.
+ */
+export function taskParams(
+  actionId: string,
+  params: Record<string, unknown> | undefined,
+): { ok: true; params: Record<string, unknown> } | { ok: false; error: string } {
+  const p = params ?? {};
+  if (actionId === "package.install" || actionId === "package.remove") {
+    const extra = Object.keys(p).filter((k) => k !== "packages");
+    if (extra.length > 0) return { ok: false, error: `unexpected parameter(s): ${extra.join(", ")}` };
+    const pk = p.packages;
+    if (!Array.isArray(pk) || pk.length === 0) return { ok: false, error: "'packages' must be a non-empty list of package names" };
+    if (pk.length > MAX_PACKAGES_PER_TASK) return { ok: false, error: `at most ${MAX_PACKAGES_PER_TASK} packages per task` };
+    for (const n of pk) {
+      if (typeof n !== "string" || n.length > 128 || !PACKAGE_NAME_RE.test(n)) return { ok: false, error: `invalid package name: ${String(n).slice(0, 64)}` };
+    }
+    return { ok: true, params: { packages: [...new Set(pk as string[])] } };
+  }
+  // check, updates, audit: no parameter at all
+  if (Object.keys(p).length > 0) return { ok: false, error: `${actionId} takes no parameter` };
+  return { ok: true, params: {} };
+}
+
 export type StartedTask =
   | { ok: true; taskId: string; requestId: string }
   | { ok: false; reason: "busy"; running: TaskBusyError["running"] }
   | { ok: false; reason: "not_found" }
-  | { ok: false; reason: "refused"; refusal: Refusal };
+  | { ok: false; reason: "refused"; refusal: Refusal }
+  | { ok: false; reason: "invalid"; error: string };
 
 /**
  * `user` undefined = an internal start (trusted, like dispatchAction's
@@ -41,16 +72,18 @@ export async function startTaskedAction(
 ): Promise<StartedTask> {
   const managed = TASK_MANAGED_ACTIONS[actionId];
   if (!managed) throw new Error(`${actionId} is not a task-managed action`);
+  const checked = taskParams(actionId, params);
+  if (!checked.ok) return { ok: false, reason: "invalid", error: checked.error };
   const requestId = newRequestId();
   let taskId: string;
   try {
-    taskId = (await deps.startTask(machineId, managed.kind, requestId, user?.sub)).id;
+    taskId = (await deps.startTask(machineId, managed.kind, requestId, user?.sub, undefined, undefined, checked.params)).id;
   } catch (err) {
     if (err instanceof TaskBusyError) return { ok: false, reason: "busy", running: err.running };
     if (err instanceof TaskMachineNotFoundError) return { ok: false, reason: "not_found" };
     throw err;
   }
-  const result = await deps.dispatch(machineId, { action_id: actionId, params: params ?? {} }, user?.sub, user?.role, { requestId });
+  const result = await deps.dispatch(machineId, { action_id: actionId, params: checked.params }, user?.sub, user?.role, { requestId });
   if (!result.success || !result.requestId) {
     await deps.discardTask(taskId);
     return { ok: false, reason: "refused", refusal: result };

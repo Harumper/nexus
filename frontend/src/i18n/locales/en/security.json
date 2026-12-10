@@ -171,7 +171,8 @@
     "errors": {
       "LYNIS_INSTALL_FAILED": "Installing Lynis failed:\n{{error}}",
       "LYNIS_NOT_AVAILABLE": "The lynis package is not in the machine's apt repositories, even after refreshing the index (universe repository disabled?).\n{{error}}",
-      "LYNIS_INSTALL_TIMEOUT": "No answer from the agent during the install. Click \"Check again\" to see the real state. {{error}}"
+      "LYNIS_INSTALL_TIMEOUT": "No answer from the agent during the install. Click \"Check again\" to see the real state. {{error}}",
+      "APT_BUSY": "An apt task is running on this machine ({{kind}}): try again once it has ended."
     }
   },
   "lastAudit": "Last audit on {{date}}."

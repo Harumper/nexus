@@ -13,6 +13,7 @@ import { sendDispatchError, sendActionWaitError } from "../services/action-http-
 import { getToolState } from "../services/machine-tools.js";
 import { DispatchRefusedError, recheckLynis, startLynisInstall } from "../services/lynis-ops.js";
 import { lynisDeps } from "../services/lynis-ops-deps.js";
+import { sendTaskNotStarted } from "../services/task-http.js";
 
 export async function securityRoutes(app: FastifyInstance): Promise<void> {
   // Runs a Lynis audit ASYNCHRONOUSLY: we dispatch and immediately return the
@@ -102,7 +103,7 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
       const { id } = request.params as { id: string };
       const user = getUserFromRequest(request);
       const started = await startLynisInstall(id, { sub: user?.sub, role: user?.role }, lynisDeps);
-      if (!started.ok) return sendDispatchError(reply, started.refusal);
+      if (!started.ok) return sendTaskNotStarted(reply, started.notStarted);
       return reply.code(202).send({ success: true, operation_id: started.operationId });
     }
   );

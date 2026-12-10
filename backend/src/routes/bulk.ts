@@ -154,7 +154,12 @@ export async function bulkRoutes(app: FastifyInstance): Promise<void> {
             machineId: machine.id,
             machineName: machine.name,
             success: false,
-            error: started.reason === "not_found" ? "Machine not found" : started.refusal.error || "dispatch failed",
+            error:
+              started.reason === "not_found"
+                ? "Machine not found"
+                : started.reason === "invalid"
+                  ? started.error
+                  : started.refusal.error || "dispatch failed",
           };
         }
         try {

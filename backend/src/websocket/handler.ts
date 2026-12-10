@@ -30,6 +30,7 @@ import { isLynisInstallRequest } from "../services/lynis-ops.js";
 import { recordSignalFromResponse } from "../services/machine-signals.js";
 import { APT_UPDATE_KINDS, appendTaskProgress, finishTask } from "../services/machine-tasks.js";
 import { startPackageCheck } from "../services/package-check.js";
+import { relayPackageResponse } from "../services/package-task-relay.js";
 import { packageCheckDeps } from "../services/package-check-deps.js";
 import { updateMachineMetrics, actionsFailed } from "../services/prometheus.js";
 import { redactSensitive } from "../services/audit-redact.js";
@@ -373,6 +374,13 @@ async function handleActionResponse(
   // Read BEFORE resolving the wait (the install flow then forgets the id).
   const ownLynisInstall = isLynisInstallRequest(payload.request_id);
 
+  // BUGS-R0 2c — a package install/remove task is closed BEFORE its waiters
+  // wake up (the Lynis install chains apt tasks: the lock must be free).
+  const packageOutcome = await relayPackageResponse(machineId, payload, {
+    broadcast: broadcastToDashboard,
+    finishTask: (requestId, outcome) => finishTask(requestId, outcome),
+  });
+
   // Resolve the promise if someone is waiting for this response
   if (payload.request_id) {
     resolveResponse(payload.request_id, payload);
@@ -410,7 +418,7 @@ async function handleActionResponse(
     // internal start (no user): the list re-check after a successful update
     onSucceeded: (id) => startPackageCheck(id, undefined, packageCheckDeps),
   });
-  const succeeded = updateOutcome ?? payload.success;
+  const succeeded = updateOutcome ?? packageOutcome?.success ?? payload.success;
 
   const action = succeeded ? "ACTION_COMPLETE" : "ACTION_FAILED";
 

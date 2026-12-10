@@ -162,6 +162,8 @@ export interface MachineTaskView {
   finishedAt: string | null;
   errorCode: string | null;
   error: string | null;
+  /** The action's params (e.g. { packages: [...] } for a package task). */
+  params?: unknown;
   log?: string[];
   result?: unknown;
 }

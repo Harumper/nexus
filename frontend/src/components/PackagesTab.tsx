@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { formatBytes as fmtBytes } from "../lib/format";
 import { Search, Package, Download, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -6,6 +6,17 @@ import { useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useConfirm } from "./ui";
+import { useWebSocket } from "../hooks/useWebSocket";
+import type { WSDashboardMessage } from "../types";
+import { requestEventOwner } from "../services/request-owner";
+import {
+  PACKAGE_CLIENT_TIMEOUT_MS,
+  PACKAGE_TASK_KINDS,
+  busyAptKind,
+  packageFailureKey,
+  taskPackages,
+  type PackageResultEvent,
+} from "../services/package-task";
 
 interface PackagesTabProps {
   machineId: string;
@@ -70,30 +81,117 @@ export default function PackagesTab({ machineId }: PackagesTabProps) {
 
   useEffect(() => { doSearch(); }, [doSearch]);
 
+  // BUGS-R0 2c — install / remove are apt TASKS: the outcome is the agent's
+  // REAL answer (`package.result`, matched by request_id), not the HTTP reply;
+  // a running one is found again when the tab comes back.
+  const requestIdRef = useRef<string | null>(null);
+  const pendingRef = useRef<WSDashboardMessage[]>([]);
+  const actingRef = useRef<{ name: string; kind: "install" | "remove" } | null>(null);
+  useEffect(() => {
+    actingRef.current = acting;
+  }, [acting]);
+
+  const finish = useCallback(
+    (ev: PackageResultEvent) => {
+      const cur = actingRef.current;
+      if (!cur) return;
+      actingRef.current = null;
+      requestIdRef.current = null;
+      setActing(null);
+      if (ev.success) {
+        toast.success(cur.kind === "install" ? t("toastInstalled", { name: cur.name }) : t("toastRemoved", { name: cur.name }));
+      } else {
+        const last = (ev.output_tail || "").split("\n").filter(Boolean).slice(-1)[0] ?? "";
+        toast.error(t(packageFailureKey(ev.code), { name: cur.name, error: ev.error || last }));
+      }
+    },
+    [t]
+  );
+
+  const handleWs = useCallback(
+    (msg: WSDashboardMessage) => {
+      if (msg.machine_id !== machineId) return;
+      if (msg.type === "package.result") {
+        const owner = requestEventOwner((msg.data as { request_id?: unknown })?.request_id, requestIdRef.current);
+        if (owner === "pending") pendingRef.current.push(msg);
+        else if (owner === "mine") finish(msg.data as PackageResultEvent);
+      } else if (msg.type === "task.updated") {
+        const d = msg.data as { request_id?: unknown; status?: unknown };
+        if (d.status === "EXPIRED" && d.request_id && d.request_id === requestIdRef.current) {
+          finish({ request_id: null, action_id: "", success: false, code: "PACKAGE_FAILED", packages: [], error: t("expired"), output_tail: "" });
+        }
+      }
+    },
+    [machineId, finish, t]
+  );
+  const { connected } = useWebSocket({ onMessage: handleWs });
+  const connectedRef = useRef(false);
+  connectedRef.current = connected;
+
+  // Coming back: an install / remove still running on this machine.
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .currentTask(machineId, PACKAGE_TASK_KINDS)
+      .then(({ task }) => {
+        if (cancelled || !task || actingRef.current) return;
+        requestIdRef.current = task.requestId;
+        const next = { name: taskPackages(task).join(", ") || "?", kind: task.kind === "PACKAGE_REMOVE" ? ("remove" as const) : ("install" as const) };
+        actingRef.current = next;
+        setActing(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [machineId]);
+
+  // A task that never answers (backend restarted…): stop waiting.
+  useEffect(() => {
+    if (!acting) return;
+    const id = setTimeout(() => {
+      if (!actingRef.current) return;
+      actingRef.current = null;
+      requestIdRef.current = null;
+      setActing(null);
+      toast.error(t("expired"));
+    }, PACKAGE_CLIENT_TIMEOUT_MS);
+    return () => clearTimeout(id);
+  }, [acting, t]);
+
+  const run = async (name: string, kind: "install" | "remove") => {
+    const next = { name, kind };
+    requestIdRef.current = null;
+    pendingRef.current = [];
+    actingRef.current = next;
+    setActing(next);
+    // listen before starting: a fast failure must not be lost
+    const until = Date.now() + 5_000;
+    while (!connectedRef.current && Date.now() < until) await new Promise((r) => setTimeout(r, 100));
+    try {
+      const res = kind === "install" ? await api.installPackage(machineId, name) : await api.removePackage(machineId, name);
+      requestIdRef.current = res.request_id;
+      const pending = pendingRef.current;
+      pendingRef.current = [];
+      for (const msg of pending) {
+        if (requestEventOwner((msg.data as { request_id?: unknown })?.request_id, res.request_id) === "mine") finish(msg.data as PackageResultEvent);
+      }
+    } catch (err) {
+      actingRef.current = null;
+      setActing(null);
+      const busy = busyAptKind(err);
+      toast.error(busy !== null ? t("aptBusy", { kind: t(`taskKinds.${busy}`, { defaultValue: busy }) }) : getErrorMessage(err));
+    }
+  };
+
   const handleInstall = async (name: string) => {
     if (!(await confirm({ title: t("confirmInstall", { name }), confirmLabel: t("common:actions.install"), variant: "primary" }))) return;
-    setActing({ name, kind: "install" });
-    try {
-      await api.installPackage(machineId, name);
-      toast.success(t("toastInstalled", { name }));
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      setActing(null);
-    }
+    await run(name, "install");
   };
 
   const handleRemove = async (name: string) => {
     if (!(await confirm({ title: t("confirmRemove", { name }), confirmLabel: t("common:actions.uninstall"), variant: "danger" }))) return;
-    setActing({ name, kind: "remove" });
-    try {
-      await api.removePackage(machineId, name);
-      toast.success(t("toastRemoved", { name }));
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      setActing(null);
-    }
+    await run(name, "remove");
   };
 
   // Dedup by name (keep the most recent version per suite/component)
@@ -131,6 +229,14 @@ export default function PackagesTab({ machineId }: PackagesTabProps) {
         </select>
         {searching && <Loader2 className="w-5 h-5 animate-spin" style={{ color: "var(--nx-text-weak)" }} />}
       </div>
+
+      {/* BUGS-R0 2c — the running install / remove (also found again when the tab comes back) */}
+      {acting && (
+        <div role="status" className="flex items-center gap-2 rounded-lg border border-border bg-elevated px-4 py-2.5 text-sm" data-testid="package-task-running">
+          <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--nx-accent)" }} />
+          <span>{t(acting.kind === "install" ? "runningInstall" : "runningRemove", { name: acting.name })}</span>
+        </div>
+      )}
 
       {error && (
         <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
@@ -199,7 +305,7 @@ export default function PackagesTab({ machineId }: PackagesTabProps) {
                 <div className="flex gap-2 shrink-0">
                   <button
                     onClick={() => handleInstall(pkg.name)}
-                    disabled={acting?.name === pkg.name}
+                    disabled={acting !== null}
                     className="inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors"
                     style={{ border: "1px solid var(--nx-success)", color: "var(--nx-success)" }}
                   >
@@ -212,7 +318,7 @@ export default function PackagesTab({ machineId }: PackagesTabProps) {
                   </button>
                   <button
                     onClick={() => handleRemove(pkg.name)}
-                    disabled={acting?.name === pkg.name}
+                    disabled={acting !== null}
                     className="inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors"
                     style={{ border: "1px solid var(--nx-danger)", color: "var(--nx-danger)" }}
                   >

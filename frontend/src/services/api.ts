@@ -550,32 +550,21 @@ class ApiClient {
     );
   }
 
+  // BUGS-R0 2c — package install / remove are apt TASKS (202 at once; the
+  // outcome comes as `package.result` over WS). 409 TASK_RUNNING during an
+  // update / a check / another install.
   async installPackage(machineId: string, name: string) {
-    return this.request<{ success: boolean; data: any }>(
-      `/machines/${machineId}/actions/sync`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          action_id: "package.install",
-          params: { packages: [name] },
-          timeout: 120000,
-        }),
-      }
-    );
+    return this.request<{ success: boolean; task_id: string; request_id: string }>(`/machines/${machineId}/packages/install`, {
+      method: "POST",
+      body: JSON.stringify({ packages: [name] }),
+    });
   }
 
   async removePackage(machineId: string, name: string) {
-    return this.request<{ success: boolean; data: any }>(
-      `/machines/${machineId}/actions/sync`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          action_id: "package.remove",
-          params: { packages: [name] },
-          timeout: 60000,
-        }),
-      }
-    );
+    return this.request<{ success: boolean; task_id: string; request_id: string }>(`/machines/${machineId}/packages/remove`, {
+      method: "POST",
+      body: JSON.stringify({ packages: [name] }),
+    });
   }
 
   async revokeMachine(id: string, reason?: string) {

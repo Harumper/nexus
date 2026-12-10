@@ -74,7 +74,10 @@ export default function BulkActionDialog({ machines, onClose, onCompleted }: Pro
         params.service = paramValue;
       } else if (action.paramsUI === "package") {
         if (!paramValue) throw new Error(t("toasts.packageRequired"));
-        params.name = paramValue;
+        // install / remove: the agent (and the task) take a `packages` list;
+        // hold / unhold take a single `name`.
+        if (actionId === "package.install" || actionId === "package.remove") params.packages = [paramValue.trim()];
+        else params.name = paramValue;
       } else if (action.paramsUI === "logShipping") {
         if (!lokiHost.trim()) throw new Error(t("bulkLogShipping.hostRequired"));
         if (!lokiPort.trim()) throw new Error(t("bulkLogShipping.portRequired"));

@@ -16,7 +16,14 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./database.js";
 
-export const TASK_KINDS = ["SECURITY_AUDIT", "PACKAGE_CHECK", "SYSTEM_UPDATE", "SYSTEM_UPDATE_SECURITY"] as const;
+export const TASK_KINDS = [
+  "SECURITY_AUDIT",
+  "PACKAGE_CHECK",
+  "SYSTEM_UPDATE",
+  "SYSTEM_UPDATE_SECURITY",
+  "PACKAGE_INSTALL",
+  "PACKAGE_REMOVE",
+] as const;
 export type TaskKind = (typeof TASK_KINDS)[number];
 
 export const TASK_RULES: Record<TaskKind, { lockKey: string | null; maxMs: number }> = {
@@ -29,6 +36,9 @@ export const TASK_RULES: Record<TaskKind, { lockKey: string | null; maxMs: numbe
   PACKAGE_CHECK: { lockKey: "apt", maxMs: 3 * 60_000 },
   SYSTEM_UPDATE: { lockKey: "apt", maxMs: 60 * 60_000 },
   SYSTEM_UPDATE_SECURITY: { lockKey: "apt", maxMs: 60 * 60_000 },
+  // Agent 0.3.0 puts no limit on apt install/remove either.
+  PACKAGE_INSTALL: { lockKey: "apt", maxMs: 15 * 60_000 },
+  PACKAGE_REMOVE: { lockKey: "apt", maxMs: 15 * 60_000 },
 };
 
 /** The apt tasks (system update progress lines belong to the running one). */
@@ -48,6 +58,8 @@ export const TASK_MANAGED_ACTIONS: Record<string, { kind: TaskKind; route: strin
     kind: "SYSTEM_UPDATE_SECURITY",
     route: 'POST /api/machines/:id/updates/apply {"security_only":true}',
   },
+  "package.install": { kind: "PACKAGE_INSTALL", route: 'POST /api/machines/:id/packages/install {"packages":[…]}' },
+  "package.remove": { kind: "PACKAGE_REMOVE", route: 'POST /api/machines/:id/packages/remove {"packages":[…]}' },
 };
 
 /** The refusal of a task-managed action on a generic route (409), or null. */
@@ -119,6 +131,7 @@ export async function startTask(
   userId: string | undefined,
   db: Db = prisma,
   now: Date = new Date(),
+  params?: Record<string, unknown>,
 ): Promise<TaskRow> {
   const rule = TASK_RULES[kind];
   // An overdue task must not hold the lock until the next sweep.
@@ -131,6 +144,7 @@ export async function startTask(
         lockKey: rule.lockKey,
         requestId,
         userId: userId ?? null,
+        ...(params && Object.keys(params).length > 0 ? { params: params as Prisma.InputJsonValue } : {}),
         expiresAt: new Date(now.getTime() + rule.maxMs),
         startedAt: now,
       },
@@ -285,6 +299,7 @@ export interface PublicTask {
   finishedAt: string | null;
   errorCode: string | null;
   error: string | null;
+  params: unknown;
   log?: string[];
   result?: unknown;
 }
@@ -302,6 +317,7 @@ export function toPublicTask(t: TaskRow, opts: { log?: boolean; result?: boolean
     finishedAt: t.finishedAt ? t.finishedAt.toISOString() : null,
     errorCode: t.errorCode,
     error: t.error,
+    params: t.params ?? null,
   };
   if (opts.log) out.log = live ? [...live.lines] : t.log ? t.log.split("\n") : [];
   if (opts.result) out.result = t.result ?? null;
