@@ -37,6 +37,11 @@ import { parseArgs } from "../../src/cli/reset-admin.js";
 import { setupRoutes } from "../../src/routes/setup.js";
 import { ensureBuiltinSeed } from "../../src/services/bootstrap-seed.js";
 
+// CI: this file runs real processes / bcrypt / real timers, several seconds on a
+// loaded runner — an explicit generous timeout (the default 5 s is a hang guard,
+// not a performance budget).
+vi.setConfig({ testTimeout: 30_000 });
+
 const GOOD = { username: "root-admin", email: "Ops@Example.com", password: "correct horse battery staple" };
 const savedMode = process.env.AUTH_MODE;
 

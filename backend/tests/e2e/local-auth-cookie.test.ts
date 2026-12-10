@@ -51,6 +51,11 @@ import { authRoutes } from "../../src/routes/auth.js";
 import { requireAuth, requireOperator, requireAdmin } from "../../src/middleware/auth.js";
 import { requireValidSecureCookies } from "../../src/services/auth-token.js";
 
+// CI: this file runs real processes / bcrypt / real timers, several seconds on a
+// loaded runner — an explicit generous timeout (the default 5 s is a hang guard,
+// not a performance budget).
+vi.setConfig({ testTimeout: 30_000 });
+
 const JWT_SECRET = "install2a-test-secret-0123456789abcdef0123456789";
 
 async function makeApp(): Promise<FastifyInstance> {

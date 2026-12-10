@@ -60,6 +60,11 @@ import {
   getDashboardClientCount,
 } from "../../src/websocket/dashboard.js";
 
+// CI: this file runs real processes / bcrypt / real timers, several seconds on a
+// loaded runner — an explicit generous timeout (the default 5 s is a hang guard,
+// not a performance budget).
+vi.setConfig({ testTimeout: 30_000 });
+
 const SECRET = "install2e-test-secret-0123456789abcdef0123456789";
 const PW = "first strong passphrase 1";
 let app: FastifyInstance;

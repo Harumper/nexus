@@ -22,6 +22,11 @@ vi.mock("../../src/middleware/auth.js", () => ({
 import { actionRoutes } from "../../src/routes/actions.js";
 import { resolveResponse, waitForResponse, AgentActionError, ActionTimeoutError } from "../../src/services/action-response.js";
 
+// CI: this file runs real processes / bcrypt / real timers, several seconds on a
+// loaded runner — an explicit generous timeout (the default 5 s is a hang guard,
+// not a performance budget).
+vi.setConfig({ testTimeout: 30_000 });
+
 let seq = 0;
 async function app() {
   const a = Fastify();
@@ -92,11 +97,13 @@ describe("POST /api/machines/:id/actions (async)", () => {
 describe("waitForResponse error types (bulk / alert-engine only read .message)", () => {
   it("agent failure → AgentActionError with the agent's message; timeout → ActionTimeoutError", async () => {
     const id = `req_${++seq}`;
+    // the answer is resolved synchronously: a short delay is enough for the
+    // two timeouts (was 2 × 1 s of real waiting)
     const p = waitForResponse(id, 1000);
     resolveResponse(id, { success: false, error: "boom" });
     await expect(p).rejects.toBeInstanceOf(AgentActionError);
-    await expect(waitForResponse(id + "x", 1000)).rejects.toBeInstanceOf(ActionTimeoutError);
-    const again = waitForResponse(`req_${++seq}`, 1000).catch((e) => e.message);
+    await expect(waitForResponse(id + "x", 100)).rejects.toBeInstanceOf(ActionTimeoutError);
+    const again = waitForResponse(`req_${++seq}`, 100).catch((e) => e.message);
     expect(await again).toBe("Action response timeout");
   });
 });

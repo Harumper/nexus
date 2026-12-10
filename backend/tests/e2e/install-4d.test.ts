@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
 import { X509Certificate } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -8,6 +8,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { generateInstallSteps } from "../../src/services/agent-bootstrap.js";
 import { clearAgentTlsCache, probeAgentTls, readAgentCa } from "../../src/services/agent-tls.js";
+
+// CI: this file runs real processes / bcrypt / real timers, several seconds on a
+// loaded runner — an explicit generous timeout (the default 5 s is a hang guard,
+// not a performance budget).
+vi.setConfig({ testTimeout: 30_000 });
 
 // INSTALL-4d — a self-signed Nexus that agents can verify: the frontend issues
 // its certificate from a local CA (subjectAltName = the URL hosts); the backend

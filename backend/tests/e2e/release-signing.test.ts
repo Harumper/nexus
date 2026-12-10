@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -6,6 +6,11 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+
+// CI: this file runs real processes / bcrypt / real timers, several seconds on a
+// loaded runner — an explicit generous timeout (the default 5 s is a hang guard,
+// not a performance budget).
+vi.setConfig({ testTimeout: 30_000 });
 
 // RELEASE-R3 — signing:
 //   ONE release build (scripts/build-agent-release.sh), run by the CI AND by the
@@ -307,7 +312,7 @@ describe("nexus-release.sh — signing both architectures", () => {
     writeFileSync(
       join(home, ".config/nexus-release.env"),
       `GITLAB_URL=${base}\nPROJECT_ID=7\nGITLAB_PROJECT_PATH=g/nexus\nGITLAB_TOKEN=good\nRELEASE_KEY=${home}/release.key\n` +
-        `LOG_DIR=${home}/log\nPOLL_INTERVAL=1\nPOLL_TIMEOUT=2\n`,
+        `LOG_DIR=${home}/log\nPOLL_INTERVAL=1\nPOLL_TIMEOUT=1\n`,
     );
     const go = async () => {
       try {
@@ -334,12 +339,13 @@ describe("nexus-release.sh — signing both architectures", () => {
       tagPipeline.build = "success";
       tagPipeline.sha = "0".repeat(40);
       r = await go();
-      expect(r.err).toContain("did not succeed within 2s — check pipeline (none yet)");
+      expect(r.err).toContain("did not succeed within 1s — check pipeline (none yet)");
     } finally {
       tagPipeline.sha = TAG_SHA;
       rmSync(home, { recursive: true, force: true });
     }
-  });
+    // three runs of the real script, the last one polls the fake GitLab for 1 s
+  }, 60_000);
 
   it("CHANGELOG / tag checks never pipe into grep -q (SIGPIPE under pipefail = section reported missing)", async () => {
     const s = read("scripts/nexus-release.sh");
@@ -352,21 +358,23 @@ describe("nexus-release.sh — signing both architectures", () => {
     expect(start).toBeGreaterThan(0);
     const check = s.slice(start, end);
     // the real CHANGELOG (several pipe write chunks); the sleep stands for the API
-    // latency, so grep is already reading when the body arrives — the old
-    // `fetch_file … | grep -Eq` then failed ~9 times out of 10.
+    // latency, so grep is already reading when the body arrives. The old
+    // `fetch_file … | grep -Eq` failed 85-96 % of the rounds whatever the latency
+    // (0 to 50 ms measured), so 10 rounds × 10 ms catch it (all 10 passing with
+    // the old code ≈ 0.15^10 ≈ 6e-9) — checked by mutation, also under CPU load.
     const big = join(ROOT, "CHANGELOG.md");
     const r = await run("bash", ["-c", `set -Eeuo pipefail; die() { echo "DIE $*"; exit 1; }
-      fetch_file() { local b; b="$(cat "${big}")"; sleep 0.05; printf '%s' "$b"; }; REF=master
+      fetch_file() { local b; b="$(cat "${big}")"; sleep 0.01; printf '%s' "$b"; }; REF=master
       v=$(sed -n 's/^## \\[\\([0-9][0-9.]*\\)\\].*/\\1/p' "${big}" | sed -n 1p)
-      for i in $(seq 40); do pkg_b="$v"; ${check}; done; echo PRESENT-OK
+      for i in $(seq 10); do pkg_b="$v"; ${check}; done; echo PRESENT-OK
       ( pkg_b=9.9.9; ${check}; echo NOT-REACHED ) || echo REFUSED`], { env: { PATH: process.env.PATH } });
     expect(r.stdout).toContain("PRESENT-OK");
     expect(r.stdout).toContain("DIE CHANGELOG.md at master has no '## [9.9.9]' section");
     expect(r.stdout).toContain("REFUSED");
     expect(r.stdout).not.toContain("NOT-REACHED");
-    // 40 rounds × 50 ms of simulated latency = 2 s minimum, ~2.7 s on an idle
-    // Alpine container: the default 5 s is too tight on a loaded CI runner.
-  }, 30_000);
+    // ~0.3 s on an idle machine (was 40 rounds × 50 ms ≈ 2.7 s); explicit
+    // generous timeout: a loaded CI runner must not turn it into a timeout.
+  }, 60_000);
 
   it("after signing, starts assemble-backend of the tag pipeline — best effort, never fatal (real function, fake GitLab)", async () => {
     const s = read("scripts/nexus-release.sh");

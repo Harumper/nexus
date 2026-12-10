@@ -43,6 +43,11 @@ import { dispatchAgentUpgrade } from "../../src/services/agent-upgrade.js";
 import { processHeartbeat } from "../../src/services/machine-manager.js";
 import { generateInstallSteps } from "../../src/services/agent-bootstrap.js";
 
+// CI: this file runs real processes / bcrypt / real timers, several seconds on a
+// loaded runner — an explicit generous timeout (the default 5 s is a hang guard,
+// not a performance budget).
+vi.setConfig({ testTimeout: 30_000 });
+
 // A release folder: <dir>/<arch>/nexus-agent{,.minisig} + VERSION.
 function releaseDir(archs: string[], opts: { flat?: boolean; version?: string; sig?: boolean } = {}): string {
   const dir = mkdtempSync(join(tmpdir(), "nexus-rel-"));

@@ -29,6 +29,11 @@ vi.mock("../../src/middleware/audit.js", () => audit);
 import { attemptLocalLogin } from "../../src/services/local-login.js";
 import { authRoutes } from "../../src/routes/auth.js";
 
+// CI: this file runs real processes / bcrypt / real timers, several seconds on a
+// loaded runner — an explicit generous timeout (the default 5 s is a hang guard,
+// not a performance budget).
+vi.setConfig({ testTimeout: 30_000 });
+
 let REAL_HASH: string;
 const PREV_FAIL = new Date("2026-12-01T10:00:00Z");
 

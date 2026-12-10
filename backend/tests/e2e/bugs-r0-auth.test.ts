@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -27,6 +27,11 @@ import {
   type LoginGuardAction,
   type LoginGuardState,
 } from "../../../frontend/src/services/login-guard";
+
+// CI: this file runs real processes / bcrypt / real timers, several seconds on a
+// loaded runner — an explicit generous timeout (the default 5 s is a hang guard,
+// not a performance budget).
+vi.setConfig({ testTimeout: 30_000 });
 
 // BUGS-R0 1a/1b — the Keycloak session of the frontend (services/kc-session.ts)
 // run for real against a fake Keycloak that REVOKES a refresh token on use

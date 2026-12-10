@@ -32,6 +32,11 @@ import {
   installScriptReleaseUrl,
 } from "../../src/services/agent-install-script.js";
 
+// CI: this file runs real processes / bcrypt / real timers, several seconds on a
+// loaded runner — an explicit generous timeout (the default 5 s is a hang guard,
+// not a performance budget).
+vi.setConfig({ testTimeout: 30_000 });
+
 // ---- minisign-format keys and signatures, made here (Ed25519, Node crypto) ----
 interface Key { pub: string; sign: (data: Buffer, opts?: { alg?: "ED" | "Ed"; tc?: string; id?: Buffer }) => string }
 function newKey(): Key {
