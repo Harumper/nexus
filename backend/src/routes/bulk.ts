@@ -11,7 +11,7 @@ import { isAptLocked, startLockedAction } from "../services/locked-action.js";
 
 // Actions allowed in bulk. We exclude the watchdog-revert actions (netplan,
 // firewall) because they require individual confirmation.
-const BULK_ALLOWED_ACTIONS = new Set([
+export const BULK_ALLOWED_ACTIONS = new Set([
   "system.reboot",
   "system.update",
   "system.update_security",

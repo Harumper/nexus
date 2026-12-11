@@ -28,6 +28,8 @@ export function sendDispatchError(reply: FastifyReply, result: { error?: string;
   if (result.code === AGENT_UNSUPPORTED) {
     return reply.code(409).send({ success: false, code: AGENT_UNSUPPORTED, error: result.error });
   }
+  // SEC-CRIT — critical-machine refusal: still 400, with a stable code
+  if (result.code === "CRITICAL_PROTECTED") return reply.code(400).send({ success: false, code: result.code, error: result.error });
   return reply.code(400).send({ error: result.error });
 }
 

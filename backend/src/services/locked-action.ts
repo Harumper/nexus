@@ -12,13 +12,16 @@ import {
   startTask,
 } from "./machine-tasks.js";
 import type { StartedTask } from "./task-dispatch.js";
+import { criticalRefusal, machineIsCritical } from "./critical-refusal.js";
 
 export interface LockedActionDeps {
   dispatch: typeof dispatchAction;
   startTask: typeof startTask;
   discardTask: typeof discardTask;
+  /** SEC-CRIT — checked before the task is recorded (see criticalRefusal). */
+  isCritical?: (machineId: string) => Promise<boolean | null>;
 }
-const realDeps: LockedActionDeps = { dispatch: dispatchAction, startTask, discardTask };
+const realDeps: LockedActionDeps = { dispatch: dispatchAction, startTask, discardTask, isCritical: machineIsCritical };
 
 export function isAptLocked(actionId: string): boolean {
   return APT_LOCKED_ACTIONS.has(actionId);
@@ -30,6 +33,8 @@ export async function startLockedAction(
   user: { sub?: string; role?: string } | undefined,
   deps: LockedActionDeps = realDeps,
 ): Promise<StartedTask> {
+  const critical = await criticalRefusal(machineId, action.action_id, action.params, deps.isCritical);
+  if (critical) return critical;
   const requestId = newRequestId();
   let taskId: string;
   try {

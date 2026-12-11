@@ -4,6 +4,7 @@
 // (one task per machine).
 
 import { dispatchAction, newRequestId } from "./action-dispatcher.js";
+import { criticalRefusal, machineIsCritical } from "./critical-refusal.js";
 import {
   TASK_MANAGED_ACTIONS,
   TaskBusyError,
@@ -19,8 +20,11 @@ export interface TaskDispatchDeps {
   dispatch: Dispatch;
   startTask: typeof startTask;
   discardTask: typeof discardTask;
+  /** SEC-CRIT — the machine's isCritical flag (null = unknown machine). */
+  isCritical?: (machineId: string) => Promise<boolean | null>;
 }
-const realDeps: TaskDispatchDeps = { dispatch: dispatchAction, startTask, discardTask };
+
+const realDeps: TaskDispatchDeps = { dispatch: dispatchAction, startTask, discardTask, isCritical: machineIsCritical };
 
 /** Debian package names (CLAUDE.md "Validation regexes"); the agent re-validates. */
 export const PACKAGE_NAME_RE = /^[a-z0-9][a-z0-9+.\-]*$/;
@@ -74,6 +78,8 @@ export async function startTaskedAction(
   if (!managed) throw new Error(`${actionId} is not a task-managed action`);
   const checked = taskParams(actionId, params);
   if (!checked.ok) return { ok: false, reason: "invalid", error: checked.error };
+  const critical = await criticalRefusal(machineId, actionId, checked.params, deps.isCritical);
+  if (critical) return critical;
   const requestId = newRequestId();
   let taskId: string;
   try {

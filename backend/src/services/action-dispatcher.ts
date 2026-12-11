@@ -53,7 +53,7 @@ export async function dispatchAction(
   // MachineTask) passes the id it recorded: the answer may come back in
   // milliseconds, before dispatchAction returns.
   opts?: { requestId?: string }
-): Promise<{ success: boolean; error?: string; code?: "AGENT_NOT_CONNECTED" | "AGENT_UNSUPPORTED"; requestId?: string }> {
+): Promise<{ success: boolean; error?: string; code?: "AGENT_NOT_CONNECTED" | "AGENT_UNSUPPORTED" | "CRITICAL_PROTECTED"; requestId?: string }> {
   // 1a. Per-action RBAC: READONLY = read-only, OPERATOR = mutations except
   // ADMIN-only (script.execute), ADMIN = everything. userRole undefined = internal
   // system call (trusted). See privileged-actions.ts.
@@ -103,7 +103,7 @@ export async function dispatchAction(
   // 3b. Critical machine protection
   const protection = checkCriticalProtection(machine.isCritical, action.action_id, action.params);
   if (!protection.allowed) {
-    return { success: false, error: protection.reason };
+    return { success: false, code: "CRITICAL_PROTECTED", error: protection.reason };
   }
 
   // 3c. RELEASE-R1 — agent older than MIN_AGENT_VERSION: only agent.upgrade

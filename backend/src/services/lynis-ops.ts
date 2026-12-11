@@ -25,7 +25,7 @@ import {
 type DispatchResult = {
   success: boolean;
   error?: string;
-  code?: "AGENT_NOT_CONNECTED" | "AGENT_UNSUPPORTED";
+  code?: "AGENT_NOT_CONNECTED" | "AGENT_UNSUPPORTED" | "CRITICAL_PROTECTED";
   requestId?: string;
 };
 

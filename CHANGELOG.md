@@ -10,6 +10,28 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Security — critical-machine protection on every path (SEC-CRIT)
+- The removal of a critical package on a critical machine was NOT refused when
+  it went through the package task route or bulk dispatch: the check read
+  `params.name`, those paths send `params.packages[]`. The check now reads the
+  whole list (a list or a string, as the agent accepts, plus the legacy `name`)
+  and refuses if ONE package is critical — read as apt reads a name: `:arch`,
+  `=version`, `/release`, a trailing `-`, and an unanchored regular expression
+  (apt 2.8 removes openssh-server AND openssh-client for `remove ssh.`).
+- The refusal now happens before any task is recorded (no RUNNING task, no apt
+  lock taken) on the task and apt-locked paths; `dispatchAction` still checks
+  (defence in depth). HTTP 400 with the stable code `CRITICAL_PROTECTED`.
+- Critical services are matched on the unit systemd acts on: `ssh.socket`,
+  `postgresql@16-main.service`, `docker.socket`… are refused like `ssh`,
+  `postgresql`, `docker`.
+- Every task-backed or bulk action declares its protection
+  (`CRITICAL_RULES`, `machine-protection.ts`); a new task type without a
+  declaration fails the tests.
+- Residual risk, not covered: apt may remove a critical package INDIRECTLY
+  (removing a library it depends on, or installing a conflicting package —
+  `apt-get install docker.io` removes docker-ce). Closing it needs an agent-side
+  simulation (`apt-get -s`) before the removal or install.
+
 ### Security — agent built with Go 1.26.12 (GO-2)
 - `govulncheck` found three Go standard-library vulnerabilities reachable from
   the agent's code, fixed in Go 1.26.12: GO-2026-7049 (HTTPS proxy HTTP/2
