@@ -62,5 +62,13 @@ an assumed limitation — is spelled out there, linked to the threat model.
   (`npx vitest run` in the backend, `go test ./...` in the agent) and `tsc`
   before submitting.
 - A Go code change requires rebuilding the agent; see `CLAUDE.md`.
+- Commit messages carry no `Co-Authored-By` trailer. Enable the versioned
+  hook that checks it, once per clone:
+
+  ```sh
+  git config core.hooksPath scripts/git-hooks
+  ```
+
+  The CI checks the commits of every push the same way.
 
 Thank you for helping keep Nexus solid.

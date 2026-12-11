@@ -1,0 +1,5 @@
+#!/bin/sh
+# Versioned commit-msg hook. Enable once per clone:
+#   git config core.hooksPath scripts/git-hooks
+# The check lives next to this directory (scripts/check-commit-messages.sh).
+exec sh "$(dirname "$0")/../check-commit-messages.sh" --file "$1"

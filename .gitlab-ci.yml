@@ -138,6 +138,31 @@ release-version-check:
       when: never
     - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$/'
 
+# No commit message carries a Co-Authored-By trailer (CLAUDE.md). Same check
+# as the versioned commit-msg hook (scripts/git-hooks): the commits of the push
+# (before..after), or — new branch / force-push, where "before" is not an
+# ancestor — the pushed commit itself. Push pipelines only: a merge_request_event
+# rule would make GitLab create duplicate MR pipelines (MR commits are pushed).
+commit-message-check:
+  stage: .pre
+  image: alpine:latest
+  variables:
+    GIT_DEPTH: 0 # the push's "before" commit must be reachable
+  before_script:
+    - apk add --no-cache git
+  script:
+    - |
+      set -eu
+      ZERO=0000000000000000000000000000000000000000
+      BEFORE="${CI_COMMIT_BEFORE_SHA:-$ZERO}"
+      if [ "$BEFORE" != "$ZERO" ] && git merge-base --is-ancestor "$BEFORE" "$CI_COMMIT_SHA" 2>/dev/null; then
+        sh scripts/check-commit-messages.sh --range "$BEFORE..$CI_COMMIT_SHA"
+      else
+        sh scripts/check-commit-messages.sh --range --max-count=1 "$CI_COMMIT_SHA"
+      fi
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH'
+
 # ===========================================
 # Test & Build checks
 # ===========================================
