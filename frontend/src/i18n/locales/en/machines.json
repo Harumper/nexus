@@ -27,8 +27,8 @@
     "alertBadgeTitle_one": "{{count}} active alert on this machine",
     "alertBadgeTitle_other": "{{count}} active alerts on this machine",
     "notConfigured": "Not configured",
-    "lastSignal": "Last signal: {{time}}",
-    "noSignal": "No signal received",
+    "lastSignal": "Last activity: {{time}}",
+    "noSignal": "No activity received",
     "updatesTitle": "{{pending}} update(s) to install ({{security}} security) · {{deferred}} deferred (phased or held) · list checked on {{date}}",
     "updatesDeferred": " +{{count}} def."
   }

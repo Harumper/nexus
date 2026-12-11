@@ -31,7 +31,7 @@
     "pending": "Pending…",
     "websocket": "WebSocket connection",
     "connected": "Connected",
-    "noHeartbeat": "No heartbeat received yet",
+    "noHeartbeat": "No activity received yet",
     "agentVersion": "Agent version"
   },
   "agentConnected": "Agent connected —",

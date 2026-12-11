@@ -154,7 +154,7 @@
       "agent": "Agent",
       "uptime": "Uptime",
       "ip": "IP",
-      "lastSignal": "Last signal",
+      "lastSignal": "Last activity",
       "enrolledAt": "Enrolled",
       "createdAt": "Created"
     },

@@ -5,7 +5,7 @@ import {
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { MachineAttentionData } from "../hooks/useMachineAttention";
-import { formatDateTime } from "../lib/format";
+import { formatDateTime, NO_SECONDS } from "../lib/format";
 
 interface Props {
   data: MachineAttentionData;
@@ -58,7 +58,7 @@ export default function AttentionPanel({ data, onTabChange, onShowFailedServices
 
       {checkedAt && (
         <div className="text-[10px] mb-2" style={{ color: "var(--nx-text-weak)" }} data-testid="attention-checked-at">
-          {t("checkedAt", { date: formatDateTime(checkedAt) })}
+          {t("checkedAt", { date: formatDateTime(checkedAt, NO_SECONDS) })}
         </div>
       )}
 

@@ -38,7 +38,7 @@ import {
   recheckNoticeKey,
   type UpdateResultEvent,
 } from "../services/update-result";
-import { formatDateTime } from "../lib/format";
+import { formatDateTime, NO_SECONDS } from "../lib/format";
 
 interface UpdatePanelProps {
   machineId: string;
@@ -421,7 +421,7 @@ export default function UpdatePanel({
       {/* BUGS-R0 2c-2 — the list shown is the last check's, kept by the backend */}
       {checkedAt && (
         <p className="text-xs text-muted-foreground" data-testid="updates-checked-at">
-          {t("checkedAt", { date: formatDateTime(checkedAt) })}
+          {t("checkedAt", { date: formatDateTime(checkedAt, NO_SECONDS) })}
         </p>
       )}
 

@@ -10,6 +10,24 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Security — the schedule editor: hour, minute and time zone (LYNIS-UX-6b)
+
+- The audit schedule editor now sets the day, the hour, the minute (by
+  quarter-hours) and the time zone — your browser's by default, any IANA zone
+  can be chosen. The schedule is saved as such and keeps that local time all
+  year round; it is always shown with its zone, and its next run in that zone.
+- A schedule saved before this version is in UTC: it is flagged "Old schedule
+  in UTC — Edit to switch to your time zone". The editor then proposes it in
+  your zone at the same moment (e.g. Sunday 23:00 UTC → Monday 00:00
+  Europe/Paris); nothing changes until you save.
+- The schedule rules (tooltip) are up to date: schedules are checked every
+  minute, a missed audit is caught up once within 12 hours, and what happens
+  on the nights the clocks change.
+- "List checked on …" no longer shows seconds.
+- "Last signal" is now "Last activity" (machine page, machine card,
+  enrollment): since WS-ORDER, any message from the agent counts, not only
+  its heartbeat.
+
 ### Agents — each connection's messages handled in their order (WS-ORDER)
 
 - The backend now handles the messages of one agent connection one after the

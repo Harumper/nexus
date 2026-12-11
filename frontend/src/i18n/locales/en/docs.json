@@ -115,7 +115,7 @@
     "intro": "The Machines page lists every registered machine with its real-time status.",
     "statusTitle": "Statuses",
     "statusOnline": "<b>ONLINE</b> — The agent is connected and sending data",
-    "statusOffline": "<b>OFFLINE</b> — No heartbeat for 90s",
+    "statusOffline": "<b>OFFLINE</b> — No activity for 90s",
     "statusPending": "<b>ENROLLMENT_PENDING</b> — Machine created, waiting for the agent to connect",
     "statusStale": "<b>STALE</b> — Offline for more than 7 days (configurable)",
     "statusArchived": "<b>ARCHIVED</b> — Offline for more than 30 days",

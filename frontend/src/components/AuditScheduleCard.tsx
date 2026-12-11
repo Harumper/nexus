@@ -10,44 +10,55 @@ import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { formatDateTime } from "../lib/format";
 import type { ScheduleSummary } from "../services/security-fleet";
-import { browserTimeZone, hhmm, slotToSave, localTimeOptions, toLocal, zoneHasDst, type LocalSlot, type UtcSlot } from "../services/schedule-time";
+import { browserTimeZone, editorStart, hhmm, isUtcSchedule, minuteOptions, nextRunFormat, timeZoneOptions, zoneHasDst, type ScheduleTime } from "../services/schedule-time";
 
-export interface ScheduleValue {
-  cadence: "DAILY" | "WEEKLY";
-  dayOfWeek: number | null;
-  hour: number;
+/** LYNIS-UX-6b — a schedule = a local time (hour, minute) in an IANA zone; the backend computes its slots. */
+export interface ScheduleValue extends ScheduleTime {
   enabled: boolean;
 }
 
-/** The UTC equivalent, small: "02:00 UTC" / "Sunday 23:00 UTC" when the UTC day differs. */
-function UtcEquiv({ s, local }: { s: UtcSlot; local: LocalSlot }) {
-  const { t } = useTranslation("security");
-  const time = hhmm(s.hour * 60);
-  const text = s.cadence === "WEEKLY" && s.dayOfWeek !== local.day ? t("schedule.utcDay", { day: t(`schedule.days.${s.dayOfWeek ?? 0}`), time }) : t("schedule.utc", { time });
-  return <span className="text-xs text-muted-foreground" data-testid="schedule-utc">({text})</span>;
-}
+type Shown = Pick<ScheduleSummary, "cadence" | "dayOfWeek" | "hour"> & { minute?: number; timeZone?: string };
 
-/** "every day at 04:00 (02:00 UTC)" — local time of the browser at the next occurrence. */
-export function ScheduleText({ s }: { s: Pick<ScheduleSummary, "cadence" | "dayOfWeek" | "hour"> }) {
+/** "every Monday at 03:00 (Europe/Paris)" — in the schedule's own zone, always named. */
+export function ScheduleText({ s }: { s: Shown }) {
   const { t } = useTranslation("security");
-  const l = toLocal(s, Date.now());
-  const time = hhmm(l.minutes);
+  const time = hhmm(s.hour, s.minute ?? 0);
   return (
     <>
-      {l.cadence === "DAILY" ? t("schedule.daily", { time }) : t("schedule.weekly", { day: t(`schedule.days.${l.day ?? 0}`), time })} <UtcEquiv s={s} local={l} />
+      {s.cadence === "DAILY" ? t("schedule.daily", { time }) : t("schedule.weekly", { day: t(`schedule.days.${s.dayOfWeek ?? 0}`), time })}{" "}
+      <span className="text-muted-foreground" data-testid="schedule-zone">({s.timeZone ?? "UTC"})</span>
     </>
   );
 }
 
-export function ScheduleEditor({ initial, onSave, onRemove, testid }: { initial: ScheduleValue | null; onSave: (v: ScheduleValue) => Promise<void>; onRemove?: () => Promise<void>; testid: string }) {
+/** LYNIS-UX-6b — a schedule still in UTC (before 6a) while the browser is elsewhere: say it, offer the switch. */
+export function UtcScheduleNote({ s, onEdit, testid }: { s: Shown | null | undefined; onEdit?: () => void; testid: string }) {
+  const { t } = useTranslation("security");
+  if (!s || !isUtcSchedule({ timeZone: s.timeZone ?? "UTC" })) return null;
+  return (
+    <span className="block text-xs" style={{ color: "var(--nx-warning)" }} data-testid={testid}>
+      {t("schedule.utcLegacy")}
+      {onEdit && (
+        <>
+          {" — "}
+          <button type="button" className="underline underline-offset-2" onClick={onEdit} data-testid={`${testid}-edit`}>
+            {t("schedule.utcLegacyEdit", { tz: browserTimeZone() })}
+          </button>
+        </>
+      )}
+    </span>
+  );
+}
+
+export function ScheduleEditor({ initial, onSave, onRemove, testid }: { initial: Partial<ScheduleValue> | null; onSave: (v: ScheduleValue) => Promise<void>; onRemove?: () => Promise<void>; testid: string }) {
   const { t } = useTranslation(["security", "common"]);
   const [now] = useState(() => Date.now());
-  const tz = browserTimeZone();
-  // edited in local time; `initial` may be a stored row (id, scope…): only its UTC slot is read
-  const [l, setL] = useState<LocalSlot>(() => (initial ? toLocal(initial, now, tz) : { cadence: "WEEKLY", day: 1, minutes: 3 * 60 }));
-  const [enabled, setEnabled] = useState(initial ? initial.enabled : true);
-  const utc = slotToSave(l, now, tz, initial);
-  const times = localTimeOptions(now, tz, l.minutes);
+  const browser = browserTimeZone();
+  // `initial` may be a stored row (id, scope…): only its timing is read; a UTC one is proposed in the browser's zone
+  const [v, setV] = useState<ScheduleTime>(() => editorStart(initial, now, browser));
+  const [enabled, setEnabled] = useState(initial?.enabled ?? true);
+  const wasUtc = !!initial && initial.hour !== undefined && isUtcSchedule({ timeZone: initial.timeZone ?? "UTC" }, browser);
+  const zones = timeZoneOptions(v.timeZone, browser);
   const [busy, setBusy] = useState(false);
   const run = async (f: () => Promise<void>) => {
     setBusy(true);
@@ -60,32 +71,49 @@ export function ScheduleEditor({ initial, onSave, onRemove, testid }: { initial:
   const sel = "rounded-md border border-input bg-background px-2 py-1 text-sm";
   return (
     <div className="space-y-1" data-testid={testid}>
+      {wasUtc && initial && (
+        <p className="text-xs" style={{ color: "var(--nx-warning)" }} data-testid={`${testid}-from-utc`}>
+          {t("schedule.utcProposed", { time: hhmm(initial.hour!, initial.minute ?? 0), tz: browser })}
+        </p>
+      )}
       <div className="flex items-center gap-2 flex-wrap text-sm">
-        <select className={sel} value={l.cadence} onChange={(e) => setL({ ...l, cadence: e.target.value as LocalSlot["cadence"], day: e.target.value === "WEEKLY" ? l.day ?? 1 : null })} data-testid={`${testid}-cadence`}>
+        <select className={sel} value={v.cadence} onChange={(e) => setV({ ...v, cadence: e.target.value as ScheduleTime["cadence"], dayOfWeek: e.target.value === "WEEKLY" ? v.dayOfWeek ?? 1 : null })} data-testid={`${testid}-cadence`}>
           <option value="DAILY">{t("schedule.cadence.DAILY")}</option>
           <option value="WEEKLY">{t("schedule.cadence.WEEKLY")}</option>
         </select>
-        {l.cadence === "WEEKLY" && (
-          <select className={sel} value={l.day ?? 1} onChange={(e) => setL({ ...l, day: Number(e.target.value) })} data-testid={`${testid}-day`}>
+        {v.cadence === "WEEKLY" && (
+          <select className={sel} value={v.dayOfWeek ?? 1} onChange={(e) => setV({ ...v, dayOfWeek: Number(e.target.value) })} data-testid={`${testid}-day`}>
             {[1, 2, 3, 4, 5, 6, 0].map((d) => (
               <option key={d} value={d}>{t(`schedule.days.${d}`)}</option>
             ))}
           </select>
         )}
-        <select className={sel} value={l.minutes} onChange={(e) => setL({ ...l, minutes: Number(e.target.value) })} data-testid={`${testid}-hour`}>
-          {times.map((m) => (
-            <option key={m} value={m}>{hhmm(m)}</option>
+        <span className="inline-flex items-center gap-1">
+          <select className={sel} value={v.hour} onChange={(e) => setV({ ...v, hour: Number(e.target.value) })} aria-label={t("schedule.hourLabel")} data-testid={`${testid}-hour`}>
+            {Array.from({ length: 24 }, (_, h) => (
+              <option key={h} value={h}>{String(h).padStart(2, "0")}</option>
+            ))}
+          </select>
+          :
+          <select className={sel} value={v.minute} onChange={(e) => setV({ ...v, minute: Number(e.target.value) })} aria-label={t("schedule.minuteLabel")} data-testid={`${testid}-minute`}>
+            {minuteOptions(v.minute).map((m) => (
+              <option key={m} value={m}>{String(m).padStart(2, "0")}</option>
+            ))}
+          </select>
+        </span>
+        <select className={`${sel} max-w-[14rem]`} value={v.timeZone} onChange={(e) => setV({ ...v, timeZone: e.target.value })} aria-label={t("schedule.zoneLabel")} data-testid={`${testid}-zone`}>
+          {zones.map((z) => (
+            <option key={z} value={z}>{z}</option>
           ))}
         </select>
-        {utc && <UtcEquiv s={utc} local={l} />}
         <label className="inline-flex items-center gap-1">
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} data-testid={`${testid}-enabled`} />
           {t("schedule.enabled")}
         </label>
         <button
           className="px-2.5 py-1 rounded-md border border-border hover:bg-muted disabled:opacity-50"
-          disabled={busy || !utc}
-          onClick={() => utc && void run(() => onSave({ cadence: utc.cadence, dayOfWeek: utc.dayOfWeek, hour: utc.hour, enabled }))}
+          disabled={busy}
+          onClick={() => void run(() => onSave({ ...v, dayOfWeek: v.cadence === "WEEKLY" ? v.dayOfWeek : null, enabled }))}
           data-testid={`${testid}-save`}
         >
           {t("schedule.save")}
@@ -97,17 +125,17 @@ export function ScheduleEditor({ initial, onSave, onRemove, testid }: { initial:
         )}
       </div>
       <p className="text-xs text-muted-foreground" data-testid={`${testid}-tz`}>
-        {t("schedule.localZone", { tz })}
-        {zoneHasDst(now, tz) && <> {t("schedule.dstShift")}</>}
+        {t("schedule.localZone", { tz: v.timeZone })}
+        {zoneHasDst(now, v.timeZone) && <> {t("schedule.dstRules")}</>}
       </p>
     </div>
   );
 }
 
-/** LYNIS-UX-5 — a run time: day, date, hour and minute, never seconds. */
-export const NEXT_RUN_FORMAT: Intl.DateTimeFormatOptions = { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" };
-export function formatNextRun(iso: string): string {
-  return formatDateTime(iso, NEXT_RUN_FORMAT);
+/** LYNIS-UX-5/6b — a run time: day, date, hour and minute, never seconds, in the schedule's zone (named when it is not the browser's). */
+export function formatNextRun(iso: string, timeZone: string = browserTimeZone()): string {
+  const s = formatDateTime(iso, nextRunFormat(timeZone));
+  return timeZone === browserTimeZone() ? s : `${s} (${timeZone})`;
 }
 
 /**
@@ -166,12 +194,13 @@ export default function AuditScheduleControl({
               <>
                 {" · "}
                 <span data-testid="audit-schedule-next">
-                  {t(eff.source === "GROUP" ? "schedule.nextAround" : "schedule.nextAt", { date: formatNextRun(eff.nextRunAt) })}
+                  {t(eff.source === "GROUP" ? "schedule.nextAround" : "schedule.nextAt", { date: formatNextRun(eff.nextRunAt, eff.timeZone) })}
                 </span>
               </>
             )}
           </>
         )}
+        {eff?.enabled && <UtcScheduleNote s={eff} onEdit={canEdit ? () => setEditing(true) : undefined} testid="audit-schedule-utc" />}
       </span>
       <span className="whitespace-nowrap">
         {canEdit && (

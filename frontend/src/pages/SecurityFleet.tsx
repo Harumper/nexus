@@ -10,7 +10,7 @@ import { getErrorMessage } from "../services/errors";
 import { formatDateTime, timeAgo } from "../lib/format";
 import { Spinner } from "../components/ui";
 import { useAuth } from "../hooks/useAuth";
-import { ScheduleEditor, ScheduleText } from "../components/AuditScheduleCard";
+import { ScheduleEditor, ScheduleText, UtcScheduleNote } from "../components/AuditScheduleCard";
 import { toast } from "sonner";
 import { sortFleetRows, warningsOf, type FleetSort, type FleetView, type FleetRow } from "../services/security-fleet";
 
@@ -184,6 +184,7 @@ function GroupSchedules({ onChange }: { onChange: () => void }) {
                   </button>
                 )}
               </div>
+              {editing !== g.id && g.auditSchedule?.enabled && <UtcScheduleNote s={g.auditSchedule} onEdit={() => setEditing(g.id)} testid={`group-schedule-utc-${g.id}`} />}
               {editing === g.id && (
                 <ScheduleEditor
                   testid={`gs-${g.id}`}

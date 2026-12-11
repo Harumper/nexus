@@ -179,7 +179,7 @@ describe("BUGS-R0 2c-2 — the Updates panel", () => {
     expect(p).toMatch(/if \(current && isUpdateTaskKind\(current\.kind\)\) \{\s*followUpdate\(current\);/);
     expect(p).toContain("await api.updatesCheck(machineId);");
     expect(p).toContain(".updatesApply(machineId, securityOnly)");
-    expect(p).toContain('t("checkedAt", { date: formatDateTime(checkedAt) })');
+    expect(p).toContain('t("checkedAt", { date: formatDateTime(checkedAt, NO_SECONDS) })');
     expect(p).not.toMatch(/"system\.(update|update_security|package_list)"/);
     for (const l of ["fr", "en"]) {
       const j = JSON.parse(read(`frontend/src/i18n/locales/${l}/updatePanel.json`));

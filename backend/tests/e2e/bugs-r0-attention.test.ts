@@ -100,7 +100,7 @@ describe("BUGS-R0 2e — the page", () => {
   });
 
   it("the panel says when the signals were obtained (fr/en)", () => {
-    expect(read("frontend/src/components/AttentionPanel.tsx")).toContain('t("checkedAt", { date: formatDateTime(checkedAt) })');
+    expect(read("frontend/src/components/AttentionPanel.tsx")).toContain('t("checkedAt", { date: formatDateTime(checkedAt, NO_SECONDS) })');
     for (const l of ["fr", "en"]) expect(JSON.parse(read(`frontend/src/i18n/locales/${l}/attention.json`)).checkedAt).toContain("{{date}}");
   });
 });

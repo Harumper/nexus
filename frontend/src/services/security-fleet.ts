@@ -30,6 +30,9 @@ export interface ScheduleSummary {
   cadence: "DAILY" | "WEEKLY";
   dayOfWeek: number | null;
   hour: number;
+  /** LYNIS-UX-6a — hour and minute are local to timeZone (IANA) */
+  minute: number;
+  timeZone: string;
   enabled: boolean;
   nextRunAt: string | null;
 }

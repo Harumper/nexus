@@ -115,7 +115,7 @@
     "intro": "La page Machines affiche toutes les machines enregistrées avec leur statut en temps réel.",
     "statusTitle": "Statuts",
     "statusOnline": "<b>ONLINE</b> — L'agent est connecté et envoie des données",
-    "statusOffline": "<b>OFFLINE</b> — Plus de heartbeat depuis 90s",
+    "statusOffline": "<b>OFFLINE</b> — Aucune activité depuis 90s",
     "statusPending": "<b>ENROLLMENT_PENDING</b> — Machine créée, en attente de connexion de l'agent",
     "statusStale": "<b>STALE</b> — Offline depuis plus de 7 jours (configurable)",
     "statusArchived": "<b>ARCHIVED</b> — Offline depuis plus de 30 jours",

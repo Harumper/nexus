@@ -15,6 +15,7 @@ vi.hoisted(() => {
 vi.mock("../../src/websocket/dashboard.js", () => ({ broadcastToDashboard: () => {} }));
 
 import { dueAt, machineOffsetMs, nextRun, scheduleOffsetMs, SPREAD_MS } from "../../src/services/audit-scheduler.js";
+import { nextRunFormat } from "../../../frontend/src/services/schedule-time";
 
 const read = (p: string) => readFileSync(join(__dirname, "../../..", p), "utf8");
 const D = (iso: string) => new Date(iso);
@@ -74,12 +75,12 @@ describe("LYNIS-UX-5 — the Security tab", () => {
   });
 
   it("the next run: exact for a machine ('on'), approximate for a group ('around'); never seconds", () => {
-    expect(sched).toContain('t(eff.source === "GROUP" ? "schedule.nextAround" : "schedule.nextAt", { date: formatNextRun(eff.nextRunAt) })');
-    const opts = /NEXT_RUN_FORMAT: Intl\.DateTimeFormatOptions = (\{[^}]*\})/.exec(sched)![1];
-    const o = Function(`return (${opts});`)() as Intl.DateTimeFormatOptions;
+    // LYNIS-UX-6b — in the schedule's own zone
+    expect(sched).toContain('t(eff.source === "GROUP" ? "schedule.nextAround" : "schedule.nextAt", { date: formatNextRun(eff.nextRunAt, eff.timeZone) })');
+    const o = nextRunFormat("UTC");
     expect(o.second).toBeUndefined();
     for (const locale of ["fr-FR", "en-GB", "en-US"]) {
-      const s = new Date("2026-12-14T03:07:45Z").toLocaleString(locale, { ...o, timeZone: "UTC" });
+      const s = new Date("2026-12-14T03:07:45Z").toLocaleString(locale, o);
       expect(s, locale).not.toMatch(/45/);
       expect(s, locale).toMatch(/0?3:07/);
     }

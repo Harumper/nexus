@@ -1,120 +1,107 @@
-// LYNIS-UX-4b — audit schedules are STORED in UTC (cadence, dayOfWeek, hour);
-// they are entered and shown in the browser's local time. Pure, time zone
-// passed explicitly (the browser's by default) so the tests can pin one.
+// LYNIS-UX-6b — an audit schedule is a LOCAL time (hour, minute) in an IANA
+// time zone, stored as such (LYNIS-UX-6a); the backend computes its slots
+// (croner). The editor never converts: it edits the day, hour, minute and zone.
+// Pure helpers, time zone passed explicitly so the tests can pin one.
 //
-// Daylight saving: a stored UTC slot does not follow the local clock, so the
-// local equivalent is always computed at the slot's NEXT occurrence (never with
-// today's offset), and a local time is turned into the UTC slot of its next
-// occurrence. Non-whole-hour zones (UTC+05:30…) get the local times of the 24
-// UTC hours, never an hour that no UTC slot can hold.
+// The one conversion left: a schedule from before LYNIS-UX-6a is in UTC; the
+// editor proposes it in the browser's zone at the SAME instant (its next
+// occurrence), so saving without a change does not move the next audit.
 
-const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
+const DAY_MS = 86_400_000;
 const WEEKDAYS: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
-export interface UtcSlot {
+/** The editor's minute steps (quarter-hours). Any stored minute is still shown and kept. */
+export const MINUTE_STEPS = [0, 15, 30, 45] as const;
+
+export interface ScheduleTime {
   cadence: "DAILY" | "WEEKLY";
+  /** 0 = Sunday; null when DAILY */
   dayOfWeek: number | null;
   hour: number;
-}
-
-export interface LocalSlot {
-  cadence: "DAILY" | "WEEKLY";
-  /** local day of week (0 = Sunday), null when DAILY */
-  day: number | null;
-  /** local minutes since midnight */
-  minutes: number;
+  minute: number;
+  timeZone: string;
 }
 
 export function browserTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 }
 
+/** The zones the editor offers: the platform's list + UTC + the browser's + the current value, sorted, no duplicates. */
+export function timeZoneOptions(current?: string, browser: string = browserTimeZone()): string[] {
+  const listed = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
+  const set = new Set<string>([...listed, "UTC", browser, ...(current ? [current] : [])]);
+  return [...set].sort((a, b) => a.localeCompare(b));
+}
+
+/** The minutes the editor offers: the quarter-hours, plus the stored minute if it is not one. */
+export function minuteOptions(keep?: number): number[] {
+  const set = new Set<number>(MINUTE_STEPS);
+  if (keep !== undefined && Number.isInteger(keep) && keep >= 0 && keep <= 59) set.add(keep);
+  return [...set].sort((a, b) => a - b);
+}
+
+export function hhmm(hour: number, minute: number): string {
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+/** A schedule stored in UTC while the browser is elsewhere: shown with "Edit to switch to your time zone". */
+export function isUtcSchedule(s: Pick<ScheduleTime, "timeZone"> | null | undefined, browser: string = browserTimeZone()): boolean {
+  return !!s && (s.timeZone ?? "UTC") === "UTC" && browser !== "UTC";
+}
+
 const fmtCache = new Map<string, Intl.DateTimeFormat>();
-function fmt(tz: string): Intl.DateTimeFormat {
+/** Local day of week, hour and minute of an instant in `tz`. */
+export function localParts(at: number, tz: string): { day: number; hour: number; minute: number } {
   let f = fmtCache.get(tz);
   if (!f) {
     f = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     fmtCache.set(tz, f);
   }
-  return f;
-}
-
-// formatToParts is slow and the editor (and the tests) ask the same instants
-// again and again: memoized, bounded.
-const partsCache = new Map<string, { day: number; minutes: number }>();
-const PARTS_CACHE_MAX = 20_000;
-
-/** Local day of week + minutes since midnight of an instant in `tz`. */
-export function localParts(at: number, tz: string): { day: number; minutes: number } {
-  const key = `${tz}|${at}`;
-  const hit = partsCache.get(key);
-  if (hit) return hit;
-  const p = fmt(tz).formatToParts(new Date(at));
+  const p = f.formatToParts(new Date(at));
   const get = (t: string) => p.find((x) => x.type === t)?.value ?? "";
-  const r = { day: WEEKDAYS[get("weekday")] ?? 0, minutes: (Number(get("hour")) % 24) * 60 + Number(get("minute")) };
-  if (partsCache.size >= PARTS_CACHE_MAX) partsCache.clear();
-  partsCache.set(key, r);
-  return r;
+  return { day: WEEKDAYS[get("weekday")] ?? 0, hour: Number(get("hour")) % 24, minute: Number(get("minute")) };
 }
 
-/** The first occurrence of a UTC slot at or after `now`. */
-export function nextOccurrence(s: UtcSlot, now: number): number {
+/** The first occurrence at or after `now` of a schedule stored in UTC. */
+export function nextUtcOccurrence(s: Pick<ScheduleTime, "cadence" | "dayOfWeek" | "hour" | "minute">, now: number): number {
   const d = new Date(now);
-  let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) + s.hour * HOUR_MS;
+  let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), s.hour, s.minute ?? 0);
   if (s.cadence === "WEEKLY") t += ((((s.dayOfWeek ?? 0) - new Date(t).getUTCDay()) % 7) + 7) % 7 * DAY_MS;
   while (t < now) t += s.cadence === "WEEKLY" ? 7 * DAY_MS : DAY_MS;
   return t;
 }
 
-/** The local slot a stored UTC slot falls on, at its next occurrence. */
-export function toLocal(s: UtcSlot, now: number, tz: string = browserTimeZone()): LocalSlot {
-  const p = localParts(nextOccurrence(s, now), tz);
-  return { cadence: s.cadence, day: s.cadence === "WEEKLY" ? p.day : null, minutes: p.minutes };
+/**
+ * What the editor starts from. A schedule in another zone than UTC, or the
+ * browser in UTC: as stored. A UTC schedule (before LYNIS-UX-6a): the same
+ * instant in the browser's zone (its next occurrence). Nothing: Monday 03:00
+ * in the browser's zone.
+ */
+export function editorStart(initial: Partial<ScheduleTime> | null | undefined, now: number, browser: string = browserTimeZone()): ScheduleTime {
+  if (!initial || !initial.cadence || initial.hour === undefined) return { cadence: "WEEKLY", dayOfWeek: 1, hour: 3, minute: 0, timeZone: browser };
+  const s: ScheduleTime = {
+    cadence: initial.cadence,
+    dayOfWeek: initial.cadence === "WEEKLY" ? (initial.dayOfWeek ?? 0) : null,
+    hour: initial.hour,
+    minute: initial.minute ?? 0,
+    timeZone: initial.timeZone ?? "UTC",
+  };
+  if (!isUtcSchedule(s, browser)) return s;
+  const p = localParts(nextUtcOccurrence(s, now), browser);
+  return { cadence: s.cadence, dayOfWeek: s.cadence === "WEEKLY" ? p.day : null, hour: p.hour, minute: p.minute, timeZone: browser };
 }
 
-/** The UTC slot whose next occurrence falls on this local slot; null if the local time never comes within two weeks. */
-export function fromLocal(l: LocalSlot, now: number, tz: string = browserTimeZone()): UtcSlot | null {
-  const start = Math.ceil(now / HOUR_MS) * HOUR_MS;
-  for (let t = start; t < start + 15 * DAY_MS; t += HOUR_MS) {
-    const p = localParts(t, tz);
-    if (p.minutes !== l.minutes) continue;
-    if (l.cadence === "WEEKLY" && p.day !== l.day) continue;
-    const d = new Date(t);
-    return { cadence: l.cadence, dayOfWeek: l.cadence === "WEEKLY" ? d.getUTCDay() : null, hour: d.getUTCHours() };
-  }
-  return null;
-}
-
-/** The local times the 24 UTC hours fall on over the next day, sorted (plus `keep`, the value being edited). */
-export function localTimeOptions(now: number, tz: string = browserTimeZone(), keep?: number): number[] {
-  const start = Math.ceil(now / HOUR_MS) * HOUR_MS;
-  const set = new Set<number>();
-  for (let i = 0; i < 24; i++) set.add(localParts(start + i * HOUR_MS, tz).minutes);
-  if (keep !== undefined) set.add(keep);
-  return [...set].sort((a, b) => a - b);
-}
-
-/** Whether `tz` changes its offset during the year (the local time of a UTC slot then moves by the shift). */
-export function zoneHasDst(now: number, tz: string = browserTimeZone()): boolean {
+/** Whether `tz` changes its offset during the year (then the DST rules apply to its night times). */
+export function zoneHasDst(now: number, tz: string): boolean {
   const y = new Date(now).getUTCFullYear();
-  const off = (t: number) => ((localParts(t, tz).minutes - new Date(t).getUTCHours() * 60) % 1440 + 1440) % 1440;
+  const off = (t: number) => {
+    const p = localParts(t, tz);
+    return ((p.hour * 60 + p.minute - new Date(t).getUTCHours() * 60 - new Date(t).getUTCMinutes()) % 1440 + 1440) % 1440;
+  };
   return off(Date.UTC(y, 0, 15, 12)) !== off(Date.UTC(y, 6, 15, 12));
 }
 
-export function hhmm(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-}
-
-/**
- * What the editor saves: the stored slot when the local values were not
- * changed (a local hour can be ambiguous on the night clocks go back; saving
- * without a change must not move the slot), else `fromLocal`.
- */
-export function slotToSave(l: LocalSlot, now: number, tz: string = browserTimeZone(), initial?: UtcSlot | null): UtcSlot | null {
-  if (initial) {
-    const i = toLocal(initial, now, tz);
-    if (i.cadence === l.cadence && i.day === l.day && i.minutes === l.minutes) return { cadence: initial.cadence, dayOfWeek: initial.cadence === "WEEKLY" ? initial.dayOfWeek : null, hour: initial.hour };
-  }
-  return fromLocal(l, now, tz);
+/** LYNIS-UX-5/6b — a run time: day, date, hour and minute, never seconds, IN the schedule's zone. */
+export function nextRunFormat(timeZone: string): Intl.DateTimeFormatOptions {
+  return { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone };
 }
