@@ -427,6 +427,9 @@ func stepEnv(typ string) []string {
 	return taskEnv()
 }
 
+// aptGetBin — the apt-get of the apt tasks (a variable for the tests).
+var aptGetBin = "/usr/bin/apt-get"
+
 var aptConfOpts = []string{"-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"}
 
 type taskStep struct {
@@ -436,7 +439,7 @@ type taskStep struct {
 }
 
 func aptInstall(names ...string) []string {
-	return append(append([]string{"/usr/bin/apt-get", "install", "-y", "-q"}, aptConfOpts...), names...)
+	return append(append([]string{aptGetBin, "install", "-y", "-q"}, aptConfOpts...), names...)
 }
 
 func absent(paths ...string) func() bool {
@@ -452,16 +455,16 @@ func absent(paths ...string) func() bool {
 
 // taskSteps: the FIXED steps of each type (pure; tested).
 func taskSteps(m *TaskMeta) []taskStep {
-	update := taskStep{name: "apt-get update", argv: []string{"/usr/bin/apt-get", "update", "-q"}}
+	update := taskStep{name: "apt-get update", argv: []string{aptGetBin, "update", "-q"}}
 	switch m.Type {
 	case "apt-upgrade":
-		return []taskStep{update, {name: "apt-get upgrade", argv: append([]string{"/usr/bin/apt-get", "upgrade", "-y", "-q"}, aptConfOpts...)}}
+		return []taskStep{update, {name: "apt-get upgrade", argv: append([]string{aptGetBin, "upgrade", "-y", "-q"}, aptConfOpts...)}}
 	case "apt-security":
 		return []taskStep{update, {name: "unattended-upgrades", argv: []string{"/usr/bin/unattended-upgrades", "--minimal_upgrade_steps", "-v"}}}
 	case "pkg-install":
 		return []taskStep{{name: "apt-get install", argv: aptInstall(m.Packages...)}}
 	case "pkg-remove":
-		return []taskStep{{name: "apt-get remove", argv: append([]string{"/usr/bin/apt-get", "remove", "-y", "-q"}, m.Packages...)}}
+		return []taskStep{{name: "apt-get remove", argv: append([]string{aptGetBin, "remove", "-y", "-q"}, m.Packages...)}}
 	case "sysctl-apply":
 		return []taskStep{{name: "sysctl", argv: sysctlTargets[m.Target]}}
 	case "script":
@@ -541,6 +544,15 @@ func runTaskSteps(m *TaskMeta, logf *os.File) *TaskResult {
 		if st.skip != nil && st.skip() {
 			fmt.Fprintf(logf, "[nexus-task] skip: %s (already present)\n", st.name)
 			continue
+		}
+		// SAFE-APT — apt's plan first: nothing runs if it removes a critical package
+		if aptMutation(st) {
+			run, failed, msg := checkAptPlan(st, logf)
+			if msg != "" {
+				res.Success, res.FailedStep, res.ExitCode, res.Error = false, failed, 1, msg
+				break
+			}
+			st = run // + --no-remove when the plan removes nothing
 		}
 		fmt.Fprintf(logf, "[nexus-task] run: %s\n", st.name)
 		cmd := exec.Command(st.argv[0], st.argv[1:]...)

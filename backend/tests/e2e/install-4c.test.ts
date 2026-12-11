@@ -143,7 +143,9 @@ describe("dnf/yum removed (Debian/Ubuntu only)", () => {
     expect(ph).not.toContain('case "pkg":');
     const task = read("agent/internal/privhelper/task.go");
     expect(task).not.toMatch(/"\/usr\/bin\/(dnf|yum)"/);
-    expect(task).toContain('argv: append([]string{"/usr/bin/apt-get", "remove", "-y", "-q"}, m.Packages...)');
+    // SAFE-APT: the path is a variable (tests), its value fixed
+    expect(task).toContain('var aptGetBin = "/usr/bin/apt-get"');
+    expect(task).toContain('argv: append([]string{aptGetBin, "remove", "-y", "-q"}, m.Packages...)');
   });
 });
 

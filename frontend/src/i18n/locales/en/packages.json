@@ -14,7 +14,9 @@
   "errors": {
     "APT_LOCKED": "{{name}}: apt is locked by another process on the machine. {{error}}",
     "PACKAGE_NOT_FOUND": "{{name}}: package not found in the machine's repositories (or not installed). {{error}}",
-    "PACKAGE_FAILED": "{{name}}: the apt operation failed. {{error}}"
+    "PACKAGE_FAILED": "{{name}}: the apt operation failed. {{error}}",
+    "CRITICAL_REMOVAL": "{{name}}: refused — apt would remove a critical package; nothing was changed. {{error}}",
+    "SIMULATION_FAILED": "{{name}}: apt's simulation failed; nothing was changed. {{error}}"
   },
   "taskKinds": {
     "PACKAGE_CHECK": "update check",

@@ -10,6 +10,27 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Packages — apt's plan checked before any install or removal (SAFE-APT, agent)
+
+- Every `apt-get install` / `apt-get remove` a task runs (package install and
+  removal, the node exporter, Fluent Bit, fail2ban and unattended-upgrades
+  installers) is simulated first (`apt-get -s`, same arguments). Nothing runs
+  when the plan would remove a critical package:
+  - removed along the way (a conflict, a package depending on the one
+    removed): always refused — e.g. removing `openssh-client` would also
+    remove `openssh-server`;
+  - asked for explicitly: refused for what the system needs (openssh-server,
+    systemd, sudo, apt, dpkg, libc6, init, the running kernel…); the service
+    packages (docker, nginx, postgresql) stay removable, refused by the backend
+    on a critical machine as before;
+  - apt's "essential packages will be removed" warning: always refused.
+- A failed simulation stops the task before anything changes.
+- An install whose simulation removes nothing runs with `--no-remove`: if the
+  plan changed in between and would now remove a package, apt stops ("Packages
+  need to be removed but remove is disabled") and nothing is changed.
+- New outcomes `CRITICAL_REMOVAL` and `SIMULATION_FAILED` (Packages tab
+  messages; the tool installers' task error code).
+
 ### Updates — restart the services still running old code, reboot proposed (UPD-2e, agent)
 
 - After an update (or an apt repair), the agent keeps needrestart's scan

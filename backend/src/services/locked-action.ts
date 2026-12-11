@@ -90,6 +90,14 @@ export function toolResultEvent(
   };
 }
 
+/** SAFE-APT — the agent refused apt's plan (critical removal) or could not simulate it. */
+export function toolErrorCode(error: unknown): "CRITICAL_REMOVAL" | "SIMULATION_FAILED" | "ACTION_FAILED" {
+  const e = typeof error === "string" ? error : "";
+  if (/\bCRITICAL_REMOVAL: /.test(e)) return "CRITICAL_REMOVAL";
+  if (/\bSIMULATION_FAILED: /.test(e)) return "SIMULATION_FAILED";
+  return "ACTION_FAILED";
+}
+
 export interface LockedRelayDeps {
   finishTask: typeof finishTask;
   broadcast?: (msg: { type: string; machine_id: string; data: unknown }) => void;
@@ -111,7 +119,7 @@ export async function relayLockedActionResponse(
     .finishTask(payload.request_id, {
       status: ok ? "SUCCEEDED" : "FAILED",
       result: payload.data ?? null,
-      ...(ok ? {} : { errorCode: "ACTION_FAILED", error: payload.error ?? "" }),
+      ...(ok ? {} : { errorCode: toolErrorCode(payload.error), error: payload.error ?? "" }),
     })
     .catch((err) => {
       console.error("[Tasks] installer task close failed:", err);

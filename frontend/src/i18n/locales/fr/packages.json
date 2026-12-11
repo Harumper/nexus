@@ -14,7 +14,9 @@
   "errors": {
     "APT_LOCKED": "{{name}} : apt est verrouillé par un autre processus sur la machine. {{error}}",
     "PACKAGE_NOT_FOUND": "{{name}} : paquet introuvable dans les dépôts de la machine (ou non installé). {{error}}",
-    "PACKAGE_FAILED": "{{name}} : l'opération apt a échoué. {{error}}"
+    "PACKAGE_FAILED": "{{name}} : l'opération apt a échoué. {{error}}",
+    "CRITICAL_REMOVAL": "{{name}} : refusé — apt retirerait un paquet critique ; rien n'a été modifié. {{error}}",
+    "SIMULATION_FAILED": "{{name}} : la simulation apt a échoué ; rien n'a été modifié. {{error}}"
   },
   "taskKinds": {
     "PACKAGE_CHECK": "vérification des mises à jour",

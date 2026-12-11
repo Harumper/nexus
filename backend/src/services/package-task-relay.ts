@@ -7,7 +7,9 @@
 // a flow that chains apt tasks (the Lynis install) finds the lock free.
 
 export const PACKAGE_ACTIONS = new Set(["package.install", "package.remove"]);
-export type PackageFailureCode = "APT_LOCKED" | "PACKAGE_NOT_FOUND" | "PACKAGE_FAILED";
+// SAFE-APT (agent 0.5.0): apt's plan is simulated first — CRITICAL_REMOVAL
+// (it would remove a critical package: nothing was changed), SIMULATION_FAILED.
+export type PackageFailureCode = "APT_LOCKED" | "PACKAGE_NOT_FOUND" | "PACKAGE_FAILED" | "CRITICAL_REMOVAL" | "SIMULATION_FAILED";
 const TAIL_LINES = 30;
 
 export interface PackageOutcome {
@@ -26,8 +28,10 @@ export function classifyPackageResponse(payload: { success?: boolean; data?: any
   let code: PackageFailureCode | null = null;
   if (!success) {
     const text = `${output}\n${error}`;
-    if (/Could not get lock|Unable to acquire the dpkg frontend lock|is another process using it/i.test(text)) code = "APT_LOCKED";
+    if (/\bCRITICAL_REMOVAL: /.test(error)) code = "CRITICAL_REMOVAL";
+    else if (/Could not get lock|Unable to acquire the dpkg frontend lock|is another process using it/i.test(text)) code = "APT_LOCKED";
     else if (/Unable to locate package|has no installation candidate|is not installed/i.test(text)) code = "PACKAGE_NOT_FOUND";
+    else if (/\bSIMULATION_FAILED: /.test(error)) code = "SIMULATION_FAILED";
     else code = "PACKAGE_FAILED";
   }
   const lines = output.split("\n").filter((l: string) => l.trim() !== "");
