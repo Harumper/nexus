@@ -220,7 +220,7 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
       testId="audit-log"
       title={
         <span className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4" style={{ color: "var(--nx-accent)" }} />
+          <ShieldCheck className="w-4 h-4" style={{ color: "var(--nx-primary)" }} />
           {machineName ? t("auditDialog.titleWithName", { name: machineName }) : t("auditDialog.title")}
         </span>
       }

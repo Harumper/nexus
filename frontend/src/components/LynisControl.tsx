@@ -189,7 +189,7 @@ export default function LynisControl({
           onClick={onRunAudit}
           disabled={auditOpen || installing}
           className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50"
-          style={{ background: "var(--nx-primary)", color: "var(--nx-primary-foreground)" }}
+          style={{ background: "var(--nx-primary)", color: "var(--nx-primary-text)" }}
         >
           {hasResult ? (
             <>
@@ -211,7 +211,7 @@ export default function LynisControl({
               onClick={install}
               disabled={installing || auditOpen}
               className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50"
-              style={{ background: "var(--nx-primary)", color: "var(--nx-primary-foreground)" }}
+              style={{ background: "var(--nx-primary)", color: "var(--nx-primary-text)" }}
             >
               {installing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
               {installing ? t("lynis.installing") : t("lynis.install")}

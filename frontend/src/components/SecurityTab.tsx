@@ -539,7 +539,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5" style={{ color: "var(--nx-accent)" }} />
+              <ShieldCheck className="w-5 h-5" style={{ color: "var(--nx-primary)" }} />
               {t("header.title")}
             </h2>
             <p className="text-sm text-muted-foreground mt-1">
@@ -642,7 +642,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
               aria-expanded={overviewOpen}
             >
               <span className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <TrendingUp className="w-4 h-4" style={{ color: "var(--nx-accent)" }} />
+                <TrendingUp className="w-4 h-4" style={{ color: "var(--nx-primary)" }} />
                 {t("overview.title")}
                 <span className="text-xs font-normal text-muted-foreground">
                   {t("overview.inline", { index: result.hardening_index, warnings: result.warning_count, suggestions: result.suggestion_count })}
@@ -702,7 +702,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
           {/* Recommended remediations (1 click) */}
           <div className="rounded-xl border border-border bg-card p-5">
             <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-              <Wrench className="w-4 h-4" style={{ color: "var(--nx-accent)" }} />
+              <Wrench className="w-4 h-4" style={{ color: "var(--nx-primary)" }} />
               {t("remediations.title")}
             </h3>
             <div className="space-y-2">
@@ -834,7 +834,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
           >
             <div className="flex items-center justify-between gap-3 mb-3">
               <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <Network className="w-4 h-4" style={{ color: "var(--nx-accent)" }} />
+                <Network className="w-4 h-4" style={{ color: "var(--nx-primary)" }} />
                 {t("firewallWizard.title")}
               </h3>
               <button
@@ -896,7 +896,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
                     onClick={applyFirewallPolicy}
                     disabled={pending !== null || applying === "firewall"}
                     className="shrink-0 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50"
-                    style={{ border: "1px solid var(--nx-accent)", color: "var(--nx-accent)" }}
+                    style={{ border: "1px solid var(--nx-primary)", color: "var(--nx-primary)" }}
                   >
                     {applying === "firewall" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Flame className="w-3.5 h-3.5" />}
                     {t("firewallWizard.applyPolicy")}
@@ -1146,7 +1146,7 @@ function RemediationRow({
               disabled={busy || disabled}
               title={disabled ? t("remediations.disabledTitle") : undefined}
               className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50"
-              style={{ border: "1px solid var(--nx-accent)", color: "var(--nx-accent)" }}
+              style={{ border: "1px solid var(--nx-primary)", color: "var(--nx-primary)" }}
             >
               {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wrench className="w-3.5 h-3.5" />}
               {actionLabel}
@@ -1325,7 +1325,7 @@ function HardeningTrend({ history, trend }: { history: SecurityScanPoint[]; tren
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-          <TrendingUp className="w-4 h-4" style={{ color: "var(--nx-accent)" }} />
+          <TrendingUp className="w-4 h-4" style={{ color: "var(--nx-primary)" }} />
           {t("trend.title")}
         </h3>
         {methodChanged ? (
@@ -1349,7 +1349,7 @@ function HardeningTrend({ history, trend }: { history: SecurityScanPoint[]; tren
               contentStyle={{ background: "var(--nx-bg-elevated)", border: "1px solid var(--nx-border)", borderRadius: 8, fontSize: 12 }}
               labelStyle={{ color: "var(--nx-text-weak)" }}
             />
-            <Area type="monotone" dataKey="index" stroke="var(--nx-accent)" fill="var(--nx-accent)" fillOpacity={0.15} strokeWidth={2} name={t("trend.seriesName")} />
+            <Area type="monotone" dataKey="index" stroke="var(--nx-primary)" fill="var(--nx-primary)" fillOpacity={0.15} strokeWidth={2} name={t("trend.seriesName")} />
           </AreaChart>
         </ResponsiveContainer>
       </div>

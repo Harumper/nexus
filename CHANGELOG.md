@@ -10,6 +10,14 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Fixed — theme colours
+
+- Icons, buttons and the security trend chart that used `--nx-accent` (defined
+  by no theme) were drawn without colour: they now use the theme's primary
+  colour, in every theme. The "Run an audit" button's text now uses
+  `--nx-primary-text` (it read the undefined `--nx-primary-foreground`). A test
+  checks that every `var(--nx-…)` used by the frontend is defined in each theme.
+
 ### Security tab — scheduling and the audit in the background (LYNIS-UX-5)
 
 - "Schedule…" sits next to "Run an audit"; the line below gives the schedule,

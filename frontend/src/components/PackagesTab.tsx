@@ -274,7 +274,7 @@ export default function PackagesTab({ machineId }: PackagesTabProps) {
       {/* BUGS-R0 2c — the running install / remove (also found again when the tab comes back) */}
       {acting && (
         <div role="status" className="flex items-center gap-2 rounded-lg border border-border bg-elevated px-4 py-2.5 text-sm" data-testid="package-task-running">
-          <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--nx-accent)" }} />
+          <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--nx-primary)" }} />
           <span>{t(acting.kind === "install" ? "runningInstall" : "runningRemove", { name: acting.name })}</span>
         </div>
       )}

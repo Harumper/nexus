@@ -472,7 +472,7 @@ export default function MachineDetail() {
               )}
 
               <Tooltip content={t("actions.reEnrollTooltip")}>
-                <button onClick={() => navigate(`/machines/${id}/enroll`)} aria-label={t("actions.reEnroll")} className={ICON_BTN} style={{ border: "1px solid var(--nx-accent)", color: "var(--nx-accent)" }}>
+                <button onClick={() => navigate(`/machines/${id}/enroll`)} aria-label={t("actions.reEnroll")} className={ICON_BTN} style={{ border: "1px solid var(--nx-primary)", color: "var(--nx-primary)" }}>
                   <RotateCcw className="w-4 h-4" />
                 </button>
               </Tooltip>
