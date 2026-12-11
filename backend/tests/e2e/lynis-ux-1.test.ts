@@ -37,6 +37,9 @@ import {
   LYNIS_LATEST_KNOWN,
   type LynisFindingView,
 } from "../../../frontend/src/services/lynis-remediation";
+import { requestIds } from "../helpers/request-id.js";
+
+const rid = requestIds();
 
 const read = (p: string) => readFileSync(join(__dirname, "../../..", p), "utf8");
 const fixture = (v: "2404" | "2604") => readFileSync(join(__dirname, `../fixtures/lynis-${v}-weak-ssh.dat`), "utf8").split("\n").filter(Boolean);
@@ -234,10 +237,10 @@ describe.skipIf(!URL)("LYNIS-UX-1 — GET /security/findings on a real PostgreSQ
     const get = async () => (await app.inject({ method: "GET", url: `/api/machines/${M}/security/findings` })).json();
     expect(await get()).toEqual({ audit: null, diff: null, comparison: "none", acceptances: [] });
     const base = { machineId: M, kind: "SECURITY_AUDIT", lockKey: null, expiresAt: new Date(Date.now() + 60_000) };
-    await prisma.machineTask.create({ data: { ...base, requestId: "req_" + "1".repeat(32), status: "SUCCEEDED", finishedAt: new Date(Date.now() - 2000), result: { lynis_version: "3.1.6", lynis_path: "/usr/sbin/lynis", report_lines: fixture("2604") } } });
-    await prisma.machineTask.create({ data: { ...base, requestId: "req_" + "2".repeat(32), status: "FAILED", finishedAt: new Date(), errorCode: "AUDIT_FAILED", error: "x" } });
+    await prisma.machineTask.create({ data: { ...base, requestId: rid(1), status: "SUCCEEDED", finishedAt: new Date(Date.now() - 2000), result: { lynis_version: "3.1.6", lynis_path: "/usr/sbin/lynis", report_lines: fixture("2604") } } });
+    await prisma.machineTask.create({ data: { ...base, requestId: rid(2), status: "FAILED", finishedAt: new Date(), errorCode: "AUDIT_FAILED", error: "x" } });
     const { audit } = await get();
-    expect(audit).toMatchObject({ requestId: "req_" + "1".repeat(32), lynisVersion: "3.1.6", lynisPath: "/usr/sbin/lynis", source: "report", lynisOutdated: false });
+    expect(audit).toMatchObject({ requestId: rid(1), lynisVersion: "3.1.6", lynisPath: "/usr/sbin/lynis", source: "report", lynisOutdated: false });
     expect(audit.findings.filter((f: { testId: string }) => f.testId === "SSH-7408")).toHaveLength(10);
   });
 });

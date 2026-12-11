@@ -49,13 +49,13 @@ import { parseToolsInventory, recordToolsInventory } from "../../src/services/ma
 import { classifySecurityAuditError } from "../../src/services/security-audit-relay.js";
 import { MSG_TYPES } from "../../src/websocket/protocol.js";
 import { AGENT_AUDIT_LIMIT_MS, AUDIT_ERROR_CODES } from "../../../frontend/src/services/security-audit";
+import { requestIds } from "../helpers/request-id.js";
 
 const URL = process.env.NEXUS_TEST_DATABASE_URL;
 const read = (p: string) => readFileSync(join(__dirname, "../../..", p), "utf8");
 const M = "m-2d-1";
 const M2 = "m-2d-2";
-let n = 7_000_000;
-const rid = () => `req_${(++n).toString(16).padStart(32, "0")}`;
+const rid = requestIds();
 
 async function post(routes: (a: any) => Promise<void>, url: string, body: unknown) {
   const app = Fastify();

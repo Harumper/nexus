@@ -33,6 +33,7 @@ vi.mock("../../src/services/session-handshake.js", () => ({
 }));
 
 import { createConnectionQueue } from "../../src/websocket/connection-queue.js";
+import { requestIds } from "../helpers/request-id.js";
 
 const ROOT = join(__dirname, "../../..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -170,8 +171,7 @@ describe("WS-ORDER — wiring", () => {
 describe.skipIf(!URL)("WS-ORDER — the real agent handler on a real PostgreSQL", () => {
   const M = "m-ws-order";
   let prisma: typeof import("../../src/services/database.js").prisma;
-  let n = 0x77a000;
-  const rid = () => `req_${(++n).toString(16).padStart(32, "0")}`;
+  const rid = requestIds();
 
   class FakeWs extends EventEmitter {
     sent: string[] = [];

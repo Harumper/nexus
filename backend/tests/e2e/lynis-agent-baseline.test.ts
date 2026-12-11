@@ -22,6 +22,9 @@ vi.mock("../../src/middleware/auth.js", () => ({
 
 import { executionOf, pickComparison, type AuditExecution } from "../../src/services/audit-baseline.js";
 import { buildFleetView, type FleetScan } from "../../src/services/security-fleet.js";
+import { requestIds } from "../helpers/request-id.js";
+
+const rid = requestIds();
 
 const read = (p: string) => readFileSync(join(__dirname, "../../..", p), "utf8");
 const S = (execution: AuditExecution, hardeningIndex = 60, id = execution + hardeningIndex) => ({ id, execution, hardeningIndex });
@@ -176,7 +179,7 @@ describe.skipIf(!URL)("LYNIS-AGENT — reference audits on a real PostgreSQL", (
     const get = async (p: string) => (await app.inject({ method: "GET", url: `/api/machines/${A}/security/${p}` })).json();
     const auditTask = async (execution: string | undefined, idx: number) =>
       prisma.machineTask.create({
-        data: { machineId: A, kind: "SECURITY_AUDIT", lockKey: "lynis", status: "SUCCEEDED", requestId: "req_" + Math.random().toString(16).slice(2).padEnd(32, "0").slice(0, 32), progress: 100, expiresAt: new Date(), finishedAt: new Date(), result: { hardening_index: idx, report_lines: [`hardening_index=${idx}`], ...(execution ? { execution } : {}) } },
+        data: { machineId: A, kind: "SECURITY_AUDIT", lockKey: "lynis", status: "SUCCEEDED", requestId: rid(), progress: 100, expiresAt: new Date(), finishedAt: new Date(), result: { hardening_index: idx, report_lines: [`hardening_index=${idx}`], ...(execution ? { execution } : {}) } },
       });
 
     await scan(70, ["PKGS-7392"]);

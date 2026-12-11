@@ -15,6 +15,7 @@ import { relayUpdateResponse, recheckNotStarted } from "../../src/services/updat
 import { recheckAfterUpdate, type PackageCheckDeps } from "../../src/services/package-check.js";
 import { recheckNoticeKey, RECHECK_CODES } from "../../../frontend/src/services/update-result";
 import { waitFor } from "../helpers/wait-for.js";
+import { requestIds } from "../helpers/request-id.js";
 
 // UPD-2a — the update journal and the list re-check after an update:
 // - a re-check that cannot start is said (log + updates.check.result with the
@@ -27,7 +28,7 @@ import { waitFor } from "../helpers/wait-for.js";
 const ROOT = join(__dirname, "../../..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 const URL = process.env.NEXUS_TEST_DATABASE_URL;
-const rid = (n: number) => `req_${n.toString(16).padStart(32, "0")}`;
+const rid = requestIds();
 let n = 0x2a000;
 
 const okUpdate = (request_id: string) => ({ action_id: "system.update", request_id, success: true, data: { success: true, output: "Installing updates...\n", package_count: 3 } });

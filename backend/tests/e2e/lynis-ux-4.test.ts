@@ -26,6 +26,9 @@ vi.mock("../../src/services/action-dispatcher.js", async (orig) => {
 vi.mock("../../src/websocket/dashboard.js", () => ({ broadcastToDashboard: () => {} }));
 
 import { lastSlot, machineOffsetMs, dueAt, nextRun, parseScheduleInput, SPREAD_MS } from "../../src/services/audit-scheduler.js";
+import { requestIds } from "../helpers/request-id.js";
+
+const rid = requestIds();
 
 const read = (p: string) => readFileSync(join(__dirname, "../../..", p), "utf8");
 const D = (iso: string) => new Date(iso);
@@ -142,7 +145,7 @@ describe.skipIf(!URL)("LYNIS-UX-4 — on a real PostgreSQL", () => {
     await prisma.securityAuditSchedule.create({ data: { scope: "GROUP", groupId: G, cadence: "DAILY", hour: hourAgo2, createdAt: longAgo } });
     await prisma.machine.update({ where: { id: B }, data: { status: "OFFLINE" } });
     await prisma.machineTool.create({ data: { machineId: C, name: "lynis", installed: false, source: "AUDIT_NOT_INSTALLED" } });
-    await startTask(Dm, "SECURITY_AUDIT", "req_" + "d".repeat(32), undefined); // an audit is running: lock taken… and it counts as started since the slot
+    await startTask(Dm, "SECURITY_AUDIT", rid(2), undefined); // an audit is running: lock taken… and it counts as started since the slot
     const r = await runAuditSchedules(now);
     expect(r.started).toEqual([A]);
     expect(r.skipped).toEqual(expect.arrayContaining([{ machineId: B, reason: "offline" }, { machineId: C, reason: "lynis_not_installed" }]));
@@ -162,7 +165,7 @@ describe.skipIf(!URL)("LYNIS-UX-4 — on a real PostgreSQL", () => {
     expect(MAX_STARTS_PER_SWEEP).toBe(3);
     for (const id of IDS) await prisma.securityAuditSchedule.create({ data: { scope: "MACHINE", machineId: id, cadence: "DAILY", hour: hourAgo2, createdAt: longAgo } });
     // A: an audit started BEFORE the slot is still running (lock held) → busy
-    const t = await startTask(A, "SECURITY_AUDIT", "req_" + "a".repeat(32), undefined);
+    const t = await startTask(A, "SECURITY_AUDIT", rid(1), undefined);
     await prisma.machineTask.update({ where: { id: t.id }, data: { startedAt: longAgo } });
     m.fail.add(B);
     const r = await runAuditSchedules(now);

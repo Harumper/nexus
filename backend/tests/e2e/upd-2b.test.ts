@@ -21,6 +21,7 @@ import { staleForCheck, UPDATE_CHECK_MAX_AGE_MS, MAX_CHECKS_PER_SWEEP } from "..
 import { withoutUpdates } from "../../src/services/machine-signals.js";
 import { normalizeCheck } from "../../src/services/package-check.js";
 import { countsFromCheckEvent, checkEventCounts } from "../../../frontend/src/services/update-counts";
+import { requestIds } from "../helpers/request-id.js";
 
 const read = (p: string) => readFileSync(join(__dirname, "../../..", p), "utf8");
 const pkg = (name: string, o: { security?: boolean; deferred?: boolean } = {}) => ({ name, current_version: "1", new_version: "2", security_update: !!o.security, deferred: !!o.deferred });
@@ -129,8 +130,7 @@ describe.skipIf(!URL)("UPD-2b — on a real PostgreSQL", () => {
   const IDS = ["m-u2b-a", "m-u2b-b", "m-u2b-c"];
   const [A, B, C] = IDS;
   let prisma: typeof import("../../src/services/database.js").prisma;
-  let n = 7_000_000;
-  const rid = () => `req_${(++n).toString(16).padStart(32, "0")}`;
+  const rid = requestIds();
   const check = async (machineId: string, result: unknown, at: Date, status: "SUCCEEDED" | "FAILED" = "SUCCEEDED") =>
     prisma.machineTask.create({ data: { machineId, kind: "PACKAGE_CHECK", lockKey: null, status, requestId: rid(), startedAt: at, finishedAt: at, expiresAt: at, result: result as object } });
   beforeAll(async () => {

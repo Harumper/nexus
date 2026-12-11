@@ -43,12 +43,12 @@ import { _resetLiveTasksForTests, finishTask, startTask } from "../../src/servic
 import { relayPackageResponse, classifyPackageResponse } from "../../src/services/package-task-relay.js";
 import { taskParams } from "../../src/services/task-dispatch.js";
 import { busyAptKind, packageFailureKey, taskPackages } from "../../../frontend/src/services/package-task";
+import { requestIds } from "../helpers/request-id.js";
 
 const URL = process.env.NEXUS_TEST_DATABASE_URL;
 const read = (p: string) => readFileSync(join(__dirname, "../../..", p), "utf8");
 const M = "m-pkg-1";
-let n = 9_000_000;
-const rid = () => `req_${(++n).toString(16).padStart(32, "0")}`;
+const rid = requestIds();
 
 async function post(routes: (a: any) => Promise<void>, url: string, body?: unknown) {
   const app = Fastify();

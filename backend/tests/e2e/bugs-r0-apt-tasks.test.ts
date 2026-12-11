@@ -15,13 +15,13 @@ import { startTaskedAction } from "../../src/services/task-dispatch.js";
 import { startPackageCheck, type PackageCheckDeps } from "../../src/services/package-check.js";
 import { relayUpdateResponse } from "../../src/services/update-result-relay.js";
 import { waitFor } from "../helpers/wait-for.js";
+import { requestIds } from "../helpers/request-id.js";
 
 // BUGS-R0 2c-2 — the apt tasks (list check, system update) on a REAL
 // PostgreSQL (NEXUS_TEST_DATABASE_URL; run in CI by test-backend).
 
 const URL = process.env.NEXUS_TEST_DATABASE_URL;
-let n = 5_000_000;
-const rid = () => `req_${(++n).toString(16).padStart(32, "0")}`;
+const rid = requestIds();
 const LIST = { package_manager: "apt", total_updates: 2, security_updates: 1, packages: [{ name: "openssl", current_version: "3.0.13-0ubuntu3.4", new_version: "3.0.13-0ubuntu3.5", security_update: true }, { name: "curl", current_version: "8.5.0-2ubuntu10.5", new_version: "8.5.0-2ubuntu10.6", security_update: false }] };
 
 describe.skipIf(!URL)("BUGS-R0 2c-2 — apt tasks on a real PostgreSQL", () => {
