@@ -361,7 +361,7 @@ async function handleAuthenticatedMessage(
       // 0.3.0 sends no request_id here: the apt lock = one update per machine).
       // BUGS-R0 2d — agents from 2d send the request id: the line goes to that task.
       const p = await (typeof payload?.request_id === "string" && payload.request_id
-        ? appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent)
+        ? appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent, undefined, payload?.offset)
         : appendTaskProgress(machineId, APT_UPDATE_KINDS, payload?.line, payload?.percent)
       ).catch((err) => {
         console.error("[Tasks] progress update failed:", err);
@@ -393,7 +393,7 @@ async function handleAuthenticatedMessage(
       // back gets the lines so far (agent 0.3.0 sends no request_id here: the
       // lynis lock guarantees a single running audit per machine).
       const p = await (typeof payload?.request_id === "string" && payload.request_id
-        ? appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent)
+        ? appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent, undefined, payload?.offset)
         : appendTaskProgress(machineId, "SECURITY_AUDIT", payload?.line, payload?.percent)
       ).catch((err) => {
         console.error("[Tasks] progress update failed:", err);
@@ -412,7 +412,7 @@ async function handleAuthenticatedMessage(
       // BUGS-R0 3b — a transient task's output (package install/remove,
       // installers, sysctl, script), always with its request id.
       if (typeof payload?.request_id !== "string" || !payload.request_id) break;
-      const p = await appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent).catch((err) => {
+      const p = await appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent, undefined, payload?.offset).catch((err) => {
         console.error("[Tasks] progress update failed:", err);
         return null;
       });

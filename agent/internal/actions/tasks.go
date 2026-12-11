@@ -48,8 +48,14 @@ var (
 const taskTailLines = 400
 
 // OnTaskProgress — 2d: EVERY progress line carries its request id (and the
-// action), so the backend attaches it to the right task.
-var OnTaskProgress func(requestID, actionID, line string, percent int)
+// action), so the backend attaches it to the right task. NUM-LOG: `offset` =
+// the byte offset of the line's start in the task's log (append-only, so the
+// same line has the same offset when it is read again after an agent
+// restart); -1 = a line the agent made up (heartbeat, "Done.", start notice).
+var OnTaskProgress func(requestID, actionID, line string, percent int, offset int64)
+
+// NoOffset — a progress line that is not a line of the task's log.
+const NoOffset int64 = -1
 
 // RequestAware actions receive the request id (tasks, Lynis): main.go calls
 // ExecuteRequest instead of Execute.
@@ -148,19 +154,20 @@ func readTaskResult(rid string) *TaskResult {
 }
 
 // followTask streams the log until the outcome exists (or the unit vanished).
-func followTask(rid string, onLine func(string)) *TaskOutcome {
+// onLine gets each line with the byte offset of its start in the log.
+func followTask(rid string, onLine func(line string, offset int64)) *TaskOutcome {
 	var off int64
 	var partial string
 	tail := make([]string, 0, taskTailLines)
 	lines := 0
-	emit := func(l string) {
+	emit := func(l string, at int64) {
 		lines++
 		if len(tail) == taskTailLines {
 			tail = tail[1:]
 		}
 		tail = append(tail, l)
 		if onLine != nil {
-			onLine(l)
+			onLine(l, at)
 		}
 	}
 	readNew := func() {
@@ -173,12 +180,22 @@ func followTask(rid string, onLine func(string)) *TaskOutcome {
 			return
 		}
 		b, _ := io.ReadAll(io.LimitReader(f, 4<<20))
+		start := off - int64(len(partial)) // where the unfinished line began
 		off += int64(len(b))
 		chunk := partial + string(b)
 		parts := strings.Split(chunk, "\n")
 		partial = parts[len(parts)-1]
 		for _, l := range parts[:len(parts)-1] {
-			emit(strings.TrimRight(l, "\r"))
+			emit(strings.TrimRight(l, "\r"), start)
+			start += int64(len(l)) + 1
+		}
+	}
+	// the last line, without its newline: it starts where the read data ends
+	// minus its own length
+	flushPartial := func() {
+		if partial != "" {
+			emit(partial, off-int64(len(partial)))
+			partial = ""
 		}
 	}
 	var goneSince time.Time
@@ -186,9 +203,7 @@ func followTask(rid string, onLine func(string)) *TaskOutcome {
 		readNew()
 		if r := readTaskResult(rid); r != nil {
 			readNew()
-			if partial != "" {
-				emit(partial)
-			}
+			flushPartial()
 			return &TaskOutcome{TaskResult: *r, Output: strings.Join(tail, "\n"), Lines: lines}
 		}
 		if unitActive(rid) {
@@ -310,22 +325,22 @@ func runTask(rid, actionID, typ string, args []string, opt taskRunOpts) (*TaskOu
 		return nil, err
 	}
 	log.Printf("[Task] %s %s (%s) %s", actionID, rid, typ, map[bool]string{true: "re-attached", false: "started"}[attached])
-	var onLine func(string)
+	var onLine func(string, int64)
 	last := 0
 	var mu sync.Mutex
-	send := func(line string, p int) {
+	send := func(line string, p int, at int64) {
 		if OnTaskProgress != nil {
-			OnTaskProgress(rid, actionID, line, p)
+			OnTaskProgress(rid, actionID, line, p, at)
 		}
 	}
 	if !opt.quiet {
 		pct := opt.percent()
-		onLine = func(line string) {
+		onLine = func(line string, at int64) {
 			mu.Lock()
 			last = pct(line)
 			p := last
 			mu.Unlock()
-			send(line, p)
+			send(line, p, at)
 		}
 	}
 	stop := make(chan struct{})
@@ -342,7 +357,7 @@ func runTask(rid, actionID, typ string, args []string, opt taskRunOpts) (*TaskOu
 					mu.Lock()
 					p := last
 					mu.Unlock()
-					send(opt.beatLine(time.Since(start)), p)
+					send(opt.beatLine(time.Since(start)), p, NoOffset)
 				}
 			}
 		}()
@@ -351,7 +366,7 @@ func runTask(rid, actionID, typ string, args []string, opt taskRunOpts) (*TaskOu
 	close(stop)
 	o.Attached = attached
 	if !opt.quiet {
-		send("Done.", 100)
+		send("Done.", 100, NoOffset)
 	}
 	if !o.Success {
 		log.Printf("[Task] %s %s FAILED: step=%q exit=%d %s dpkg_audit=%v", actionID, rid, o.FailedStep, o.ExitCode, o.Error, o.DpkgAudit)

@@ -228,7 +228,8 @@ describe("BUGS-R0 2d/3b — rules", () => {
     expect(msgs).toContain(`TypeToolsInventory       = "${MSG_TYPES.TOOLS_INVENTORY}"`);
     const main = read("agent/cmd/nexus-agent/main.go");
     // every progress line carries its request id
-    expect(main).toMatch(/client\.SendSigned\(typ, requestID, map\[string\]interface\{\}\{\s*"request_id": requestID,/);
+    // NUM-LOG: the message is built first (+ its offset), then sent with its request id
+    expect(main).toMatch(/msg := map\[string\]interface\{\}\{\s*"request_id": requestID,[\s\S]*?client\.SendSigned\(typ, requestID, msg\)/);
     expect(main).toMatch(/client\.SendSigned\(transport\.TypeSecurityProgress, requestID, map\[string\]interface\{\}\{\s*"request_id": requestID,/);
     // a failure is success:false WITH its data, and logged
     expect(main).toContain("sendActionResponse(client, request.RequestID, request.ActionID, false, f.Data, f.Msg)");

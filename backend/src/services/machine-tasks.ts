@@ -144,6 +144,19 @@ interface Live {
    * replaying. A replayed line is neither kept again nor broadcast again.
    */
   replayAt: number | null;
+  /**
+   * NUM-LOG — agents from 0.5.0 send each log line with the byte offset of its
+   * start in the task's log: the highest one received (-1 = none). A line at
+   * or below it is a replay (after an agent restart) — ignored, whatever its
+   * content. Lines without an offset (older agents, lines the agent makes up)
+   * keep the replayAt comparison.
+   */
+  offsetSeen: number;
+}
+
+/** NUM-LOG — a line's offset as sent by the agent, or null (none / not an offset). */
+export function lineOffset(v: unknown): number | null {
+  return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null;
 }
 
 /** UPD-2a — what a progress message did: `fresh` = a new line/percent to relay. */
@@ -153,10 +166,18 @@ export interface ProgressAppend {
 }
 
 // One progress message on a live task: skipped while it replays what is known.
-function addProgress(live: Live, line: string | undefined, percent: number | undefined): boolean {
+function addProgress(live: Live, line: string | undefined, percent: number | undefined, offset?: unknown): boolean {
   const hasLine = typeof line === "string" && line !== "";
   const hasPercent = typeof percent === "number" && Number.isFinite(percent);
-  if (live.replayAt !== null && hasLine) {
+  const at = hasLine ? lineOffset(offset) : null;
+  if (at !== null) {
+    live.replayAt = null; // numbered lines: the offset decides, never the content
+    if (at <= live.offsetSeen) {
+      if (hasPercent) live.progress = Math.max(live.progress, Math.max(0, Math.min(100, Math.round(percent!))));
+      return false;
+    }
+    live.offsetSeen = at;
+  } else if (live.replayAt !== null && hasLine) {
     const dropped = live.total - live.lines.length;
     const i = live.replayAt;
     // a line trimmed from memory cannot be compared: within the known count it is a replay
@@ -210,7 +231,7 @@ function forgetLive(taskId: string): Live | undefined {
   return live;
 }
 function trackLive(t: { id: string; machineId: string; kind: string; progress: number }): Live {
-  const live: Live = { taskId: t.id, machineId: t.machineId, kind: t.kind as TaskKind, lines: [], progress: t.progress, total: 0, replayAt: null };
+  const live: Live = { taskId: t.id, machineId: t.machineId, kind: t.kind as TaskKind, lines: [], progress: t.progress, total: 0, replayAt: null, offsetSeen: -1 };
   liveById.set(t.id, live);
   liveByMachineKind.set(mk(t.machineId, t.kind), live);
   return live;
@@ -305,6 +326,8 @@ export async function appendTaskProgressByRequest(
   line: string | undefined,
   percent: number | undefined,
   db: Db = prisma,
+  /** NUM-LOG — the line's offset in the task's log (agents from 0.5.0) */
+  offset?: unknown,
 ): Promise<ProgressAppend | null> {
   let taskId = taskIdByRequest.get(requestId);
   let live = taskId ? liveById.get(taskId) : undefined;
@@ -317,7 +340,7 @@ export async function appendTaskProgressByRequest(
     rememberRequest(requestId, task.id);
   }
   if (live.machineId !== machineId) return null;
-  return { taskId: live.taskId, fresh: addProgress(live, line, percent) };
+  return { taskId: live.taskId, fresh: addProgress(live, line, percent, offset) };
 }
 
 export interface TaskOutcome {

@@ -212,7 +212,7 @@ describe("BUGS-R0 2c-1 — wiring", () => {
   it("handler: progress lines feed the running audit task; the relay ends it; expiry swept every minute and broadcast", () => {
     const h = read("backend/src/websocket/handler.ts");
     // 2d agents send the request id (that task); 0.3.0 → the running audit
-    expect(h).toContain('appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent)');
+    expect(h).toContain('appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent, undefined, payload?.offset)');
     expect(h).toContain(': appendTaskProgress(machineId, "SECURITY_AUDIT", payload?.line, payload?.percent)');
     expect(h).toContain("data: { ...payload, task_id: p?.taskId ?? null },");
     expect(h).toContain("finishTask: (requestId, outcome) => finishTask(requestId, outcome),");

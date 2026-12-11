@@ -58,7 +58,7 @@ func TestRunTask_FollowsLogAndRealOutcome(t *testing.T) {
 	}
 	unitActive = func(string) bool { return true }
 	var got []string
-	OnTaskProgress = func(r, a, line string, _ int) {
+	OnTaskProgress = func(r, a, line string, _ int, _ int64) {
 		if r != rid || a != "package.install" {
 			t.Errorf("progress without its request id / action: %q %q", r, a)
 		}

@@ -334,7 +334,7 @@ func main() {
 	// update keeps its update.progress type (backends of 0.3.0 agents read it),
 	// the Lynis audit its security.progress type, the other transient tasks use
 	// task.progress.
-	actions.OnTaskProgress = func(requestID, actionID, line string, percent int) {
+	actions.OnTaskProgress = func(requestID, actionID, line string, percent int, offset int64) {
 		typ := transport.TypeTaskProgress
 		if actionID == "system.update" || actionID == "system.update_security" {
 			typ = transport.TypeUpdateProgress
@@ -344,12 +344,18 @@ func main() {
 		if actionID == "security.audit" {
 			typ = transport.TypeSecurityProgress
 		}
-		client.SendSigned(typ, requestID, map[string]interface{}{
+		msg := map[string]interface{}{
 			"request_id": requestID,
 			"action_id":  actionID,
 			"line":       line,
 			"percent":    percent,
-		})
+		}
+		// NUM-LOG — a line of the task's log carries its offset: the backend
+		// ignores an offset it already has (a log replayed after a restart)
+		if offset >= 0 {
+			msg["offset"] = offset
+		}
+		client.SendSigned(typ, requestID, msg)
 	}
 
 	// Wire the progress callback for the agent's own upgrade.

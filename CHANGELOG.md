@@ -10,6 +10,21 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Task journals — numbered lines, no duplicate after an agent restart (NUM-LOG, agent)
+
+- The agent sends each line of a task's journal with its byte offset in the
+  task's log (`offset`); the lines it makes up (Lynis heartbeat, "Done.") carry
+  none. The backend ignores an offset it already has: after an agent restart,
+  the replayed log is never stored nor shown twice — even when the first run
+  had a heartbeat line in between, which made UPD-2a's comparison take the
+  replay for new output and duplicate it.
+- Agents before 0.5.0 (no offset) keep UPD-2a's comparison.
+- After a backend restart in the middle of a task, the lines it lost stay
+  lost: the agent's replay never appends them out of order.
+- Tested: every line a command writes follows its own `[nexus-task] run:`
+  marker in the journal (every task type, fake binaries), and the offsets of a
+  real task's log are the same when it is read again.
+
 ### Security — SSH can no longer be stopped through the agent, whatever the unit (ANTI-LOCKOUT, agent)
 
 - The agent's service helper (`privhelper svc`) refused stop / restart /

@@ -53,7 +53,7 @@ func runUpdate(rid, actionID, typ string) (interface{}, error) {
 	}
 	log.Printf("[Update] %s (%s) as a transient task", actionID, rid)
 	if OnTaskProgress != nil {
-		OnTaskProgress(rid, actionID, "Starting the update (transient unit nexus-task-"+rid+")…", 5)
+		OnTaskProgress(rid, actionID, "Starting the update (transient unit nexus-task-"+rid+")…", 5, NoOffset)
 	}
 	o, err := RunTask(rid, actionID, typ, nil)
 	if err != nil {
