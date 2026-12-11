@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { formatDateTime } from "../lib/format";
-import { scheduleLabelParts, type ScheduleSummary } from "../services/security-fleet";
+import type { ScheduleSummary } from "../services/security-fleet";
+import { browserTimeZone, hhmm, slotToSave, localTimeOptions, toLocal, zoneHasDst, type LocalSlot, type UtcSlot } from "../services/schedule-time";
 
 export interface ScheduleValue {
   cadence: "DAILY" | "WEEKLY";
@@ -16,19 +17,35 @@ export interface ScheduleValue {
   enabled: boolean;
 }
 
-/** "Every day at 03:00 UTC" / "Every Monday at 03:00 UTC". */
+/** The UTC equivalent, small: "02:00 UTC" / "Sunday 23:00 UTC" when the UTC day differs. */
+function UtcEquiv({ s, local }: { s: UtcSlot; local: LocalSlot }) {
+  const { t } = useTranslation("security");
+  const time = hhmm(s.hour * 60);
+  const text = s.cadence === "WEEKLY" && s.dayOfWeek !== local.day ? t("schedule.utcDay", { day: t(`schedule.days.${s.dayOfWeek ?? 0}`), time }) : t("schedule.utc", { time });
+  return <span className="text-xs text-muted-foreground" data-testid="schedule-utc">({text})</span>;
+}
+
+/** "every day at 04:00 (02:00 UTC)" — local time of the browser at the next occurrence. */
 export function ScheduleText({ s }: { s: Pick<ScheduleSummary, "cadence" | "dayOfWeek" | "hour"> }) {
   const { t } = useTranslation("security");
-  const p = scheduleLabelParts(s);
-  return <>{p.key === "daily" ? t("schedule.daily", { time: p.time }) : t("schedule.weekly", { day: t(`schedule.days.${p.day ?? 0}`), time: p.time })}</>;
+  const l = toLocal(s, Date.now());
+  const time = hhmm(l.minutes);
+  return (
+    <>
+      {l.cadence === "DAILY" ? t("schedule.daily", { time }) : t("schedule.weekly", { day: t(`schedule.days.${l.day ?? 0}`), time })} <UtcEquiv s={s} local={l} />
+    </>
+  );
 }
 
 export function ScheduleEditor({ initial, onSave, onRemove, testid }: { initial: ScheduleValue | null; onSave: (v: ScheduleValue) => Promise<void>; onRemove?: () => Promise<void>; testid: string }) {
   const { t } = useTranslation(["security", "common"]);
-  // only the four fields: `initial` may be a stored row (id, scope…)
-  const [v, setV] = useState<ScheduleValue>(
-    initial ? { cadence: initial.cadence, dayOfWeek: initial.dayOfWeek, hour: initial.hour, enabled: initial.enabled } : { cadence: "WEEKLY", dayOfWeek: 1, hour: 3, enabled: true }
-  );
+  const [now] = useState(() => Date.now());
+  const tz = browserTimeZone();
+  // edited in local time; `initial` may be a stored row (id, scope…): only its UTC slot is read
+  const [l, setL] = useState<LocalSlot>(() => (initial ? toLocal(initial, now, tz) : { cadence: "WEEKLY", day: 1, minutes: 3 * 60 }));
+  const [enabled, setEnabled] = useState(initial ? initial.enabled : true);
+  const utc = slotToSave(l, now, tz, initial);
+  const times = localTimeOptions(now, tz, l.minutes);
   const [busy, setBusy] = useState(false);
   const run = async (f: () => Promise<void>) => {
     setBusy(true);
@@ -40,35 +57,47 @@ export function ScheduleEditor({ initial, onSave, onRemove, testid }: { initial:
   };
   const sel = "rounded-md border border-input bg-background px-2 py-1 text-sm";
   return (
-    <div className="flex items-center gap-2 flex-wrap text-sm" data-testid={testid}>
-      <select className={sel} value={v.cadence} onChange={(e) => setV({ ...v, cadence: e.target.value as ScheduleValue["cadence"], dayOfWeek: e.target.value === "WEEKLY" ? v.dayOfWeek ?? 1 : null })} data-testid={`${testid}-cadence`}>
-        <option value="DAILY">{t("schedule.cadence.DAILY")}</option>
-        <option value="WEEKLY">{t("schedule.cadence.WEEKLY")}</option>
-      </select>
-      {v.cadence === "WEEKLY" && (
-        <select className={sel} value={v.dayOfWeek ?? 1} onChange={(e) => setV({ ...v, dayOfWeek: Number(e.target.value) })} data-testid={`${testid}-day`}>
-          {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-            <option key={d} value={d}>{t(`schedule.days.${d}`)}</option>
+    <div className="space-y-1" data-testid={testid}>
+      <div className="flex items-center gap-2 flex-wrap text-sm">
+        <select className={sel} value={l.cadence} onChange={(e) => setL({ ...l, cadence: e.target.value as LocalSlot["cadence"], day: e.target.value === "WEEKLY" ? l.day ?? 1 : null })} data-testid={`${testid}-cadence`}>
+          <option value="DAILY">{t("schedule.cadence.DAILY")}</option>
+          <option value="WEEKLY">{t("schedule.cadence.WEEKLY")}</option>
+        </select>
+        {l.cadence === "WEEKLY" && (
+          <select className={sel} value={l.day ?? 1} onChange={(e) => setL({ ...l, day: Number(e.target.value) })} data-testid={`${testid}-day`}>
+            {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+              <option key={d} value={d}>{t(`schedule.days.${d}`)}</option>
+            ))}
+          </select>
+        )}
+        <select className={sel} value={l.minutes} onChange={(e) => setL({ ...l, minutes: Number(e.target.value) })} data-testid={`${testid}-hour`}>
+          {times.map((m) => (
+            <option key={m} value={m}>{hhmm(m)}</option>
           ))}
         </select>
-      )}
-      <select className={sel} value={v.hour} onChange={(e) => setV({ ...v, hour: Number(e.target.value) })} data-testid={`${testid}-hour`}>
-        {Array.from({ length: 24 }, (_, h) => (
-          <option key={h} value={h}>{`${String(h).padStart(2, "0")}:00 UTC`}</option>
-        ))}
-      </select>
-      <label className="inline-flex items-center gap-1">
-        <input type="checkbox" checked={v.enabled} onChange={(e) => setV({ ...v, enabled: e.target.checked })} data-testid={`${testid}-enabled`} />
-        {t("schedule.enabled")}
-      </label>
-      <button className="px-2.5 py-1 rounded-md border border-border hover:bg-muted disabled:opacity-50" disabled={busy} onClick={() => void run(() => onSave(v))} data-testid={`${testid}-save`}>
-        {t("schedule.save")}
-      </button>
-      {onRemove && (
-        <button className="px-2.5 py-1 rounded-md text-muted-foreground underline disabled:opacity-50" disabled={busy} onClick={() => void run(onRemove)} data-testid={`${testid}-remove`}>
-          {t("schedule.remove")}
+        {utc && <UtcEquiv s={utc} local={l} />}
+        <label className="inline-flex items-center gap-1">
+          <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} data-testid={`${testid}-enabled`} />
+          {t("schedule.enabled")}
+        </label>
+        <button
+          className="px-2.5 py-1 rounded-md border border-border hover:bg-muted disabled:opacity-50"
+          disabled={busy || !utc}
+          onClick={() => utc && void run(() => onSave({ cadence: utc.cadence, dayOfWeek: utc.dayOfWeek, hour: utc.hour, enabled }))}
+          data-testid={`${testid}-save`}
+        >
+          {t("schedule.save")}
         </button>
-      )}
+        {onRemove && (
+          <button className="px-2.5 py-1 rounded-md text-muted-foreground underline disabled:opacity-50" disabled={busy} onClick={() => void run(onRemove)} data-testid={`${testid}-remove`}>
+            {t("schedule.remove")}
+          </button>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground" data-testid={`${testid}-tz`}>
+        {t("schedule.localZone", { tz })}
+        {zoneHasDst(now, tz) && <> {t("schedule.dstShift")}</>}
+      </p>
     </div>
   );
 }

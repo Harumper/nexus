@@ -59,6 +59,11 @@ the "Supply chain & agent integrity" section of the README.
   another audit runs, not when Lynis is known to be absent, at most 3 per
   5-minute pass; a failed audit is not retried before the next slot. The fleet
   page shows each machine's schedule.
+- Audit schedules are entered and shown in the browser's local time, with the
+  UTC equivalent in small (`services/schedule-time.ts`); they are still stored
+  in UTC. The local time is computed at the slot's next occurrence, so after a
+  daylight saving change it shows the real (shifted) local hour; zones with a
+  half-hour offset get the local times the 24 UTC hours fall on.
 - Two alert conditions, evaluated after each audit: `HARDENING_INDEX_DROP`
   (the index lost at least N points since the previous audit, default 5) and
   `NEW_LYNIS_WARNING` (a Lynis warning the previous audit did not have,

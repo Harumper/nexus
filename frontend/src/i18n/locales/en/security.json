@@ -370,8 +370,8 @@
     "title": "Scheduled audit",
     "none": "none",
     "disabled": "disabled for this machine",
-    "daily": "every day at {{time}} UTC",
-    "weekly": "every {{day}} at {{time}} UTC",
+    "daily": "every day at {{time}}",
+    "weekly": "every {{day}} at {{time}}",
     "fromGroup": "group {{group}}'s schedule",
     "next": "next around {{date}}",
     "hint": "Lynis runs only if the machine is online and no audit is running; the machines of one schedule start at different minutes within the hour. The machine's own schedule replaces its groups'.",
@@ -394,6 +394,10 @@
     "save": "Save",
     "remove": "Remove the machine's schedule",
     "saved": "Schedule saved",
-    "removed": "Schedule removed"
+    "removed": "Schedule removed",
+    "utc": "{{time}} UTC",
+    "utcDay": "{{day}} {{time}} UTC",
+    "localZone": "Local time of this browser ({{tz}}); the schedule is stored in UTC.",
+    "dstShift": "When daylight saving time starts or ends, the audit keeps its UTC hour: its local time moves by one hour (the display follows)."
   }
 }

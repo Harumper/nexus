@@ -370,8 +370,8 @@
     "title": "Audit planifié",
     "none": "aucun",
     "disabled": "désactivé pour cette machine",
-    "daily": "tous les jours à {{time}} UTC",
-    "weekly": "chaque {{day}} à {{time}} UTC",
+    "daily": "tous les jours à {{time}}",
+    "weekly": "chaque {{day}} à {{time}}",
     "fromGroup": "planning du groupe {{group}}",
     "next": "prochain vers {{date}}",
     "hint": "Lynis tourne seulement si la machine est en ligne et qu'aucun audit n'est en cours ; les machines d'un même planning démarrent à des minutes différentes dans l'heure. Le planning propre à la machine remplace celui de ses groupes.",
@@ -394,6 +394,10 @@
     "save": "Enregistrer",
     "remove": "Supprimer le planning de la machine",
     "saved": "Planning enregistré",
-    "removed": "Planning supprimé"
+    "removed": "Planning supprimé",
+    "utc": "{{time}} UTC",
+    "utcDay": "{{day}} {{time}} UTC",
+    "localZone": "Heure locale de ce navigateur ({{tz}}) ; le planning est enregistré en UTC.",
+    "dstShift": "Au changement d'heure été/hiver, l'audit garde son heure UTC : son heure locale se décale d'une heure (l'affichage suit)."
   }
 }
