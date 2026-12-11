@@ -206,7 +206,7 @@ git checkout <release-tag>
 #    (the image line of the release-build job in .gitlab-ci.yml at that tag).
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e GOTOOLCHAIN=local \
   -e AGENT_VERSION=<RELEASE_VERSION> -v "$PWD:/src" -w /src \
-  golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab \
+  golang:1.26.12-alpine@sha256:e48d0fb2a2d1aa6959b08cc4424ac6ec0f166af3812b6beec13b56dfc401c674 \
   sh scripts/build-agent-release.sh /src/rebuild
 # prints the sha256 of rebuild/amd64/nexus-agent and rebuild/arm64/nexus-agent
 

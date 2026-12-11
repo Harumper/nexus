@@ -87,7 +87,7 @@ RELEASE_KEY="${RELEASE_KEY:-$HOME/nexus-signing/nexus-release.key}"
 #   EXACTLY the version of that image (checked with `go version`, refused otherwise);
 #   auto (default) = docker if installed, else go. Override per run: --rebuild-with.
 REBUILD_WITH="${REBUILD_WITH:-auto}"
-NEXUS_GO="${NEXUS_GO:-go}"                           # local go binary (e.g. /usr/local/go1.26.11/bin/go)
+NEXUS_GO="${NEXUS_GO:-go}"                           # local go binary (e.g. /usr/local/go1.26.12/bin/go)
 POLL_TIMEOUT="${POLL_TIMEOUT:-600}"
 POLL_INTERVAL="${POLL_INTERVAL:-15}"
 LOG_DIR="${LOG_DIR:-$HOME/.local/share/nexus-release}"

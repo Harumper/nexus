@@ -32,7 +32,7 @@ agent integrity" section of the [README](README.md).
 
 - [minisign](https://jedisct1.github.io/minisign/) installed (`apt install minisign` / `brew install minisign`).
 - On the signing machine, for `scripts/nexus-release.sh`: `curl`, `jq` (`apt install jq` / `brew install jq`), `tar`, `gzip`.
-- Either Go 1.26.11 **or** Docker (to build the binary).
+- Either Go 1.26.12 **or** Docker (to build the binary).
 - A running backend with a strong `ECDSA_MASTER_SECRET` set (it refuses to start otherwise).
 
 ## One-time setup — the release key
@@ -72,8 +72,8 @@ binary and written to `VERSION` (the self-upgrade check requires
 
 Use the release build script — the CI's (`release-build`) and the maintainer's:
 `-trimpath` and `-buildvcs=false` keep paths and git state out of the binary, so
-two builds of the same source give the same `sha256`. With Go 1.26.11 (install:
-"Installing Go 1.26.11" below):
+two builds of the same source give the same `sha256`. With Go 1.26.12 (install:
+"Installing Go 1.26.12" below):
 
 ```sh
 AGENT_VERSION=0.1.0 sh scripts/build-agent-release.sh dist
@@ -85,7 +85,7 @@ Or with Docker (no Go needed, pinned toolchain — same bytes as CI):
 ```sh
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e GOTOOLCHAIN=local \
   -e AGENT_VERSION=0.1.0 -v "$PWD:/src" -w /src \
-  golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab \
+  golang:1.26.12-alpine@sha256:e48d0fb2a2d1aa6959b08cc4424ac6ec0f166af3812b6beec13b56dfc401c674 \
   sh scripts/build-agent-release.sh /src/dist
 ```
 
@@ -309,27 +309,27 @@ protect `v*` tags; **Packages and registries → Duplicate packages: generic →
 not allow duplicates**, so a published file can never be replaced (the scripts
 already upload each file at most once and check what the registry serves).
 
-### Installing Go 1.26.11 for a rebuild without Docker
+### Installing Go 1.26.12 for a rebuild without Docker
 
 Use the official archive and check it against the checksum published by the Go
 project (<https://go.dev/dl/>, or `curl -s 'https://go.dev/dl/?mode=json&include=all'`):
 
 | Archive | SHA256 |
 |---|---|
-| `go1.26.11.linux-amd64.tar.gz` | `9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec` |
-| `go1.26.11.linux-arm64.tar.gz` | `6c2f29b458b5add0835f18b776f69c8881a6d88428f1484a6da55755e620757e` |
+| `go1.26.12.linux-amd64.tar.gz` | `625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f` |
+| `go1.26.12.linux-arm64.tar.gz` | `f9d17b1a3568a74cf5ff519f43de64dd6b90460fb0fc875324b3df8aba991428` |
 
 ```sh
-curl -fsSLO https://go.dev/dl/go1.26.11.linux-amd64.tar.gz
-echo "9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec  go1.26.11.linux-amd64.tar.gz" | sha256sum -c
-# → go1.26.11.linux-amd64.tar.gz: OK   (anything else: delete it, do not install)
-sudo mkdir -p /usr/local/go1.26.11
-sudo tar -C /usr/local/go1.26.11 --strip-components=1 -xzf go1.26.11.linux-amd64.tar.gz
-/usr/local/go1.26.11/bin/go version   # → go version go1.26.11 linux/amd64
+curl -fsSLO https://go.dev/dl/go1.26.12.linux-amd64.tar.gz
+echo "625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f  go1.26.12.linux-amd64.tar.gz" | sha256sum -c
+# → go1.26.12.linux-amd64.tar.gz: OK   (anything else: delete it, do not install)
+sudo mkdir -p /usr/local/go1.26.12
+sudo tar -C /usr/local/go1.26.12 --strip-components=1 -xzf go1.26.12.linux-amd64.tar.gz
+/usr/local/go1.26.12/bin/go version   # → go version go1.26.12 linux/amd64
 ```
 
 A dedicated directory leaves any other Go on the machine untouched. Point the
-script at it in `~/.config/nexus-release.env`: `NEXUS_GO=/usr/local/go1.26.11/bin/go`
+script at it in `~/.config/nexus-release.env`: `NEXUS_GO=/usr/local/go1.26.12/bin/go`
 (and `REBUILD_WITH=go` to prefer it even when Docker is installed). When a release
 moves to a newer Go (the `release-build` image changes), install that version the
 same way — the script names the version it expects.

@@ -10,6 +10,22 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Security — agent built with Go 1.26.12 (GO-2)
+- `govulncheck` found three Go standard-library vulnerabilities reachable from
+  the agent's code, fixed in Go 1.26.12: GO-2026-7049 (HTTPS proxy HTTP/2
+  connection pooled under the target authority), GO-2026-7051 (excessive CPU in
+  IDNA processing), GO-2026-7052 (excessive CPU in ReverseProxy with many
+  trailers), all in `net/http`. The agent is now built with Go 1.26.12
+  (`toolchain go1.26.12`, `golang:1.26.12-alpine` pinned by digest in
+  agent/Dockerfile, the CI jobs and the reproducible-build docs; official
+  archive sha256 checked against go.dev): 0 reachable vulnerabilities, build
+  still reproducible (same sha256 twice, amd64 and arm64).
+- Exception to the 14-day maturity rule: Go 1.26.12 was released on
+  2026-12-08. The rule targets third-party dependencies; this is the official
+  Go toolchain, in a release made of security fixes only.
+- The agent version moves (`agent/go.mod` changed); no dedicated release: it
+  ships with the next one.
+
 ### Added
 - Lynis findings, one card per test with its settings inside (LYNIS-UX-1):
   category, link to the CISOfy control page, a short explanation for the

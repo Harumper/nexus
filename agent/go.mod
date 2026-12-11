@@ -2,7 +2,7 @@ module github.com/nexus/agent
 
 go 1.26.0
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	aead.dev/minisign v0.3.0
