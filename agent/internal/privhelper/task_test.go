@@ -1,12 +1,16 @@
 package privhelper
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/nexus/agent/internal/aptcheck"
+	"github.com/nexus/agent/internal/sysenv"
 )
 
 // BUGS-R0 3b — `privhelper task` is the security boundary of the transient
@@ -481,5 +485,204 @@ func TestListeningPorts_OutputIsSsStdout(t *testing.T) {
 	fakeReadOnly(t, "", `exit 2`)
 	if res, _ := runRO(t, "listening-ports"); res.Success || res.ExitCode != 2 {
 		t.Fatalf("failed ss answered as success: %+v", res)
+	}
+}
+
+// ── UPD-2c: apt-check ────────────────────────────────────────────────────
+
+func TestAptCheck_RefusesArgsAndHasFixedSteps(t *testing.T) {
+	for _, args := range [][]string{{"htop"}, {"-o", "APT::Get::Simulate=0"}, {"--", "x"}} {
+		if _, err := validateTask("apt-check", goodRID, args); err == nil {
+			t.Fatalf("apt-check accepted args %v", args)
+		}
+	}
+	if _, err := validateTask("apt-check", "req_x;id", nil); err == nil {
+		t.Fatal("forged request id accepted")
+	}
+	m, err := validateTask("apt-check", goodRID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := [][]string{
+		{"/usr/bin/apt-get", "update", "-q"},
+		{"/usr/bin/apt", "list", "--upgradable"},
+		{"/usr/bin/apt-get", "-s", "upgrade"},
+		{"/usr/bin/apt-mark", "showhold"},
+		{"/usr/bin/apt-cache", "policy"},
+	}
+	st := taskSteps(m)
+	if len(st) != len(want) {
+		t.Fatalf("steps: %+v", st)
+	}
+	for i := range want {
+		if !reflect.DeepEqual(st[i].argv, want[i]) {
+			t.Fatalf("step %d: %v", i, st[i].argv)
+		}
+	}
+	if taskTypes["apt-check"] != 600 || usesApt("apt-check") {
+		t.Fatal("apt-check: 10 min, no needrestart/dpkg audit (read-only)")
+	}
+}
+
+// fakeApt points apt-check's binaries at scripts in a temp dir.
+func fakeApt(t *testing.T, scripts map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	mk := func(name string) string {
+		p := filepath.Join(dir, name)
+		body, ok := scripts[name]
+		if !ok {
+			body = "exit 0"
+		}
+		os.WriteFile(p, []byte("#!/bin/sh\n"+body+"\n"), 0o755)
+		return p
+	}
+	saved := aptCheckBins
+	aptCheckBins.apt, aptCheckBins.aptGet, aptCheckBins.aptMark, aptCheckBins.aptCache = mk("apt"), mk("apt-get"), mk("apt-mark"), mk("apt-cache")
+	t.Cleanup(func() { aptCheckBins = saved })
+	return dir
+}
+
+func runAptCheckFor(t *testing.T) (*TaskResult, aptcheck.Raw, string) {
+	t.Helper()
+	logf, err := os.CreateTemp(t.TempDir(), "log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer logf.Close()
+	m, _ := validateTask("apt-check", goodRID, nil)
+	res := runTaskSteps(m, logf)
+	var raw aptcheck.Raw
+	if b, err := os.ReadFile(TaskOutPath(goodRID)); err == nil {
+		if err := json.Unmarshal(b, &raw); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lb, _ := os.ReadFile(logf.Name())
+	return res, raw, string(lb)
+}
+
+func TestAptCheck_WritesRawOutputsAndAsksPolicyForPhasedOnly(t *testing.T) {
+	state, _, _ := setupTaskDirs(t)
+	os.MkdirAll(state, 0o750)
+	dir := fakeApt(t, map[string]string{
+		"apt-get": `if [ "$1" = "-s" ]; then printf 'The following upgrades have been deferred due to phasing:\n  gpgv bad;name\nInst libc6 [1] (2 x [amd64])\n'; else echo "Hit:1 x"; fi
+[ "$LC_ALL" = C.UTF-8 ] && [ "$LANG" = C.UTF-8 ] || echo "LOCALE NOT C" >&2`,
+		"apt":       `echo Listing...; echo "gpgv/noble-updates 2 amd64 [upgradable from: 1]"`,
+		"apt-mark":  `echo libc-bin`,
+		"apt-cache": `echo "$@" > "$(dirname "$0")/policy-args"; echo "gpgv:"`,
+	})
+	res, raw, log := runAptCheckFor(t)
+	if !res.Success || raw.SimulationError != "" || raw.Holds != "libc-bin\n" || raw.Policy != "gpgv:\n" {
+		t.Fatalf("%+v %+v", res, raw)
+	}
+	if !strings.Contains(raw.Upgradable, "gpgv/noble-updates") || !strings.Contains(raw.Simulation, "Inst libc6") {
+		t.Fatalf("raw: %+v", raw)
+	}
+	// only the VALID phased names reach apt-cache (as separate argv entries)
+	args, _ := os.ReadFile(filepath.Join(dir, "policy-args"))
+	if string(args) != "policy gpgv\n" {
+		t.Fatalf("apt-cache args = %q", args)
+	}
+	if strings.Contains(log, "LOCALE NOT C") {
+		t.Fatal("apt ran without LC_ALL=C")
+	}
+	for _, step := range []string{"run: apt-get update", "run: apt list --upgradable", "run: apt-get -s upgrade", "run: apt-mark showhold", "run: apt-cache policy"} {
+		if !strings.Contains(log, "[nexus-task] "+step) {
+			t.Errorf("log lacks the marker %q", step)
+		}
+	}
+}
+
+func TestAptCheck_SimulationFailureIsRecordedNotSilent(t *testing.T) {
+	state, _, _ := setupTaskDirs(t)
+	os.MkdirAll(state, 0o750)
+	fakeApt(t, map[string]string{
+		"apt-get": `if [ "$1" = "-s" ]; then echo "E: Could not get lock" >&2; exit 100; fi`,
+		"apt":     `echo "gpgv/noble-updates 2 amd64 [upgradable from: 1]"`,
+	})
+	res, raw, log := runAptCheckFor(t)
+	if !res.Success || !strings.Contains(raw.SimulationError, "exit status 100") {
+		t.Fatalf("the list stays usable, the simulation failure is recorded: %+v %+v", res, raw)
+	}
+	if !strings.Contains(log, "simulation failed") {
+		t.Fatal("the log must say the simulation failed")
+	}
+}
+
+func TestAptCheck_UpdateOrListFailureFailsTheTask(t *testing.T) {
+	for name, scripts := range map[string]map[string]string{
+		"update": {"apt-get": `[ "$1" = update ] && exit 100; exit 0`},
+		"list":   {"apt": `exit 1`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			state, _, _ := setupTaskDirs(t)
+			os.MkdirAll(state, 0o750)
+			fakeApt(t, scripts)
+			res, _, _ := runAptCheckFor(t)
+			if res.Success || res.FailedStep == "" {
+				t.Fatalf("%+v", res)
+			}
+			if _, err := os.Stat(TaskOutPath(goodRID)); err == nil {
+				t.Fatal("no output on failure")
+			}
+		})
+	}
+}
+
+// Real apt (opt-in: NEXUS_REAL_APT=1, as root in a throwaway Ubuntu container
+// — never on a real host): the task's real steps, then aptcheck.Build.
+func TestAptCheck_RealApt(t *testing.T) {
+	if os.Getenv("NEXUS_REAL_APT") != "1" {
+		t.Skip("NEXUS_REAL_APT=1 only (throwaway container)")
+	}
+	state, _, _ := setupTaskDirs(t)
+	os.MkdirAll(state, 0o750)
+	res, raw, log := runAptCheckFor(t)
+	if !res.Success {
+		t.Fatalf("%+v\n%s", res, log)
+	}
+	r := aptcheck.Build(raw)
+	b, _ := json.MarshalIndent(r, "", "  ")
+	t.Logf("log:\n%s\nresult:\n%s", log, b)
+	if out := os.Getenv("NEXUS_REAL_APT_OUT"); out != "" {
+		os.WriteFile(out, append(b, '\n'), 0o644)
+		os.WriteFile(out+".log", []byte(log), 0o644)
+	}
+}
+
+// UPD-2c — a launched script runs with the SYSTEM's locale (not C.UTF-8);
+// every other step with C.UTF-8.
+func TestScript_RunsWithTheSystemLocale(t *testing.T) {
+	state, _, _ := setupTaskDirs(t)
+	os.MkdirAll(state, 0o750)
+	dir := t.TempDir()
+	conf := filepath.Join(dir, "locale.conf")
+	os.WriteFile(conf, []byte("LANG=fr_FR.UTF-8\nLC_TIME=en_GB.UTF-8\n"), 0o644)
+	savedF, savedS := sysenv.LocaleFiles, scriptShell
+	sysenv.LocaleFiles, scriptShell = []string{conf}, "/bin/sh"
+	t.Cleanup(func() { sysenv.LocaleFiles, scriptShell = savedF, savedS })
+	envOut := filepath.Join(dir, "env")
+	os.WriteFile(filepath.Join(state, goodRID+".sh"), []byte("env > "+envOut+"\n"), 0o700)
+	logf, _ := os.CreateTemp(dir, "log")
+	defer logf.Close()
+	m := &TaskMeta{RequestID: goodRID, Type: "script", Timeout: 5}
+	if res := runTaskSteps(m, logf); !res.Success {
+		t.Fatalf("%+v", res)
+	}
+	b, _ := os.ReadFile(envOut)
+	env := "\n" + string(b)
+	for _, want := range []string{"\nLANG=fr_FR.UTF-8\n", "\nLC_TIME=en_GB.UTF-8\n"} {
+		if !strings.Contains(env, want) {
+			t.Errorf("script env lacks %q:\n%s", want, b)
+		}
+	}
+	if strings.Contains(env, "\nLC_ALL=") || strings.Contains(env, "C.UTF-8") {
+		t.Errorf("the agent's locale leaked into the script:\n%s", b)
+	}
+	// and the other steps: C.UTF-8
+	e := strings.Join(stepEnv("apt-upgrade"), " ")
+	if !strings.Contains(e, "LC_ALL=C.UTF-8") || !strings.Contains(e, "LANG=C.UTF-8") {
+		t.Fatalf("task env: %s", e)
 	}
 }

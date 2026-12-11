@@ -108,7 +108,6 @@ export const READ_ONLY_ACTIONS = [
   "package.holds_list",
   "system.services_failed",
   "system.timers_failed",
-  "system.updates_available",
   "system.health_summary",
   "ssl.scan",
   "security.audit",

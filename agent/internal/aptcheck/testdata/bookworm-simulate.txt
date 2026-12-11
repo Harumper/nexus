@@ -1,0 +1,41 @@
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Calculating upgrade...
+The following packages have been kept back:
+  bsdutils
+The following packages will be upgraded:
+  libblkid1 libc-bin libc6 libmount1 libpam-modules libpam-modules-bin
+  libpam-runtime libpam0g libsmartcols1 libuuid1 libzstd1 mount util-linux
+  util-linux-extra zlib1g
+15 upgraded, 0 newly installed, 0 to remove and 1 not upgraded.
+Inst libc6 [2.36-9+deb12u14] (2.36-9+deb12u15 Debian-Security:12/oldstable-security [amd64])
+Conf libc6 (2.36-9+deb12u15 Debian-Security:12/oldstable-security [amd64])
+Inst libsmartcols1 [2.38.1-5+deb12u3] (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])
+Conf libsmartcols1 (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])
+Inst util-linux-extra [2.38.1-5+deb12u3] (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])
+Conf util-linux-extra (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])
+Inst util-linux [2.38.1-5+deb12u3] (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])
+Conf util-linux (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])
+Inst libc-bin [2.36-9+deb12u14] (2.36-9+deb12u15 Debian-Security:12/oldstable-security [amd64])
+Conf libc-bin (2.36-9+deb12u15 Debian-Security:12/oldstable-security [amd64])
+Inst libpam0g [1.5.2-6+deb12u2] (1.5.2-6+deb12u3 Debian-Security:12/oldstable-security [amd64])
+Conf libpam0g (1.5.2-6+deb12u3 Debian-Security:12/oldstable-security [amd64])
+Inst libpam-modules-bin [1.5.2-6+deb12u2] (1.5.2-6+deb12u3 Debian-Security:12/oldstable-security [amd64]) [libpam-modules:amd64 on libpam-modules-bin:amd64] [libpam-modules:amd64 ]
+Conf libpam-modules-bin (1.5.2-6+deb12u3 Debian-Security:12/oldstable-security [amd64]) [libpam-modules:amd64 ]
+Inst libpam-modules [1.5.2-6+deb12u2] (1.5.2-6+deb12u3 Debian-Security:12/oldstable-security [amd64])
+Conf libpam-modules (1.5.2-6+deb12u3 Debian-Security:12/oldstable-security [amd64])
+Inst mount [2.38.1-5+deb12u3] (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])
+Inst libpam-runtime [1.5.2-6+deb12u2] (1.5.2-6+deb12u3 Debian-Security:12/oldstable-security [all])
+Conf libpam-runtime (1.5.2-6+deb12u3 Debian-Security:12/oldstable-security [all])
+Inst libblkid1 [2.38.1-5+deb12u3] (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])
+Conf libblkid1 (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])
+Inst libmount1 [2.38.1-5+deb12u3] (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])
+Conf libmount1 (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])
+Inst libuuid1 [2.38.1-5+deb12u3] (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])
+Conf libuuid1 (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])
+Inst libzstd1 [1.5.4+dfsg2-5] (1.5.4+dfsg2-5+deb12u1 Debian-Security:12/oldstable-security [amd64])
+Conf libzstd1 (1.5.4+dfsg2-5+deb12u1 Debian-Security:12/oldstable-security [amd64])
+Inst zlib1g [1:1.2.13.dfsg-1] (1:1.2.13.dfsg-1+deb12u1 Debian-Security:12/oldstable-security [amd64])
+Conf zlib1g (1:1.2.13.dfsg-1+deb12u1 Debian-Security:12/oldstable-security [amd64])
+Conf mount (2.38.1-5+deb12u4 Debian-Security:12/oldstable-security [amd64])

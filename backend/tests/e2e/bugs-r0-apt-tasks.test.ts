@@ -104,6 +104,22 @@ describe.skipIf(!URL)("BUGS-R0 2c-2 — apt tasks on a real PostgreSQL", () => {
     ]);
   });
 
+  it("UPD-2c: the agent's check carries its holds (apt_holds) — no package.holds_list round trip; a holds error falls back to it", async () => {
+    const a = await startPackageCheck(M, undefined, checkDeps());
+    if (!a.ok) throw new Error("not started");
+    answers.set(a.requestId, { ...LIST, apt_holds: ["libc-bin"], simulation_ok: true, deferred_by: { held: 1, phased: 0, kept_back: 0 } });
+    await a.done;
+    expect(sent.map((s) => s.action)).toEqual(["system.package_list"]);
+    expect((await getLatestSucceeded(M, "PACKAGE_CHECK", db))?.result).toMatchObject({ holds: ["libc-bin"], simulation_ok: true });
+    sent.length = 0;
+    const b = await startPackageCheck(M, undefined, checkDeps());
+    if (!b.ok) throw new Error("not started");
+    answers.set(b.requestId, { ...LIST, apt_holds: [], holds_error: "apt-mark showhold failed: exit status 1" });
+    await b.done;
+    expect(sent.map((s) => s.action)).toEqual(["system.package_list", "package.holds_list"]);
+    expect((await getLatestSucceeded(M, "PACKAGE_CHECK", db))?.result).toMatchObject({ holds: ["linux-image-generic"] });
+  });
+
   it("an up-to-date machine (packages: null from Go) is kept as an empty list; a failed check keeps the previous list", async () => {
     const a = await startPackageCheck(M, undefined, checkDeps());
     if (!a.ok) throw new Error("not started");

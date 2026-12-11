@@ -46,8 +46,11 @@ export function updateFailureKey(code: unknown): `result.errors.${UpdateFailureC
 /** The apt tasks share one lock per machine: what the panel looks for when it opens. */
 export const APT_TASK_KINDS = "PACKAGE_CHECK,SYSTEM_UPDATE,SYSTEM_UPDATE_SECURITY";
 export const UPDATE_TASK_KINDS = "SYSTEM_UPDATE,SYSTEM_UPDATE_SECURITY";
-/** The check's task expires at 3 min (backend): give up waiting a little later. */
-export const CHECK_CLIENT_TIMEOUT_MS = 4 * 60_000;
+/**
+ * The check's task expires at 15 min (backend TASK_RULES: the agent's apt-check
+ * limit 10 min + 5 — UPD-2c): give up waiting a little later.
+ */
+export const CHECK_CLIENT_TIMEOUT_MS = 16 * 60_000;
 
 export function isUpdateTaskKind(kind: unknown): boolean {
   return kind === "SYSTEM_UPDATE" || kind === "SYSTEM_UPDATE_SECURITY";

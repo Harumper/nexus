@@ -8,8 +8,6 @@
   "security": "security",
   "via": "via {{pm}}",
   "deferredStatTitle": "Phased updates / kept-back: listed as available but not installed immediately by apt (Ubuntu progressive rollout).",
-  "deferredBadge": "deferred",
-  "deferredBadgeTitle": "Phased/kept-back: not installed immediately by apt",
   "upToDate": "System up to date",
   "collapse": "Collapse",
   "showRemaining": "Show {{count}} more",
@@ -28,7 +26,17 @@
     "applicable_one": "{{count}} applicable now",
     "applicable_other": "{{count}} applicable now",
     "sentence_one": "{{count}} deferred update (phased/kept-back) won't be installed immediately by apt — {{applicable}}.",
-    "sentence_other": "{{count}} deferred updates (phased/kept-back) won't be installed immediately by apt — {{applicable}}."
+    "sentence_other": "{{count}} deferred updates (phased/kept-back) won't be installed immediately by apt — {{applicable}}.",
+    "parts": {
+      "phased_one": "{{count}} phased",
+      "phased_other": "{{count}} phased",
+      "held_one": "{{count}} held",
+      "held_other": "{{count}} held",
+      "kept_back_one": "{{count}} kept back",
+      "kept_back_other": "{{count}} kept back"
+    },
+    "sentenceBy_one": "{{count}} deferred update ({{parts}}) won't be installed immediately by apt — {{applicable}}.",
+    "sentenceBy_other": "{{count}} deferred updates ({{parts}}) won't be installed immediately by apt — {{applicable}}."
   },
   "headers": {
     "package": "Package",
@@ -74,5 +82,19 @@
     "RECHECK_BUSY": "The list was not checked again after the update: another apt operation was running. It predates the update: click “Check again”.",
     "RECHECK_REFUSED": "The list was not checked again after the update: the start was refused. It predates the update: click “Check again”.",
     "RECHECK_NOT_STARTED": "The list was not checked again after the update. It predates the update: click “Check again”."
-  }
+  },
+  "reason": {
+    "held": "held",
+    "held_title": "Held by apt-mark hold: apt will not install it while the hold is in place.",
+    "phased": "phased",
+    "phasedPct": "phased {{pct}}%",
+    "phased_title": "Ubuntu's progressive rollout: this version is offered to part of the machines only for now; apt will install it later, with nothing to do on your side.",
+    "keptBack": "kept back",
+    "keptBack_title": "Kept back by apt: the update needs other packages installed or removed, which \"apt-get upgrade\" does not do.",
+    "unknown": "deferred",
+    "unknown_title": "Not installed immediately by apt (this agent does not say why)."
+  },
+  "simulationFailed": "apt's simulation failed: deferred updates cannot be told apart, all are counted as applicable (except held ones).",
+  "simulationFailedDetail": "Detail: {{error}}",
+  "unitFallback": "Checked inside the agent's sandbox: phased updates may show as installable. The check task could not start; if this happens again, re-run install-agent.sh on this machine (outdated sudoers)."
 }

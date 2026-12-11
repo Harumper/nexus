@@ -1,0 +1,47 @@
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Calculating upgrade...
+The following upgrades have been deferred due to phasing:
+  apt gpgv libapt-pkg7.0
+The following packages have been kept back:
+  tar
+The following packages will be upgraded:
+  bsdutils libblkid1 libc-bin libc-gconv-modules-extra libc6 libmount1
+  libsmartcols1 libssl3t64 libuuid1 libzstd1 login login.defs mount
+  openssl-provider-legacy passwd perl-base util-linux
+17 upgraded, 0 newly installed, 0 to remove and 4 not upgraded.
+Inst perl-base [5.40.1-7ubuntu0.4] (5.40.1-7ubuntu0.5 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Conf perl-base (5.40.1-7ubuntu0.5 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Inst libc-gconv-modules-extra [2.43-2ubuntu2.7] (2.43-2ubuntu2.8 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64]) [libc6:amd64 ]
+Conf libc-gconv-modules-extra (2.43-2ubuntu2.8 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64]) [libc6:amd64 ]
+Inst libc6 [2.43-2ubuntu2.7] (2.43-2ubuntu2.8 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Conf libc6 (2.43-2ubuntu2.8 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Inst libuuid1 [2.41.3-3ubuntu2.2] (2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64]) [util-linux:amd64 on libuuid1:amd64] [util-linux:amd64 ]
+Conf libuuid1 (2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64]) [util-linux:amd64 ]
+Inst libblkid1 [2.41.3-3ubuntu2.2] (2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64]) [util-linux:amd64 on libblkid1:amd64] [util-linux:amd64 on libuuid1:amd64] [mount:amd64 on libblkid1:amd64] [libmount1:amd64 util-linux:amd64 mount:amd64 ]
+Conf libblkid1 (2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64]) [libmount1:amd64 util-linux:amd64 mount:amd64 ]
+Inst libmount1 [2.41.3-3ubuntu2.2] (2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64]) [util-linux:amd64 on libblkid1:amd64] [util-linux:amd64 on libmount1:amd64] [util-linux:amd64 on libuuid1:amd64] [mount:amd64 on libblkid1:amd64] [mount:amd64 on libmount1:amd64] [util-linux:amd64 mount:amd64 ]
+Conf libmount1 (2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64]) [util-linux:amd64 mount:amd64 ]
+Inst libsmartcols1 [2.41.3-3ubuntu2.2] (2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64]) [util-linux:amd64 on libblkid1:amd64] [util-linux:amd64 on libmount1:amd64] [util-linux:amd64 on libsmartcols1:amd64] [util-linux:amd64 on libuuid1:amd64] [mount:amd64 on libblkid1:amd64] [mount:amd64 on libmount1:amd64] [mount:amd64 on libsmartcols1:amd64] [util-linux:amd64 mount:amd64 ]
+Conf libsmartcols1 (2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64]) [util-linux:amd64 mount:amd64 ]
+Inst util-linux [2.41.3-3ubuntu2.2] (2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64]) [mount:amd64 on libblkid1:amd64] [mount:amd64 on libmount1:amd64] [mount:amd64 on libsmartcols1:amd64] [mount:amd64 ]
+Conf util-linux (2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64]) [mount:amd64 ]
+Inst mount [2.41.3-3ubuntu2.2] (2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Inst libc-bin [2.43-2ubuntu2.7] (2.43-2ubuntu2.8 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Conf libc-bin (2.43-2ubuntu2.8 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Inst login [1:4.16.0-2+really2.41.3-3ubuntu2.2] (1:4.16.0-2+really2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Inst openssl-provider-legacy [3.5.5-1ubuntu3.7] (3.5.5-1ubuntu3.8 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Conf openssl-provider-legacy (3.5.5-1ubuntu3.8 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Inst libzstd1 [1.5.7+dfsg-3] (1.5.7+dfsg-3ubuntu0.1 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Conf libzstd1 (1.5.7+dfsg-3ubuntu0.1 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Inst libssl3t64 [3.5.5-1ubuntu3.7] (3.5.5-1ubuntu3.8 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Conf libssl3t64 (3.5.5-1ubuntu3.8 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Inst bsdutils [1:2.41.3-3ubuntu2.2] (1:2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Inst login.defs [1:4.17.4-2ubuntu3] (1:4.17.4-2ubuntu3.1 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [all])
+Inst passwd [1:4.17.4-2ubuntu3] (1:4.17.4-2ubuntu3.1 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Conf mount (2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Conf login (1:4.16.0-2+really2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Conf bsdutils (1:2.41.3-3ubuntu2.4 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])
+Conf login.defs (1:4.17.4-2ubuntu3.1 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [all])
+Conf passwd (1:4.17.4-2ubuntu3.1 Ubuntu:26.04/resolute-updates, Ubuntu:26.04/resolute-security [amd64])

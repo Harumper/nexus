@@ -24,6 +24,7 @@ import (
 	"github.com/nexus/agent/internal/config"
 	"github.com/nexus/agent/internal/privhelper"
 	"github.com/nexus/agent/internal/security"
+	"github.com/nexus/agent/internal/sysenv"
 	"github.com/nexus/agent/internal/tlspin"
 	"github.com/nexus/agent/internal/transport"
 )
@@ -171,6 +172,10 @@ var (
 )
 
 func main() {
+	// UPD-2c — the C locale for every command run from here on (agent AND
+	// privhelper): parsers read the C locale's output, never the host's language.
+	sysenv.ForceCLocale()
+
 	// NEXUS-AGENT-003/008 — privhelper mode (COMPILED root wrapper): invoked via
 	// `sudo nexus-agent privhelper <op> …`, it runs a strictly validated
 	// privileged operation then exits. BEFORE everything else (no config, no

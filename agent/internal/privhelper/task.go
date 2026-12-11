@@ -29,6 +29,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"os/user"
@@ -40,8 +41,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/nexus/agent/internal/aptcheck"
 	"github.com/nexus/agent/internal/lynisreport"
 	"github.com/nexus/agent/internal/security"
+	"github.com/nexus/agent/internal/sysenv"
 )
 
 var (
@@ -90,6 +93,9 @@ var taskTypes = map[string]int{
 	// lynis-audit = the agent's Lynis limit (actions/security_audit.go lynisTimeout).
 	"lynis-audit":     20 * 60,
 	"listening-ports": 60,
+	// UPD-2c — the update list: apt-get update + what apt would do, as root,
+	// in the same environment as the update itself (phasing, holds).
+	"apt-check": 10 * 60,
 }
 
 // LYNIS-AGENT — the fixed binaries of the read-only tasks (first one present).
@@ -101,6 +107,11 @@ var (
 )
 
 const maxSsOutput = 4 << 20
+
+// UPD-2c — apt-check's fixed binaries (a variable for the tests only).
+var aptCheckBins = struct{ apt, aptGet, aptMark, aptCache string }{
+	"/usr/bin/apt", "/usr/bin/apt-get", "/usr/bin/apt-mark", "/usr/bin/apt-cache",
+}
 
 func firstPresent(paths []string) string {
 	for _, p := range paths {
@@ -358,11 +369,29 @@ func taskEnv() []string {
 	return []string{
 		"PATH=/usr/sbin:/usr/bin:/sbin:/bin",
 		"DEBIAN_FRONTEND=noninteractive",
-		"LC_ALL=C",
-		"LANG=C",
+		"LC_ALL=" + sysenv.Locale,
+		"LANG=" + sysenv.Locale,
 		"NEEDRESTART_MODE=l", // needrestart only LISTS the services (returned to the UI)
 		"APT_LISTCHANGES_FRONTEND=none",
 	}
+}
+
+// scriptShell — the script interpreter (a variable for the tests only).
+var scriptShell = "/bin/bash"
+
+// scriptEnv — UPD-2c: a user script (script.execute) is the operator's code,
+// not output the agent parses: it runs with the SYSTEM's locale, not C.UTF-8.
+func scriptEnv() []string {
+	env := []string{"PATH=/usr/sbin:/usr/bin:/sbin:/bin", "DEBIAN_FRONTEND=noninteractive", "APT_LISTCHANGES_FRONTEND=none"}
+	return append(env, sysenv.SystemLocaleEnv()...)
+}
+
+// stepEnv — the environment of a task step.
+func stepEnv(typ string) []string {
+	if typ == "script" {
+		return scriptEnv()
+	}
+	return taskEnv()
 }
 
 var aptConfOpts = []string{"-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"}
@@ -403,7 +432,7 @@ func taskSteps(m *TaskMeta) []taskStep {
 	case "sysctl-apply":
 		return []taskStep{{name: "sysctl", argv: sysctlTargets[m.Target]}}
 	case "script":
-		return []taskStep{{name: "script", argv: []string{"/bin/bash", filepath.Join(taskStateDir, m.RequestID+".sh")}}}
+		return []taskStep{{name: "script", argv: []string{scriptShell, filepath.Join(taskStateDir, m.RequestID+".sh")}}}
 	case "install_node_exporter":
 		have := absent("/usr/bin/prometheus-node-exporter")
 		return []taskStep{
@@ -430,12 +459,22 @@ func taskSteps(m *TaskMeta) []taskStep {
 		return []taskStep{{name: "lynis", argv: []string{firstPresent(lynisBins), "audit", "system", "--quick", "--no-colors"}}}
 	case "listening-ports":
 		return []taskStep{{name: "ss", argv: []string{firstPresent(ssBins), "-Htlnp"}}}
+	case "apt-check":
+		// UPD-2c — fixed argv; apt-cache policy gets the phased packages' names
+		// (from the simulation, validated with pkgNameRe, capped) appended.
+		return []taskStep{
+			{name: "apt-get update", argv: []string{aptCheckBins.aptGet, "update", "-q"}},
+			{name: "apt list --upgradable", argv: []string{aptCheckBins.apt, "list", "--upgradable"}},
+			{name: "apt-get -s upgrade", argv: []string{aptCheckBins.aptGet, "-s", "upgrade"}},
+			{name: "apt-mark showhold", argv: []string{aptCheckBins.aptMark, "showhold"}},
+			{name: "apt-cache policy", argv: []string{aptCheckBins.aptCache, "policy"}},
+		}
 	}
 	return nil
 }
 
 func usesApt(typ string) bool {
-	return typ != "sysctl-apply" && typ != "script" && !readOnlyTask(typ)
+	return typ != "sysctl-apply" && typ != "script" && typ != "apt-check" && !readOnlyTask(typ)
 }
 
 func readOnlyTask(typ string) bool {
@@ -446,6 +485,9 @@ func runTaskSteps(m *TaskMeta, logf *os.File) *TaskResult {
 	if readOnlyTask(m.Type) {
 		return runReadOnlyTask(m, logf)
 	}
+	if m.Type == "apt-check" {
+		return runAptCheck(m, logf)
+	}
 	res := &TaskResult{RequestID: m.RequestID, Type: m.Type, Success: true, NeedRestart: []string{}, DpkgAudit: []string{}}
 	for _, st := range taskSteps(m) {
 		if st.skip != nil && st.skip() {
@@ -454,7 +496,7 @@ func runTaskSteps(m *TaskMeta, logf *os.File) *TaskResult {
 		}
 		fmt.Fprintf(logf, "[nexus-task] run: %s\n", st.name)
 		cmd := exec.Command(st.argv[0], st.argv[1:]...)
-		cmd.Env = taskEnv()
+		cmd.Env = stepEnv(m.Type)
 		cmd.Stdout, cmd.Stderr = logf, logf
 		cmd.Stdin = nil
 		if err := cmd.Run(); err != nil {
@@ -539,6 +581,82 @@ func runReadOnlyTask(m *TaskMeta, logf *os.File) *TaskResult {
 	}
 	if err := writeExclusive(TaskOutPath(m.RequestID), out, 0o640); err != nil {
 		return failWith(1, "output: "+err.Error())
+	}
+	res.Success = true
+	return res
+}
+
+const (
+	maxAptOutput     = 8 << 20
+	maxPolicyPackage = 200
+)
+
+// runAptCheck — UPD-2c: apt-get update (its failure fails the task), then the
+// raw outputs of what apt would do, written as JSON (aptcheck.Raw) to the
+// task's .out file (root-owned, O_EXCL|O_NOFOLLOW). The list is required; the
+// simulation, the holds and the phasing percentages are recorded with their
+// error when they fail — never silently (the log says it too).
+func runAptCheck(m *TaskMeta, logf *os.File) *TaskResult {
+	res := &TaskResult{RequestID: m.RequestID, Type: m.Type, NeedRestart: []string{}, DpkgAudit: []string{}}
+	steps := taskSteps(m)
+	fail := func(st taskStep, code int, msg string) *TaskResult {
+		res.Success, res.FailedStep, res.ExitCode, res.Error = false, st.name, code, msg
+		return res
+	}
+	// run one step; out = its stdout (also copied to the log unless quiet)
+	run := func(st taskStep, extra []string, quiet bool) ([]byte, int, error) {
+		fmt.Fprintf(logf, "[nexus-task] run: %s\n", st.name)
+		argv := append(append([]string{}, st.argv...), extra...)
+		cmd := exec.Command(argv[0], argv[1:]...)
+		cmd.Env = taskEnv()
+		cmd.Stdin = nil
+		var buf limitedBuffer
+		buf.max = maxAptOutput
+		if quiet {
+			cmd.Stdout = &buf
+		} else {
+			cmd.Stdout = io.MultiWriter(&buf, logf)
+		}
+		cmd.Stderr = logf
+		err := cmd.Run()
+		code := 0
+		if ee, ok := err.(*exec.ExitError); ok {
+			code = ee.ExitCode()
+		} else if err != nil {
+			code = 1
+		}
+		return buf.b, code, err
+	}
+	var raw aptcheck.Raw
+	if _, code, err := run(steps[0], nil, false); err != nil {
+		return fail(steps[0], code, fmt.Sprintf("apt-get update failed: %v", err))
+	}
+	out, code, err := run(steps[1], nil, true)
+	if err != nil {
+		return fail(steps[1], code, fmt.Sprintf("apt list failed: %v", err))
+	}
+	raw.Upgradable = string(out)
+	fmt.Fprintf(logf, "[nexus-task] %d upgradable\n", len(aptcheck.ParseUpgradable(raw.Upgradable)))
+	if out, _, err = run(steps[2], nil, false); err != nil {
+		raw.SimulationError = fmt.Sprintf("apt-get -s upgrade failed: %v", err)
+		fmt.Fprintf(logf, "[nexus-task] simulation failed: %v — deferred updates cannot be told apart\n", err)
+	}
+	raw.Simulation = string(out)
+	if out, _, err = run(steps[3], nil, false); err != nil {
+		raw.HoldsError = fmt.Sprintf("apt-mark showhold failed: %v", err)
+		fmt.Fprintf(logf, "[nexus-task] holds unknown: %v\n", err)
+	}
+	raw.Holds = string(out)
+	if names := aptcheck.PhasedNames(raw.Simulation, pkgNameRe.MatchString, maxPolicyPackage); len(names) > 0 {
+		if out, _, err = run(steps[4], names, true); err != nil {
+			raw.PolicyError = fmt.Sprintf("apt-cache policy failed: %v", err)
+			fmt.Fprintf(logf, "[nexus-task] phasing percentages unknown: %v\n", err)
+		}
+		raw.Policy = string(out)
+	}
+	b, _ := json.Marshal(raw)
+	if err := writeExclusive(TaskOutPath(m.RequestID), b, 0o640); err != nil {
+		return fail(steps[1], 1, "output: "+err.Error())
 	}
 	res.Success = true
 	return res

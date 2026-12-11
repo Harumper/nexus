@@ -1,0 +1,33 @@
+apt:
+  Installed: 3.2.1ubuntu0.1
+  Candidate: 3.2.2ubuntu0.1
+  Version table:
+     3.2.2ubuntu0.1 500 (phased 70%)
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+ *** 3.2.1ubuntu0.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+        100 /var/lib/dpkg/status
+     3.2.0 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+gpgv:
+  Installed: 2.4.8-4ubuntu3.1
+  Candidate: 2.4.8-4ubuntu3.2
+  Version table:
+     2.4.8-4ubuntu3.2 500 (phased 30%)
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+ *** 2.4.8-4ubuntu3.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+        100 /var/lib/dpkg/status
+     2.4.8-4ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+libapt-pkg7.0:
+  Installed: 3.2.1ubuntu0.1
+  Candidate: 3.2.2ubuntu0.1
+  Version table:
+     3.2.2ubuntu0.1 500 (phased 70%)
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+ *** 3.2.1ubuntu0.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+        100 /var/lib/dpkg/status
+     3.2.0 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages

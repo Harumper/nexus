@@ -241,8 +241,28 @@ func optsFor(typ string) taskRunOpts {
 		}
 	case "listening-ports":
 		return taskRunOpts{quiet: true}
+	case "apt-check":
+		return taskRunOpts{percent: aptCheckPercent}
 	}
 	return taskRunOpts{percent: aptPercent}
+}
+
+// aptCheckPercent — UPD-2c: from the step markers (fixed order, privhelper).
+func aptCheckPercent() func(string) int {
+	p := 5
+	return func(line string) int {
+		switch line {
+		case "[nexus-task] run: apt list --upgradable":
+			p = 60
+		case "[nexus-task] run: apt-get -s upgrade":
+			p = 70
+		case "[nexus-task] run: apt-mark showhold":
+			p = 85
+		case "[nexus-task] run: apt-cache policy":
+			p = 90
+		}
+		return p
+	}
 }
 
 // lynisPercent: the old heuristic of the in-unit audit (a line ≈ a step).
@@ -510,6 +530,8 @@ func taskActionID(m TaskMeta) string {
 		return "security.audit"
 	case "listening-ports":
 		return "network.listening_services"
+	case "apt-check":
+		return "system.package_list"
 	}
 	return ""
 }
@@ -557,6 +579,8 @@ func buildTaskAnswer(m TaskMeta, o *TaskOutcome) (interface{}, error) {
 		return lynisTaskAnswer(o, m.RequestID)
 	case "listening-ports":
 		return listeningTaskAnswer(o, m.RequestID)
+	case "apt-check":
+		return aptCheckTaskAnswer(o, m.RequestID)
 	}
 	return nil, fmt.Errorf("unknown task type %q", m.Type)
 }

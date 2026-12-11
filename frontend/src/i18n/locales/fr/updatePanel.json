@@ -8,8 +8,6 @@
   "security": "sécurité",
   "via": "via {{pm}}",
   "deferredStatTitle": "Phased updates / kept-back : listés comme disponibles mais non installés immédiatement par apt (déploiement progressif Ubuntu).",
-  "deferredBadge": "différé",
-  "deferredBadgeTitle": "Phased/kept-back : non installé immédiatement par apt",
   "upToDate": "Système à jour",
   "collapse": "Réduire",
   "showRemaining": "Afficher les {{count}} restants",
@@ -28,7 +26,17 @@
     "applicable_one": "{{count}} applicable maintenant",
     "applicable_other": "{{count}} applicables maintenant",
     "sentence_one": "{{count}} mise à jour différée (phased/kept-back) ne sera pas installée immédiatement par apt — {{applicable}}.",
-    "sentence_other": "{{count}} mises à jour différées (phased/kept-back) ne seront pas installées immédiatement par apt — {{applicable}}."
+    "sentence_other": "{{count}} mises à jour différées (phased/kept-back) ne seront pas installées immédiatement par apt — {{applicable}}.",
+    "parts": {
+      "phased_one": "{{count}} phasée",
+      "phased_other": "{{count}} phasées",
+      "held_one": "{{count}} retenue par un hold",
+      "held_other": "{{count}} retenues par un hold",
+      "kept_back_one": "{{count}} kept back",
+      "kept_back_other": "{{count}} kept back"
+    },
+    "sentenceBy_one": "{{count}} mise à jour différée ({{parts}}) ne sera pas installée immédiatement par apt — {{applicable}}.",
+    "sentenceBy_other": "{{count}} mises à jour différées ({{parts}}) ne seront pas installées immédiatement par apt — {{applicable}}."
   },
   "headers": {
     "package": "Package",
@@ -74,5 +82,19 @@
     "RECHECK_BUSY": "La liste n'a pas été revérifiée après la mise à jour : une autre opération apt était en cours. Elle date d'avant la mise à jour : clique sur « Revérifier ».",
     "RECHECK_REFUSED": "La liste n'a pas été revérifiée après la mise à jour : le lancement a été refusé. Elle date d'avant la mise à jour : clique sur « Revérifier ».",
     "RECHECK_NOT_STARTED": "La liste n'a pas été revérifiée après la mise à jour. Elle date d'avant la mise à jour : clique sur « Revérifier »."
-  }
+  },
+  "reason": {
+    "held": "retenu (hold)",
+    "held_title": "Retenu par apt-mark hold : apt ne l'installera pas tant que le hold est en place.",
+    "phased": "phasé",
+    "phasedPct": "phasé {{pct}} %",
+    "phased_title": "Déploiement progressif d'Ubuntu : cette version n'est proposée qu'à une partie des machines pour l'instant ; apt l'installera plus tard, sans action de votre part.",
+    "keptBack": "kept back",
+    "keptBack_title": "Kept back par apt : la mise à jour demande d'installer ou de retirer d'autres paquets, ce que « apt-get upgrade » ne fait pas.",
+    "unknown": "différé",
+    "unknown_title": "Non installé immédiatement par apt (raison non transmise par cet agent)."
+  },
+  "simulationFailed": "La simulation d'apt a échoué : impossible de distinguer les mises à jour différées, toutes sont comptées comme applicables (sauf celles retenues par un hold).",
+  "simulationFailedDetail": "Détail : {{error}}",
+  "unitFallback": "Vérification dans le bac à sable de l'agent : les mises à jour phasées peuvent apparaître comme installables. La tâche de vérification n'a pas pu démarrer ; si cela se répète, ré-exécutez install-agent.sh sur cette machine (sudoers trop ancien)."
 }

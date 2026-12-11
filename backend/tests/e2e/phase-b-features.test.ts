@@ -128,13 +128,13 @@ describe("B4 — Extended alerting (services/timers/updates/certs)", () => {
     expect(sql).toContain("ADD COLUMN \"targetPattern\"");
   });
 
-  it("should have health_check.go with 4 actions", () => {
+  it("should have health_check.go with 3 actions (UPD-2c: system.updates_available removed)", () => {
     const p = resolve(agentDir, "internal/actions/health_check.go");
     expect(existsSync(p)).toBe(true);
     const content = readFileSync(p, "utf8");
     expect(content).toContain('"system.services_failed"');
     expect(content).toContain('"system.timers_failed"');
-    expect(content).toContain('"system.updates_available"');
+    expect(content).not.toContain('"system.updates_available"');
     expect(content).toContain('"system.health_summary"');
     // Aggregation in health_summary
     expect(content).toContain("SystemHealthSummaryAction");

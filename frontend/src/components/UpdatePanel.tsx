@@ -13,6 +13,7 @@ import {
   Unlock,
   Clock,
   ScrollText,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -21,6 +22,7 @@ import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
 import TaskLogDrawer from "./TaskLogDrawer";
 import { taskStep } from "../services/task-step";
+import { deferredBadge, reasonParts, simulationFailed, unitFallback } from "../services/deferred-reason";
 import type { WSDashboardMessage, MachineTaskView, UpdateCounts } from "../types";
 import { requestEventOwner } from "../services/request-owner";
 import {
@@ -51,6 +53,9 @@ interface PendingPackage {
   new_version: string;
   security_update: boolean;
   deferred?: boolean;
+  /** UPD-2c — held / phased / kept_back (absent: an agent from before UPD-2c). */
+  deferred_reason?: string;
+  phased_percent?: number;
 }
 
 interface PackageListResult {
@@ -58,6 +63,12 @@ interface PackageListResult {
   total_updates: number;
   security_updates: number;
   deferred_updates?: number;
+  /** UPD-2c — deferred packages by reason, and whether apt's simulation worked. */
+  deferred_by?: Record<string, number>;
+  simulation_ok?: boolean;
+  simulation_error?: string;
+  /** UPD-2c — "task" | "unit-fallback" (phasing not applied) | "agent-unit" (dnf/yum). */
+  execution?: string;
   packages: PendingPackage[];
   /** UPD-2b — THE counts, computed by the backend (same number as the banner and the machines list). */
   counts?: UpdateCounts;
@@ -510,12 +521,50 @@ export default function UpdatePanel({
             </div>
           </div>
 
+          {unitFallback(packageData) && (
+            <div
+              role="alert"
+              data-warning="unit-fallback"
+              className="flex items-start gap-2 rounded-lg border px-3 py-2 text-xs"
+              style={{ borderColor: "var(--nx-warning)", color: "var(--nx-warning)" }}
+            >
+              <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+              <span>{t("unitFallback")}</span>
+            </div>
+          )}
+
+          {simulationFailed(packageData) && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border px-3 py-2 text-xs"
+              style={{ borderColor: "var(--nx-warning)", color: "var(--nx-warning)" }}
+            >
+              <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+              <span>
+                {t("simulationFailed")}
+                {packageData.simulation_error && (
+                  <span className="block text-muted-foreground font-mono">
+                    {t("simulationFailedDetail", { error: packageData.simulation_error })}
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
+
           {deferredCount > 0 && (
             <p className="text-xs text-muted-foreground">
-              {t("deferred.sentence", {
-                count: deferredCount,
-                applicable: t("deferred.applicable", { count: applicableCount }),
-              })}
+              {reasonParts(packageData.deferred_by).length > 0
+                ? t("deferred.sentenceBy", {
+                    count: deferredCount,
+                    parts: reasonParts(packageData.deferred_by)
+                      .map((r) => t(`deferred.parts.${r.reason}`, { count: r.count }))
+                      .join(", "),
+                    applicable: t("deferred.applicable", { count: applicableCount }),
+                  })
+                : t("deferred.sentence", {
+                    count: deferredCount,
+                    applicable: t("deferred.applicable", { count: applicableCount }),
+                  })}
             </p>
           )}
 
@@ -545,6 +594,7 @@ export default function UpdatePanel({
                 <tbody>
                   {displayedPackages.map((pkg, i) => {
                     const isHeld = holds.has(pkg.name);
+                    const badge = deferredBadge(pkg, isHeld);
                     return (
                       <tr
                         key={i}
@@ -554,13 +604,14 @@ export default function UpdatePanel({
                         <td className="px-3 py-1.5 text-xs font-mono text-foreground">
                           <span className="inline-flex items-center gap-1.5">
                             {pkg.name}
-                            {pkg.deferred && (
+                            {badge && (
                               <span
                                 className="inline-flex items-center gap-0.5 rounded px-1 py-0.5 text-[9px] font-sans font-medium bg-muted text-muted-foreground border border-border"
-                                title={t("deferredBadgeTitle")}
+                                title={t(`reason.${badge.key === "phasedPct" ? "phased" : badge.key}_title`)}
+                                data-reason={badge.key}
                               >
                                 <Clock className="w-2.5 h-2.5" />
-                                {t("deferredBadge")}
+                                {t(`reason.${badge.key}`, badge.params)}
                               </span>
                             )}
                           </span>

@@ -3,7 +3,6 @@ package actions
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"os/exec"
 	"strings"
 )
@@ -11,14 +10,14 @@ import (
 func init() {
 	Register(&SystemServicesFailedAction{})
 	Register(&SystemTimersFailedAction{})
-	Register(&SystemUpdatesAvailableAction{})
 	Register(&SystemHealthSummaryAction{})
 }
 
 // ═══════════════════════════════════════════════════════════════
-// system.health_summary: compiles services_failed + timers_failed +
-// updates_available into a single response (for the alert-engine that polls
-// periodically).
+// system.health_summary: compiles services_failed + timers_failed into a
+// single response (for the alert-engine that polls periodically). UPD-2c: no
+// update count here any more — the ONE count is the backend's, from the last
+// list check (system.package_list); system.updates_available is gone.
 // ═══════════════════════════════════════════════════════════════
 
 type SystemHealthSummaryAction struct{}
@@ -30,16 +29,13 @@ func (a *SystemHealthSummaryAction) Validate(_ map[string]interface{}) error { r
 func (a *SystemHealthSummaryAction) Execute(_ map[string]interface{}) (interface{}, error) {
 	servicesAct := &SystemServicesFailedAction{}
 	timersAct := &SystemTimersFailedAction{}
-	updatesAct := &SystemUpdatesAvailableAction{}
 
 	services, _ := servicesAct.Execute(nil)
 	timers, _ := timersAct.Execute(nil)
-	updates, _ := updatesAct.Execute(nil)
 
 	return map[string]interface{}{
 		"services": services,
 		"timers":   timers,
-		"updates":  updates,
 	}, nil
 }
 
@@ -138,42 +134,6 @@ func (a *SystemTimersFailedAction) Execute(_ map[string]interface{}) (interface{
 	return map[string]interface{}{
 		"failed": failed,
 		"count":  len(failed),
-	}, nil
-}
-
-// ═══════════════════════════════════════════════════════════════
-// system.updates_available: just a count
-// (reuses system.package_list if needed, here a simple wrapper)
-// ═══════════════════════════════════════════════════════════════
-
-type SystemUpdatesAvailableAction struct{}
-
-func (a *SystemUpdatesAvailableAction) ID() string                              { return "system.updates_available" }
-func (a *SystemUpdatesAvailableAction) Capability() string                      { return "monitoring" }
-func (a *SystemUpdatesAvailableAction) Validate(_ map[string]interface{}) error { return nil }
-
-func (a *SystemUpdatesAvailableAction) Execute(_ map[string]interface{}) (interface{}, error) {
-	// apt list --upgradable does not require sudo in list mode
-	// LC_ALL=C: deterministic output regardless of the system language
-	cmd := exec.Command("/usr/bin/apt", "list", "--upgradable", "-qq")
-	cmd.Env = append(os.Environ(), "DEBIAN_FRONTEND=noninteractive", "LC_ALL=C", "LANG=C")
-	out, _ := cmd.Output()
-	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-	count := 0
-	security := 0
-	for _, line := range lines {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, "WARNING") {
-			continue
-		}
-		count++
-		if strings.Contains(line, "-security") {
-			security++
-		}
-	}
-	return map[string]interface{}{
-		"count":    count,
-		"security": security,
 	}, nil
 }
 

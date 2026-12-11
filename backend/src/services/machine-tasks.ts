@@ -32,12 +32,12 @@ export const TASK_RULES: Record<TaskKind, { lockKey: string | null; maxMs: numbe
   // margin for the answer to come back.
   SECURITY_AUDIT: { lockKey: "lynis", maxMs: 21 * 60_000 },
   // apt: one task at a time per machine (check, update — dpkg's own lock would
-  // make the second one fail anyway). The check waits 150 s for the list
-  // (services/package-check.ts). BUGS-R0 3b: the agent's transient units have
+  // make the second one fail anyway). UPD-2c: the check is a transient task
+  // too (apt-check, 10 min), waited 11 min (services/package-check.ts). BUGS-R0 3b: the agent's transient units have
   // a systemd limit (privhelper/task.go taskTypes): update 2 h, install /
   // remove / installers 30 min — the task expires 5 min after it. An agent
   // restart no longer kills dpkg: the agent re-attaches and answers.
-  PACKAGE_CHECK: { lockKey: "apt", maxMs: 3 * 60_000 },
+  PACKAGE_CHECK: { lockKey: "apt", maxMs: 15 * 60_000 },
   SYSTEM_UPDATE: { lockKey: "apt", maxMs: 125 * 60_000 },
   SYSTEM_UPDATE_SECURITY: { lockKey: "apt", maxMs: 125 * 60_000 },
   PACKAGE_INSTALL: { lockKey: "apt", maxMs: 35 * 60_000 },

@@ -10,6 +10,34 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Updates — the list check runs like the update, and says why a package waits (UPD-2c, agent)
+
+- The update list is now checked by a transient task (`apt-check`, 10 min
+  limit) run as root through the agent's privileged helper, in the same
+  environment as the update itself: phasing and holds are seen exactly as
+  `apt-get upgrade` sees them. If the task cannot start (sudoers older than the
+  agent), the agent checks from its own sandbox — where apt does not apply
+  phasing: the answer is marked `unit-fallback` and the panel warns that
+  phased updates may show as installable.
+- Checked against real apt output of Ubuntu 24.04, Ubuntu 26.04 (apt 3.2) and
+  Debian 12 (no phasing).
+- Each deferred update says why: **phased N %** (Ubuntu's progressive
+  rollout), **held** (`apt-mark hold`) or **kept back** (needs packages added
+  or removed). The Updates panel shows it on the package and sums it up
+  ("2 deferred updates (1 phased, 1 held)").
+- A failed apt simulation is no longer silent: the check says so, and the
+  panel warns that deferred updates cannot be told apart (only held packages
+  are still set apart).
+- Every command the agent and its helper run uses the `C.UTF-8` locale,
+  whatever the machine's language: apt, ufw, dpkg… output is no longer
+  misread on a non-English host. Exception: a script run by "Run script"
+  keeps the machine's own locale (`/etc/locale.conf`, else
+  `/etc/default/locale`).
+- `system.health_summary` no longer counts updates, and the
+  `system.updates_available` action is removed: the one count is the last
+  list check's (UPD-2b).
+- The check's task now expires after 15 min (was 3), the panel waits 16 min.
+
 ### Security — the schedule editor: hour, minute and time zone (LYNIS-UX-6b)
 
 - The audit schedule editor now sets the day, the hour, the minute (by
