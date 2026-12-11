@@ -162,7 +162,13 @@ model Machine {
   lastMetrics   DateTime?
 
   // State
-  rebootRequired  Boolean     @default(false)
+  rebootRequired  Boolean     @default(false) // written from the heartbeat (UPD-2e)
+  // UPD-2e — why (heartbeat reboot_reasons: system | kernel | services)
+  rebootReasons   String[]    @default([])
+  // UPD-2e — the agent's last needrestart scan of this boot (services Nexus
+  // may restart, services only a reboot refreshes, kernel); null = unknown
+  // (agent before 0.5.0, or no scan yet)
+  needRestart     Json?
   archivedAt      DateTime?
 
   // User settings (editable post-enrollment)

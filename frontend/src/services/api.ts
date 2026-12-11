@@ -830,6 +830,19 @@ class ApiClient {
     return this.request<{ success: boolean; task_id: string; request_id: string }>(`/machines/${id}/apt/diagnose`, { method: "POST" });
   }
 
+  // UPD-2e — what needrestart said and why a reboot is required; restart of
+  // chosen services (a task: outcome over WS services.restart.result).
+  async getNeedRestart(id: string) {
+    return this.request<import("./needrestart").NeedRestartView>(`/machines/${id}/needrestart`);
+  }
+
+  async restartOutdatedServices(id: string, units: string[]) {
+    return this.request<{ success: boolean; task_id: string; request_id: string }>(`/machines/${id}/services/restart-outdated`, {
+      method: "POST",
+      body: JSON.stringify({ units }),
+    });
+  }
+
   /** fix-broken: `remove` = the removals shown in the confirmation (the agent refuses any other). */
   async aptRepair(id: string, operation: import("./apt-maintenance").AptRepairOperation, remove?: string[]) {
     return this.request<{ success: boolean; task_id: string; request_id: string }>(`/machines/${id}/apt/repair`, {

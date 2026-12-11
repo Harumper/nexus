@@ -10,6 +10,31 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Updates — restart the services still running old code, reboot proposed (UPD-2e, agent)
+
+- After an update (or an apt repair), the agent keeps needrestart's scan
+  (`needrestart -b -r l`, valid for the current boot only) and sends it with
+  every heartbeat. The Updates panel lists the services still running old
+  libraries and restarts them on request (confirmation listing the units;
+  OPERATOR): a `svc-restart` transient task, `systemctl restart` one unit at a
+  time, through privhelper — no new sudoers line.
+- Some services are never restarted by Nexus — SSH and the Nexus agent, the
+  system's own components (dbus, systemd-*, sessions, getty), networking,
+  container runtimes, graphical sessions: they are shown with the reason and
+  a machine reboot is proposed instead (the page's usual REBOOT confirmation).
+  The agent, the privhelper (which re-reads needrestart at run time and skips
+  a unit it no longer lists) and the backend each check the list.
+- A critical machine: its critical services are not sent (shown, "do it by
+  hand") and the backend refuses them (`CRITICAL_PROTECTED`); the reboot stays
+  blocked.
+- `Machine.rebootRequired` is now written from the heartbeat (it never was),
+  with its reasons: `system` (`/var/run/reboot-required`), `kernel` (a newer
+  kernel is installed), `services` (deferred services). An agent before 0.5.0
+  reports only the file; its update result's needrestart list is shown as
+  before, without the restart button.
+- Migration `20261211060000_needrestart_state`: `Machine.needRestart` (JSON)
+  and `Machine.rebootReasons`.
+
 ### Updates — the list check no longer runs `apt` (APT-STABLE, agent)
 
 - `apt list --upgradable` is gone: apt itself warns its CLI is not stable for

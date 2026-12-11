@@ -629,7 +629,7 @@ export default function MachineDetail() {
         )}
 
         {activeTab === "updates" && isOnline && (
-          <UpdatePanel machineId={machine.id} machineName={machine.name} />
+          <UpdatePanel machineId={machine.id} machineName={machine.name} onReboot={handleReboot} />
         )}
 
         {activeTab === "processes" && isOnline && (

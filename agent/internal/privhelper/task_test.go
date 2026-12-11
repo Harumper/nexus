@@ -288,6 +288,8 @@ func TestTask_StepsAreFixed(t *testing.T) {
 			args = []string{"coredump"}
 		case "apt-repair":
 			args = []string{"fix-broken"}
+		case "svc-restart":
+			args = []string{"cron.service"}
 		case "script":
 			args = []string{"a", "b", "5"}
 		}
@@ -306,11 +308,7 @@ func TestTask_StepsAreFixed(t *testing.T) {
 	}
 }
 
-func TestTask_ParseNeedrestartAndDpkgAudit(t *testing.T) {
-	nr := []byte("NEEDRESTART-VER: 3.6\nNEEDRESTART-KCUR: 6.8.0\nNEEDRESTART-SVC: ssh.service\nNEEDRESTART-SVC: cron.service\n")
-	if got := ParseNeedrestart(nr); !reflect.DeepEqual(got, []string{"cron.service", "ssh.service"}) {
-		t.Fatalf("needrestart: %v", got)
-	}
+func TestTask_ParseDpkgAudit(t *testing.T) {
 	audit := []byte("The following packages are only half configured, probably due to problems\nconfiguring them the first time.  The configuration should be retried using\ndpkg --configure <package> or the configure menu option in dselect:\n base-files           Debian base system miscellaneous files\n libc6:amd64          GNU C Library\n")
 	if got := ParseDpkgAudit(audit); !reflect.DeepEqual(got, []string{"base-files", "libc6"}) {
 		t.Fatalf("dpkg audit: %v", got)

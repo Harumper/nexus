@@ -48,6 +48,7 @@ const CRITICAL_PACKAGES = new Set([
  * unprotected by omission.
  *   blocked  : always refused on a critical machine
  *   service  : refused when `params.service` names a critical unit
+ *   services : refused when ONE of `params.units` is a critical unit (UPD-2e)
  *   packages : refused when ONE of the packages (`params.packages`, list or
  *              string — what the agent reads — and the legacy `params.name`)
  *              is or may match (apt pattern) a critical package
@@ -56,6 +57,7 @@ const CRITICAL_PACKAGES = new Set([
 export type CriticalRule =
   | { kind: "blocked" }
   | { kind: "service" }
+  | { kind: "services" }
   | { kind: "packages" }
   | { kind: "none"; why: string };
 
@@ -63,6 +65,7 @@ export const CRITICAL_RULES: Readonly<Record<string, CriticalRule>> = {
   "system.reboot": { kind: "blocked" },
   "system.service_stop": { kind: "service" },
   "system.service_restart": { kind: "service" },
+  "system.restart_outdated_services": { kind: "services" },
   "package.remove": { kind: "packages" },
   "system.service_start": { kind: "none", why: "starting a unit stops nothing" },
   "package.install": { kind: "none", why: "installs the named packages (apt may still remove a conflicting one: residual risk, see CHANGELOG SEC-CRIT)" },
@@ -170,6 +173,18 @@ export function checkCriticalProtection(
       return {
         allowed: false,
         reason: `Service '${service}' is critical on this machine. Use a non-critical machine or toggle isCritical=false.`,
+      };
+    }
+    return { allowed: true };
+  }
+
+  if (rule.kind === "services") {
+    const units = Array.isArray(params?.units) ? params.units.filter((u): u is string => typeof u === "string") : [];
+    const critical = units.filter((u) => CRITICAL_SERVICES.has(serviceBase(u)));
+    if (critical.length > 0) {
+      return {
+        allowed: false,
+        reason: `Critical service(s) on this machine: ${critical.join(", ")}. Cannot be restarted while isCritical=true.`,
       };
     }
     return { allowed: true };

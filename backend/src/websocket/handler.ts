@@ -35,6 +35,7 @@ import { relayLockedActionResponse } from "../services/locked-action.js";
 import { recheckAfterUpdate } from "../services/package-check.js";
 import { relayPackageResponse } from "../services/package-task-relay.js";
 import { relayAptMaintenanceResponse } from "../services/apt-maintenance-relay.js";
+import { relayNeedRestart, saveNeedRestartState } from "../services/needrestart-relay-deps.js";
 import { packageCheckDeps } from "../services/package-check-deps.js";
 import { updateMachineMetrics, actionsFailed } from "../services/prometheus.js";
 import { redactSensitive } from "../services/audit-redact.js";
@@ -472,6 +473,17 @@ async function handleActionResponse(
     return undefined;
   });
 
+  // UPD-2e — a task's needrestart scan kept with the machine; the services
+  // restart task closed (its own lock) before the waiters.
+  const restartOutcome = await relayNeedRestart(machineId, payload, {
+    broadcast: broadcastToDashboard,
+    finishTask: (requestId, outcome) => finishTask(requestId, outcome),
+    saveState: saveNeedRestartState,
+  }).catch((err) => {
+    console.error("[NeedRestart] relay failed:", err);
+    return undefined;
+  });
+
   // Resolve the promise if someone is waiting for this response
   if (payload.request_id) {
     resolveResponse(payload.request_id, payload);
@@ -509,7 +521,7 @@ async function handleActionResponse(
     // internal start (no user): the list re-check after a successful update
     onSucceeded: (id) => recheckAfterUpdate(id, packageCheckDeps),
   });
-  const succeeded = updateOutcome ?? packageOutcome?.success ?? aptOutcome?.success ?? payload.success;
+  const succeeded = updateOutcome ?? packageOutcome?.success ?? aptOutcome?.success ?? restartOutcome?.success ?? payload.success;
 
   const action = succeeded ? "ACTION_COMPLETE" : "ACTION_FAILED";
 

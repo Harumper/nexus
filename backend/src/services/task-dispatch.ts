@@ -5,6 +5,7 @@
 
 import { dispatchAction, newRequestId } from "./action-dispatcher.js";
 import { criticalRefusal, machineIsCritical } from "./critical-refusal.js";
+import { RESTART_ACTION, RESTART_UNIT_RE, MAX_RESTART_UNITS } from "./needrestart-state.js";
 import { APT_REPAIR_OPERATIONS, type AptRepairOperation, PACKAGE_NAME_RE, MAX_PACKAGES_PER_TASK } from "./apt-repair-ops.js";
 import {
   TASK_MANAGED_ACTIONS,
@@ -69,6 +70,19 @@ export function taskParams(
       if (typeof n !== "string" || n.length > 128 || !PACKAGE_NAME_RE.test(n)) return { ok: false, error: `invalid package name: ${String(n).slice(0, 64)}` };
     }
     return { ok: true, params: { operation: p.operation, remove: [...new Set(rm as string[])] } };
+  }
+  // UPD-2e — the units to restart: nothing else (the agent decides which it
+  // may restart; privhelper restarts only what needrestart lists now)
+  if (actionId === RESTART_ACTION) {
+    const extra = Object.keys(p).filter((k) => k !== "units");
+    if (extra.length > 0) return { ok: false, error: `unexpected parameter(s): ${extra.join(", ")}` };
+    const u = p.units;
+    if (!Array.isArray(u) || u.length === 0) return { ok: false, error: "'units' (the services to restart) is required" };
+    if (u.length > MAX_RESTART_UNITS) return { ok: false, error: `at most ${MAX_RESTART_UNITS} units` };
+    for (const n of u) {
+      if (typeof n !== "string" || !RESTART_UNIT_RE.test(n)) return { ok: false, error: `invalid unit: ${String(n).slice(0, 64)}` };
+    }
+    return { ok: true, params: { units: [...new Set(u as string[])] } };
   }
   // check, updates, audit, apt diagnosis: no parameter at all
   if (Object.keys(p).length > 0) return { ok: false, error: `${actionId} takes no parameter` };

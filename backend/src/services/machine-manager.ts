@@ -2,6 +2,8 @@ import { prisma } from "./database.js";
 import { pushMetric } from "./metrics-buffer.js";
 import { sanitizeReportedArch } from "./agent-binaries.js";
 import type { MetricsReport, HeartbeatData } from "../types/index.js";
+import { Prisma } from "@prisma/client";
+import { heartbeatRebootData } from "./needrestart-state.js";
 
 const HEARTBEAT_TIMEOUT = parseInt(
   process.env.HEARTBEAT_TIMEOUT_SECONDS || "90",
@@ -33,6 +35,8 @@ export async function processHeartbeat(
   machineId: string,
   data: HeartbeatData
 ): Promise<void> {
+  // UPD-2e — reboot required (+ why) and this boot's needrestart scan
+  const reboot = heartbeatRebootData(data);
   await prisma.machine.update({
     where: { id: machineId },
     data: {
@@ -44,6 +48,9 @@ export async function processHeartbeat(
       // auto-upgrade serves. Not sent by pre-R2 agents: left unchanged (the
       // value reported at enrollment; none at all is treated as amd64).
       arch: sanitizeReportedArch(data.agent_arch),
+      rebootRequired: reboot.rebootRequired,
+      rebootReasons: reboot.rebootReasons,
+      needRestart: reboot.needRestart === undefined ? undefined : reboot.needRestart === null ? Prisma.DbNull : (reboot.needRestart as unknown as Prisma.InputJsonValue),
       status: "ONLINE",
     },
   });

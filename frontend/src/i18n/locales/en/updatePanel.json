@@ -143,5 +143,49 @@
       "PLAN_CHANGED": "Refused: since the diagnosis, the repair would also remove packages you did not confirm. The diagnosis runs again: check the new plan."
     },
     "showLog": "Show the log"
+  },
+  "needrestart": {
+    "title": "Services to restart",
+    "at": "scan of {{date}}",
+    "services_one": "{{count}} service still runs old libraries:",
+    "services_other": "{{count}} services still run old libraries:",
+    "restart_one": "Restart this service",
+    "restart_other": "Restart these {{count}} services",
+    "restarting": "Restarting…",
+    "critical_one": "Critical machine: {{units}} is not restarted by Nexus, do it by hand.",
+    "critical_other": "Critical machine: {{units}} are not restarted by Nexus, do it by hand.",
+    "deferred_one": "{{count}} service is refreshed only by a machine reboot:",
+    "deferred_other": "{{count}} services are refreshed only by a machine reboot:",
+    "reason": {
+      "protected": "never restarted by Nexus (SSH access, Nexus agent)",
+      "system": "system component (dbus, systemd, sessions)",
+      "network": "networking (would cut the connection)",
+      "containers": "containers / VMs (would stop them all)",
+      "desktop": "graphical session"
+    },
+    "reboot": {
+      "title": "Machine reboot advised",
+      "kernel": "a newer kernel is installed",
+      "kernelVersions": "kernel {{running}} running, {{expected}} installed",
+      "services": "some services are refreshed only by a reboot",
+      "system": "the system asks for it (/var/run/reboot-required)",
+      "button": "Reboot the machine…",
+      "criticalMachine": "Critical machine: Nexus blocks the reboot, plan it by hand."
+    },
+    "confirm": {
+      "title": "Restart services on {{name}}?",
+      "body": "Each service is restarted (systemctl restart): its open connections may be cut. Only the services needrestart still reports when it runs are restarted.",
+      "confirm": "Restart"
+    },
+    "done_one": "{{count}} service restarted.",
+    "done_other": "{{count}} services restarted.",
+    "skipped": "No longer reported by needrestart, not restarted: {{units}}",
+    "errors": {
+      "RESTART_FAILED": "Restarting at least one service failed.",
+      "REFUSED_UNIT": "Refused: one of the services is never restarted by Nexus.",
+      "NEEDRESTART_MISSING": "needrestart is not installed: nothing was restarted.",
+      "SUDOERS_OUTDATED": "The agent cannot start the task: run install-agent.sh again on this machine.",
+      "CRITICAL_PROTECTED": "Refused: critical service on a critical machine."
+    }
   }
 }

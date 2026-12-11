@@ -5,6 +5,8 @@ import { startPackageCheck } from "../services/package-check.js";
 import { packageCheckDeps } from "../services/package-check-deps.js";
 import { startTaskedAction } from "../services/task-dispatch.js";
 import { APT_REPAIR_OPERATIONS, MAX_PACKAGES_PER_TASK, PACKAGE_NAME_RE } from "../services/apt-repair-ops.js";
+import { needRestartView, RESTART_ACTION, RESTART_UNIT_RE, MAX_RESTART_UNITS } from "../services/needrestart-state.js";
+import { prisma } from "../services/database.js";
 
 // BUGS-R0 2c-2 — the Updates panel's apt actions run as tasks (one apt task per
 // machine): the list check (PACKAGE_CHECK, read-only) and the system update
@@ -78,6 +80,45 @@ export async function updatesRoutes(app: FastifyInstance): Promise<void> {
       const user = getUserFromRequest(request);
       const params = remove === undefined ? { operation } : { operation, remove };
       const started = await startTaskedAction(id, "apt.repair", params, { sub: user?.sub, role: user?.role });
+      if (!started.ok) return sendTaskNotStarted(reply, started);
+      return reply.code(202).send({ success: true, task_id: started.taskId, request_id: started.requestId });
+    }
+  );
+
+  // UPD-2e — what needrestart said (services Nexus may restart, services and
+  // kernel only a reboot refreshes) and why a reboot is required; then the
+  // restart of chosen services (OPERATOR, SERVICES_RESTART task). The outcome
+  // comes over WS (services.restart.result).
+  app.get("/api/machines/:id/needrestart", { preHandler: [requireAuth] }, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const m = await prisma.machine.findUnique({
+      where: { id },
+      select: { needRestart: true, rebootRequired: true, rebootReasons: true, isCritical: true },
+    });
+    if (!m) return reply.code(404).send({ success: false, error: "Machine not found" });
+    return reply.send(needRestartView(m));
+  });
+
+  app.post(
+    "/api/machines/:id/services/restart-outdated",
+    {
+      preHandler: [requireAuth],
+      schema: {
+        body: {
+          type: "object",
+          required: ["units"],
+          properties: {
+            units: { type: "array", minItems: 1, maxItems: MAX_RESTART_UNITS, items: { type: "string", maxLength: 140, pattern: RESTART_UNIT_RE.source } },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const { units } = request.body as { units: string[] };
+      const user = getUserFromRequest(request);
+      const started = await startTaskedAction(id, RESTART_ACTION, { units }, { sub: user?.sub, role: user?.role });
       if (!started.ok) return sendTaskNotStarted(reply, started);
       return reply.code(202).send({ success: true, task_id: started.taskId, request_id: started.requestId });
     }

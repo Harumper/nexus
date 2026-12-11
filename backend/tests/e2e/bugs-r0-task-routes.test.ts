@@ -74,6 +74,7 @@ describe("BUGS-R0 2c — task-managed actions are refused by the generic routes"
       "package.remove",
       "apt.diagnose",
       "apt.repair",
+      "system.restart_outdated_services",
     ]);
     expect(taskManagedRefusal("security.audit.progress")).toBeNull();
     expect(taskManagedRefusal("toString")).toBeNull();

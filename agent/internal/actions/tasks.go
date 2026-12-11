@@ -81,12 +81,14 @@ type TaskMeta struct {
 	RequestID string   `json:"request_id"`
 	Type      string   `json:"type"`
 	Packages  []string `json:"packages,omitempty"`
+	Units     []string `json:"units,omitempty"`
 	Target    string   `json:"target,omitempty"`
 	Timeout   int      `json:"timeout,omitempty"`
 	CreatedAt string   `json:"created_at"`
 }
 
 type TaskResult struct {
+	RequestID   string   `json:"request_id"`
 	Success     bool     `json:"success"`
 	ExitCode    int      `json:"exit_code"`
 	FailedStep  string   `json:"failed_step,omitempty"`
@@ -379,6 +381,11 @@ func taskData(o *TaskOutcome, extra map[string]interface{}) map[string]interface
 		"dpkg_audit":  nonNil(o.DpkgAudit),
 		"transient":   true,
 	}
+	// UPD-2e — the needrestart scan THIS task recorded (restartable,
+	// deferred, kernel): the backend keeps it with the machine.
+	if s := needrestartStateOf(o.RequestID); s != nil {
+		d["needrestart_state"] = s
+	}
 	if o.FailedStep != "" {
 		d["failed_step"] = o.FailedStep
 	}
@@ -536,6 +543,8 @@ func taskActionID(m TaskMeta) string {
 		return "apt.diagnose"
 	case "apt-repair":
 		return "apt.repair"
+	case "svc-restart":
+		return "system.restart_outdated_services"
 	}
 	return ""
 }
@@ -589,6 +598,8 @@ func buildTaskAnswer(m TaskMeta, o *TaskOutcome) (interface{}, error) {
 		return aptDiagnoseAnswer(o, m.RequestID)
 	case "apt-repair":
 		return aptRepairAnswer(o, m.RequestID, m.Target)
+	case "svc-restart":
+		return svcRestartAnswer(o, m.RequestID)
 	}
 	return nil, fmt.Errorf("unknown task type %q", m.Type)
 }

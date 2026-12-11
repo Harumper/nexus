@@ -143,5 +143,49 @@
       "PLAN_CHANGED": "Refusé : depuis le diagnostic, la réparation retirerait aussi d'autres paquets que ceux confirmés. Le diagnostic est relancé : vérifiez le nouveau plan."
     },
     "showLog": "Voir le journal"
+  },
+  "needrestart": {
+    "title": "Services à redémarrer",
+    "at": "relevé du {{date}}",
+    "services_one": "{{count}} service tourne encore avec d'anciennes bibliothèques :",
+    "services_other": "{{count}} services tournent encore avec d'anciennes bibliothèques :",
+    "restart_one": "Redémarrer ce service",
+    "restart_other": "Redémarrer ces {{count}} services",
+    "restarting": "Redémarrage en cours…",
+    "critical_one": "Machine critique : {{units}} n'est pas redémarré par Nexus, à faire à la main.",
+    "critical_other": "Machine critique : {{units}} ne sont pas redémarrés par Nexus, à faire à la main.",
+    "deferred_one": "{{count}} service ne sera rafraîchi que par un redémarrage de la machine :",
+    "deferred_other": "{{count}} services ne seront rafraîchis que par un redémarrage de la machine :",
+    "reason": {
+      "protected": "jamais redémarré par Nexus (accès SSH, agent Nexus)",
+      "system": "composant du système (dbus, systemd, sessions)",
+      "network": "réseau (couperait la connexion)",
+      "containers": "conteneurs / VM (les arrêterait tous)",
+      "desktop": "session graphique"
+    },
+    "reboot": {
+      "title": "Redémarrage de la machine conseillé",
+      "kernel": "un noyau plus récent est installé",
+      "kernelVersions": "noyau {{running}} en cours, {{expected}} installé",
+      "services": "des services ne peuvent être rafraîchis qu'au redémarrage",
+      "system": "le système le demande (/var/run/reboot-required)",
+      "button": "Redémarrer la machine…",
+      "criticalMachine": "Machine critique : le redémarrage est bloqué par Nexus, à planifier à la main."
+    },
+    "confirm": {
+      "title": "Redémarrer des services sur {{name}} ?",
+      "body": "Chaque service est redémarré (systemctl restart) : ses connexions en cours peuvent être coupées. Seuls les services que needrestart signale encore au moment de l'exécution sont redémarrés.",
+      "confirm": "Redémarrer"
+    },
+    "done_one": "{{count}} service redémarré.",
+    "done_other": "{{count}} services redémarrés.",
+    "skipped": "Plus signalés par needrestart, non redémarrés : {{units}}",
+    "errors": {
+      "RESTART_FAILED": "Le redémarrage d'au moins un service a échoué.",
+      "REFUSED_UNIT": "Refusé : un des services n'est jamais redémarré par Nexus.",
+      "NEEDRESTART_MISSING": "needrestart n'est pas installé : rien n'a été redémarré.",
+      "SUDOERS_OUTDATED": "L'agent ne peut pas lancer la tâche : ré-exécutez install-agent.sh sur cette machine.",
+      "CRITICAL_PROTECTED": "Refusé : service critique sur une machine critique."
+    }
   }
 }

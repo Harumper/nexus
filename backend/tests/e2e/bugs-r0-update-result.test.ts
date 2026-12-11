@@ -118,7 +118,7 @@ describe("BUGS-R0 3a — the update's real outcome", () => {
 
   it("handler: the audit log and the failure counter use the real outcome", () => {
     const h = read("backend/src/websocket/handler.ts");
-    expect(h).toMatch(/const updateOutcome = relayUpdateResponse\(machineId, payload, \{\s*broadcast: broadcastToDashboard,[\s\S]*?\}\);\s*const succeeded = updateOutcome \?\? (?:packageOutcome\?\.success \?\? )?(?:aptOutcome\?\.success \?\? )?payload\.success;/);
+    expect(h).toMatch(/const updateOutcome = relayUpdateResponse\(machineId, payload, \{\s*broadcast: broadcastToDashboard,[\s\S]*?\}\);\s*const succeeded = updateOutcome \?\? (?:packageOutcome\?\.success \?\? )?(?:aptOutcome\?\.success \?\? )?(?:restartOutcome\?\.success \?\? )?payload\.success;/);
     expect(h).toContain('const action = succeeded ? "ACTION_COMPLETE" : "ACTION_FAILED";');
     expect(h).toContain("success: succeeded,");
   });

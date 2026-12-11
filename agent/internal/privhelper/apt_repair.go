@@ -327,7 +327,7 @@ func runAptRepair(m *TaskMeta, logf *os.File) *TaskResult {
 		}
 	}
 	if m.Target != "refresh-index" {
-		res.NeedRestart = needrestartServices(logf)
+		res.NeedRestart = needrestartServices(m.RequestID, logf)
 	}
 	b, _ := json.Marshal(out)
 	if err := writeExclusive(TaskOutPath(m.RequestID), b, 0o640); err != nil {

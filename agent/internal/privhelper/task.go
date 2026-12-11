@@ -35,7 +35,6 @@ import (
 	"os/user"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"syscall"
@@ -99,6 +98,7 @@ var taskTypes = map[string]int{
 	// UPD-2d — read-only diagnosis; repair = one fixed operation (apt_repair.go)
 	"apt-diagnose": 2 * 60,
 	"apt-repair":   30 * 60,
+	"svc-restart":  15 * 60, // UPD-2e: systemctl restart of the units needrestart lists
 }
 
 // LYNIS-AGENT — the fixed binaries of the read-only tasks (first one present).
@@ -137,6 +137,7 @@ type TaskMeta struct {
 	RequestID string   `json:"request_id"`
 	Type      string   `json:"type"`
 	Packages  []string `json:"packages,omitempty"`
+	Units     []string `json:"units,omitempty"`   // svc-restart
 	Target    string   `json:"target,omitempty"`  // sysctl-apply; apt-repair: the operation
 	Timeout   int      `json:"timeout,omitempty"` // script, seconds
 	CreatedAt string   `json:"created_at"`
@@ -208,6 +209,12 @@ func validateTask(typ, rid string, args []string) (*TaskMeta, error) {
 			}
 			m.Packages = append(m.Packages, n)
 		}
+	case "svc-restart":
+		units, err := validateUnits(args)
+		if err != nil {
+			return nil, err
+		}
+		m.Units = units
 	case "script":
 		if len(args) != 3 {
 			return nil, fmt.Errorf("task: script takes <script> <signature> <timeout>")
@@ -344,6 +351,9 @@ func doTaskRun(args []string) int {
 	}
 	if m.Type == "script" {
 		reArgs = []string{"-", "-", strconv.Itoa(m.Timeout)}
+	}
+	if m.Type == "svc-restart" {
+		reArgs = m.Units
 	}
 	if _, err := validateTask(m.Type, rid, reArgs); err != nil {
 		return fail("task-run: " + err.Error())
@@ -484,6 +494,8 @@ func taskSteps(m *TaskMeta) []taskStep {
 		return []taskStep{{name: "ss", argv: []string{firstPresent(ssBins), "-Htlnp"}}}
 	case "apt-diagnose", "apt-repair":
 		return aptRepairSteps(m)
+	case "svc-restart":
+		return svcRestartSteps(m)
 	case "apt-check":
 		// UPD-2c / APT-STABLE — fixed argv; apt-cache policy gets package
 		// names appended (aptcheck.PolicyNames: from the simulation and the
@@ -501,7 +513,7 @@ func taskSteps(m *TaskMeta) []taskStep {
 }
 
 func usesApt(typ string) bool {
-	return typ != "sysctl-apply" && typ != "script" && typ != "apt-check" && typ != "apt-diagnose" && typ != "apt-repair" && !readOnlyTask(typ)
+	return typ != "sysctl-apply" && typ != "script" && typ != "apt-check" && typ != "apt-diagnose" && typ != "apt-repair" && typ != "svc-restart" && !readOnlyTask(typ)
 }
 
 func readOnlyTask(typ string) bool {
@@ -520,6 +532,9 @@ func runTaskSteps(m *TaskMeta, logf *os.File) *TaskResult {
 	}
 	if m.Type == "apt-repair" {
 		return runAptRepair(m, logf)
+	}
+	if m.Type == "svc-restart" {
+		return runSvcRestart(m, logf)
 	}
 	res := &TaskResult{RequestID: m.RequestID, Type: m.Type, Success: true, NeedRestart: []string{}, DpkgAudit: []string{}}
 	for _, st := range taskSteps(m) {
@@ -545,7 +560,7 @@ func runTaskSteps(m *TaskMeta, logf *os.File) *TaskResult {
 	}
 	if usesApt(m.Type) {
 		if res.Success {
-			res.NeedRestart = needrestartServices(logf)
+			res.NeedRestart = needrestartServices(m.RequestID, logf)
 		} else {
 			res.DpkgAudit = dpkgAuditPackages(logf)
 		}
@@ -751,38 +766,6 @@ func (l *limitedBuffer) Write(p []byte) (int, error) {
 		}
 	}
 	return len(p), nil
-}
-
-// needrestartServices: `needrestart -b -r l` (batch, list only) → the services
-// that still run old libraries. Absent needrestart → empty list.
-func needrestartServices(logf *os.File) []string {
-	if !fileExecutable("/usr/sbin/needrestart") {
-		return []string{}
-	}
-	cmd := exec.Command("/usr/sbin/needrestart", "-b", "-r", "l")
-	cmd.Env = taskEnv()
-	out, _ := cmd.Output()
-	svcs := ParseNeedrestart(out)
-	if len(svcs) > 0 {
-		fmt.Fprintf(logf, "[nexus-task] services to restart: %s\n", strings.Join(svcs, " "))
-	}
-	return svcs
-}
-
-// ParseNeedrestart extracts `NEEDRESTART-SVC: <unit>` lines (pure; tested).
-func ParseNeedrestart(out []byte) []string {
-	svcs := []string{}
-	sc := bufio.NewScanner(bytes.NewReader(out))
-	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
-		if v, ok := strings.CutPrefix(line, "NEEDRESTART-SVC:"); ok {
-			if s := strings.TrimSpace(v); s != "" {
-				svcs = append(svcs, s)
-			}
-		}
-	}
-	sort.Strings(svcs)
-	return svcs
 }
 
 // dpkgAuditPackages: after a failure, `dpkg --audit` lists the packages left

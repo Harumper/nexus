@@ -659,24 +659,21 @@ func runHeartbeat(client *transport.Client, cfg *config.Config) {
 
 func sendHeartbeat(client *transport.Client, cfg *config.Config) {
 	// Check if reboot is required
-	rebootRequired := false
 	rebootPaths := []string{"/var/run/reboot-required"}
 	if cfg.ProcPath != "/proc" && cfg.ProcPath != "" {
 		// Also check with procPath prefix (e.g. /host/proc -> /host/var/run/reboot-required)
 		hostPrefix := filepath.Dir(cfg.ProcPath)
 		rebootPaths = append(rebootPaths, filepath.Join(hostPrefix, "var/run/reboot-required"))
 	}
-	for _, p := range rebootPaths {
-		if _, err := os.Stat(p); err == nil {
-			rebootRequired = true
-			break
-		}
-	}
+	// UPD-2e — plus what needrestart said in THIS boot (kernel, services
+	// only a reboot refreshes), with the reasons
+	rebootRequired, rebootReasons, nrState := actions.RebootStatus(rebootPaths)
 
 	data := map[string]interface{}{
 		"uptime":          0,
 		"agent_version":   cfg.Version,
 		"reboot_required": rebootRequired,
+		"reboot_reasons":  rebootReasons,
 		"sudoers_hash":    actions.GetSudoersHash(),
 		// SHA256 of the currently running binary: lets the backend reliably know
 		// whether the agent is running the latest served version (and thus
@@ -685,6 +682,9 @@ func sendHeartbeat(client *transport.Client, cfg *config.Config) {
 		// RELEASE-R2: architecture of THIS binary, so the server's auto-upgrade
 		// serves the matching one (a server treats its absence as amd64).
 		"agent_arch": runtime.GOARCH,
+	}
+	if nrState != nil {
+		data["needrestart"] = nrState
 	}
 	if err := client.SendSigned(transport.TypeHeartbeat, "", data); err != nil {
 		log.Printf("[Agent] Failed to send heartbeat: %v", err)

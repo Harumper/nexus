@@ -33,6 +33,9 @@ export interface HeartbeatData {
   agent_version: string;
   agent_type?: string;
   reboot_required?: boolean;
+  // UPD-2e (agent 0.5.0) — system | kernel | services, and this boot's needrestart scan
+  reboot_reasons?: unknown;
+  needrestart?: unknown;
   sudoers_hash?: string;
   // SHA256 of the running agent binary (detects "up to date" / upgrade completion)
   agent_sha256?: string;

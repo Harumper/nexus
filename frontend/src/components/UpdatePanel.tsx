@@ -22,6 +22,7 @@ import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
 import TaskLogDrawer from "./TaskLogDrawer";
 import AptMaintenance from "./AptMaintenance";
+import NeedRestartPanel from "./NeedRestartPanel";
 import { taskStep } from "../services/task-step";
 import { deferredBadge, reasonParts, simulationFailed, unitFallback } from "../services/deferred-reason";
 import type { WSDashboardMessage, MachineTaskView, UpdateCounts } from "../types";
@@ -46,6 +47,8 @@ import { formatDateTime, NO_SECONDS } from "../lib/format";
 interface UpdatePanelProps {
   machineId: string;
   machineName: string;
+  /** UPD-2e — the machine page's reboot (its own confirmation) */
+  onReboot?: () => void;
 }
 
 interface PendingPackage {
@@ -83,6 +86,7 @@ interface UpdateProgress {
 export default function UpdatePanel({
   machineId,
   machineName,
+  onReboot,
 }: UpdatePanelProps) {
   const { t } = useTranslation(["updatePanel", "common"]);
   const [packageData, setPackageData] = useState<PackageListResult | null>(null);
@@ -471,14 +475,15 @@ export default function UpdatePanel({
         </div>
       )}
 
-      {/* BUGS-R0 3b — needrestart (NEEDRESTART_MODE=l: listed, never restarted by Nexus) */}
-      {result && result.success && (result.restart?.length ?? 0) > 0 && (
-        <div role="status" className="rounded-lg border border-border bg-elevated px-4 py-3 text-sm space-y-1.5" data-testid="needrestart">
-          <p className="text-foreground">{t("result.restartTitle", { count: result.restart!.length })}</p>
-          <p className="font-mono text-xs break-words">{result.restart!.join(" ")}</p>
-          <p className="text-xs text-muted-foreground">{t("result.restartHint")}</p>
-        </div>
-      )}
+      {/* UPD-2e — services still running old code (the agent's needrestart
+          scan): restart the ones Nexus may, reboot for the others / the
+          kernel. An agent before 0.5.0: the update's list, display only. */}
+      <NeedRestartPanel
+        machineId={machineId}
+        machineName={machineName}
+        legacyRestart={result && result.success ? result.restart : undefined}
+        onReboot={onReboot}
+      />
 
       {/* Package summary */}
       {packageData && (

@@ -28,6 +28,8 @@ export const TASK_KINDS = [
   // task is stuck) and repair (the apt lock)
   "APT_DIAGNOSE",
   "APT_REPAIR",
+  // UPD-2e — restart of the services needrestart lists (its own lock)
+  "SERVICES_RESTART",
 ] as const;
 export type TaskKind = (typeof TASK_KINDS)[number];
 
@@ -51,6 +53,8 @@ export const TASK_RULES: Record<TaskKind, { lockKey: string | null; maxMs: numbe
   // UPD-2d — agent limits (privhelper taskTypes) apt-diagnose 2 min, apt-repair 30 min, + 5 min
   APT_DIAGNOSE: { lockKey: "apt-diagnose", maxMs: 7 * 60_000 },
   APT_REPAIR: { lockKey: "apt", maxMs: 35 * 60_000 },
+  // UPD-2e — agent limit (privhelper taskTypes) svc-restart 15 min, + 5 min
+  SERVICES_RESTART: { lockKey: "svc-restart", maxMs: 20 * 60_000 },
 };
 
 /**
@@ -88,6 +92,7 @@ export const TASK_MANAGED_ACTIONS: Record<string, { kind: TaskKind; route: strin
   "package.remove": { kind: "PACKAGE_REMOVE", route: 'POST /api/machines/:id/packages/remove {"packages":[…]}' },
   "apt.diagnose": { kind: "APT_DIAGNOSE", route: "POST /api/machines/:id/apt/diagnose" },
   "apt.repair": { kind: "APT_REPAIR", route: 'POST /api/machines/:id/apt/repair {"operation":"configure"|"fix-broken"|"refresh-index"}' },
+  "system.restart_outdated_services": { kind: "SERVICES_RESTART", route: 'POST /api/machines/:id/services/restart-outdated {"units":[…]}' },
 };
 
 /** The refusal of a task-managed action on a generic route (409), or null. */
