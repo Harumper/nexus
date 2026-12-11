@@ -21,6 +21,7 @@ import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
 import TaskLogDrawer from "./TaskLogDrawer";
+import AptMaintenance from "./AptMaintenance";
 import { taskStep } from "../services/task-step";
 import { deferredBadge, reasonParts, simulationFailed, unitFallback } from "../services/deferred-reason";
 import type { WSDashboardMessage, MachineTaskView, UpdateCounts } from "../types";
@@ -712,6 +713,9 @@ export default function UpdatePanel({
       )}
 
       {/* UPD-2a — the common live journal (same centred window as the Lynis audit) */}
+      {/* UPD-2d — apt diagnosis and repair (highlighted after a failure) */}
+      <AptMaintenance machineId={machineId} machineName={machineName} suggested={result?.success === false} />
+
       <TaskLogDrawer
         open={showLog}
         onClose={() => setShowLog(false)}

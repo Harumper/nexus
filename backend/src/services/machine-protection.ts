@@ -73,6 +73,11 @@ export const CRITICAL_RULES: Readonly<Record<string, CriticalRule>> = {
   "system.package_list": { kind: "none", why: "read-only" },
   "security.audit": { kind: "none", why: "read-only" },
   "network.listening_services": { kind: "none", why: "read-only" },
+  "apt.diagnose": { kind: "none", why: "read-only" },
+  "apt.repair": {
+    kind: "none",
+    why: "configure / refresh-index remove nothing; fix-broken is simulated first and refused by the agent (any machine) if it would remove a critical package (UPD-2d)",
+  },
   "security.harden_sysctl_network": { kind: "none", why: "fixed sysctl file, no service or package touched" },
   "security.disable_core_dumps": { kind: "none", why: "fixed sysctl/limits files" },
   "script.execute": { kind: "none", why: "ADMIN-only, opt-in per machine, signed script: the operator's own responsibility" },

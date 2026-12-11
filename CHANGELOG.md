@@ -10,6 +10,27 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Updates — apt diagnosis and repair from the Updates panel (UPD-2d, agent)
+
+- **Diagnose** (read-only, any role): held apt/dpkg locks with the process
+  holding them, half-installed or half-configured packages (`dpkg --audit`),
+  broken dependencies (`apt-get check`) and what `apt-get -f install` would
+  install or remove. Highlighted after a failed update.
+- **Repair** (operator, behind a confirmation): *finish configuring*
+  (`dpkg --configure -a`), *fix dependencies* (`apt-get -f install`) and
+  *refresh the index* (`apt-get update`). After a repair the list is checked
+  again and the diagnosis re-run.
+- Safety, enforced by the agent on every machine: Nexus **never removes an
+  apt/dpkg lock** — with a lock held every repair is refused and the holder
+  named; *fix dependencies* is **simulated first** and refused if it would
+  remove a critical package (the critical-machine list plus `dpkg`, `libc6`,
+  the init system and the running kernel) or an essential one; with no
+  removal in the plan it runs with `--no-remove`. The confirmation sends the
+  exact list of packages it showed: the agent simulates again just before
+  running and refuses (`PLAN_CHANGED`) if the plan now removes anything not in
+  that list — the diagnosis then runs again to show the new plan.
+- Both run as transient tasks through the agent's helper: no new sudoers line.
+
 ### Updates — the list check runs like the update, and says why a package waits (UPD-2c, agent)
 
 - The update list is now checked by a transient task (`apt-check`, 10 min

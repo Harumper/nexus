@@ -104,6 +104,7 @@ export const READ_ONLY_ACTIONS = [
   "network.status",
   "network.interfaces",
   "network.listening_services",
+  "apt.diagnose",
   "netplan.get",
   "package.holds_list",
   "system.services_failed",

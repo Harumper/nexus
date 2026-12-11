@@ -96,5 +96,52 @@
   },
   "simulationFailed": "La simulation d'apt a échoué : impossible de distinguer les mises à jour différées, toutes sont comptées comme applicables (sauf celles retenues par un hold).",
   "simulationFailedDetail": "Détail : {{error}}",
-  "unitFallback": "Vérification dans le bac à sable de l'agent : les mises à jour phasées peuvent apparaître comme installables. La tâche de vérification n'a pas pu démarrer ; si cela se répète, ré-exécutez install-agent.sh sur cette machine (sudoers trop ancien)."
+  "unitFallback": "Vérification dans le bac à sable de l'agent : les mises à jour phasées peuvent apparaître comme installables. La tâche de vérification n'a pas pu démarrer ; si cela se répète, ré-exécutez install-agent.sh sur cette machine (sudoers trop ancien).",
+  "apt": {
+    "title": "Diagnostic apt",
+    "intro": "Vérifie, sans rien modifier, les verrous apt/dpkg, les paquets à moitié configurés et les dépendances cassées.",
+    "suggested": "La dernière mise à jour a échoué : le diagnostic peut en indiquer la cause.",
+    "run": "Diagnostiquer",
+    "running": "Diagnostic en cours…",
+    "rerun": "Relancer le diagnostic",
+    "lastRun": "Diagnostic du {{date}}",
+    "healthy": "apt est sain : aucun verrou tenu, aucun paquet à moitié configuré, dépendances cohérentes.",
+    "lockHeld": "Verrou tenu : {{path}} par le processus {{pid}} ({{command}}). Attendez qu'il se termine : Nexus ne supprime jamais un verrou apt/dpkg.",
+    "lockUnknown": "inconnu",
+    "dpkgAudit": "Paquets à moitié installés ou configurés : {{packages}}",
+    "brokenDeps": "Dépendances cassées (apt-get check) :",
+    "planInstall": "La réparation installerait : {{packages}}",
+    "planRemove": "La réparation retirerait : {{packages}}",
+    "planCritical": "Elle retirerait un paquet critique ({{packages}}) : refusé par Nexus, à réparer à la main.",
+    "planEssential": "Elle retirerait des paquets essentiels : refusé par Nexus, à réparer à la main.",
+    "op": {
+      "configure": "Terminer la configuration (dpkg --configure -a)",
+      "fix-broken": "Réparer les dépendances (apt-get -f install)",
+      "refresh-index": "Rafraîchir l'index (apt-get update)"
+    },
+    "blocked": {
+      "lock": "Bloqué tant qu'un verrou est tenu.",
+      "critical": "Refusé : un paquet critique serait retiré."
+    },
+    "confirm": {
+      "title": "Réparer apt sur {{name}} ?",
+      "configure": "dpkg termine la configuration des paquets interrompus. Les fichiers de configuration modifiés localement sont conservés.",
+      "fix-broken": "apt installe ou retire des paquets pour rendre les dépendances cohérentes. La réparation est simulée d'abord ; elle est refusée si un paquet critique serait retiré.",
+      "refresh-index": "apt télécharge la liste des paquets disponibles. Rien n'est installé.",
+      "planWillRemove": "Paquets qui seront retirés : {{packages}}",
+      "confirm": "Réparer",
+      "planRecheck": "La simulation est refaite juste avant : si elle retire autre chose que cette liste, la réparation est refusée."
+    },
+    "repairing": "Réparation en cours : {{op}}…",
+    "repaired": "Réparation terminée : {{op}}. La liste des mises à jour est revérifiée.",
+    "errors": {
+      "LOCK_HELD": "Refusé : un verrou apt/dpkg est tenu. Attendez la fin de l'opération en cours puis relancez.",
+      "CRITICAL_REMOVAL": "Refusé : la réparation retirerait un paquet critique. À réparer à la main sur la machine.",
+      "SUDOERS_OUTDATED": "L'agent ne peut pas lancer la tâche : ré-exécutez install-agent.sh sur cette machine.",
+      "REPAIR_FAILED": "La réparation a échoué.",
+      "DIAGNOSE_FAILED": "Le diagnostic a échoué.",
+      "PLAN_CHANGED": "Refusé : depuis le diagnostic, la réparation retirerait aussi d'autres paquets que ceux confirmés. Le diagnostic est relancé : vérifiez le nouveau plan."
+    },
+    "showLog": "Voir le journal"
+  }
 }

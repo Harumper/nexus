@@ -34,6 +34,7 @@ import { APT_UPDATE_KINDS, appendTaskProgress, appendTaskProgressByRequest, expe
 import { relayLockedActionResponse } from "../services/locked-action.js";
 import { recheckAfterUpdate } from "../services/package-check.js";
 import { relayPackageResponse } from "../services/package-task-relay.js";
+import { relayAptMaintenanceResponse } from "../services/apt-maintenance-relay.js";
 import { packageCheckDeps } from "../services/package-check-deps.js";
 import { updateMachineMetrics, actionsFailed } from "../services/prometheus.js";
 import { redactSensitive } from "../services/audit-redact.js";
@@ -460,6 +461,16 @@ async function handleActionResponse(
     broadcast: broadcastToDashboard,
     finishTask: (requestId, outcome) => finishTask(requestId, outcome),
   });
+  // UPD-2d — apt diagnosis / repair: closed before the waiters (apt lock);
+  // a successful repair re-checks the list.
+  const aptOutcome = await relayAptMaintenanceResponse(machineId, payload, {
+    broadcast: broadcastToDashboard,
+    finishTask: (requestId, outcome) => finishTask(requestId, outcome),
+    onRepaired: (id) => recheckAfterUpdate(id, packageCheckDeps),
+  }).catch((err) => {
+    console.error("[Apt] maintenance relay failed:", err);
+    return undefined;
+  });
 
   // Resolve the promise if someone is waiting for this response
   if (payload.request_id) {
@@ -498,7 +509,7 @@ async function handleActionResponse(
     // internal start (no user): the list re-check after a successful update
     onSucceeded: (id) => recheckAfterUpdate(id, packageCheckDeps),
   });
-  const succeeded = updateOutcome ?? packageOutcome?.success ?? payload.success;
+  const succeeded = updateOutcome ?? packageOutcome?.success ?? aptOutcome?.success ?? payload.success;
 
   const action = succeeded ? "ACTION_COMPLETE" : "ACTION_FAILED";
 

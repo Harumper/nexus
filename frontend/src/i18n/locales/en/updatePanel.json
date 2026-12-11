@@ -96,5 +96,52 @@
   },
   "simulationFailed": "apt's simulation failed: deferred updates cannot be told apart, all are counted as applicable (except held ones).",
   "simulationFailedDetail": "Detail: {{error}}",
-  "unitFallback": "Checked inside the agent's sandbox: phased updates may show as installable. The check task could not start; if this happens again, re-run install-agent.sh on this machine (outdated sudoers)."
+  "unitFallback": "Checked inside the agent's sandbox: phased updates may show as installable. The check task could not start; if this happens again, re-run install-agent.sh on this machine (outdated sudoers).",
+  "apt": {
+    "title": "apt diagnosis",
+    "intro": "Checks, without changing anything, apt/dpkg locks, half-configured packages and broken dependencies.",
+    "suggested": "The last update failed: the diagnosis may tell why.",
+    "run": "Diagnose",
+    "running": "Diagnosing…",
+    "rerun": "Diagnose again",
+    "lastRun": "Diagnosis of {{date}}",
+    "healthy": "apt is healthy: no lock held, no half-configured package, consistent dependencies.",
+    "lockHeld": "Lock held: {{path}} by process {{pid}} ({{command}}). Wait for it to finish: Nexus never removes an apt/dpkg lock.",
+    "lockUnknown": "unknown",
+    "dpkgAudit": "Half-installed or half-configured packages: {{packages}}",
+    "brokenDeps": "Broken dependencies (apt-get check):",
+    "planInstall": "The repair would install: {{packages}}",
+    "planRemove": "The repair would remove: {{packages}}",
+    "planCritical": "It would remove a critical package ({{packages}}): refused by Nexus, repair by hand.",
+    "planEssential": "It would remove essential packages: refused by Nexus, repair by hand.",
+    "op": {
+      "configure": "Finish configuring (dpkg --configure -a)",
+      "fix-broken": "Fix dependencies (apt-get -f install)",
+      "refresh-index": "Refresh the index (apt-get update)"
+    },
+    "blocked": {
+      "lock": "Blocked while a lock is held.",
+      "critical": "Refused: a critical package would be removed."
+    },
+    "confirm": {
+      "title": "Repair apt on {{name}}?",
+      "configure": "dpkg finishes configuring the interrupted packages. Locally modified configuration files are kept.",
+      "fix-broken": "apt installs or removes packages to make dependencies consistent. The repair is simulated first; it is refused if a critical package would be removed.",
+      "refresh-index": "apt downloads the list of available packages. Nothing is installed.",
+      "planWillRemove": "Packages that will be removed: {{packages}}",
+      "confirm": "Repair",
+      "planRecheck": "The simulation runs again just before: if it removes anything not in this list, the repair is refused."
+    },
+    "repairing": "Repairing: {{op}}…",
+    "repaired": "Repair done: {{op}}. The update list is being checked again.",
+    "errors": {
+      "LOCK_HELD": "Refused: an apt/dpkg lock is held. Wait for the running operation to finish, then try again.",
+      "CRITICAL_REMOVAL": "Refused: the repair would remove a critical package. Repair it by hand on the machine.",
+      "SUDOERS_OUTDATED": "The agent cannot start the task: re-run install-agent.sh on this machine.",
+      "REPAIR_FAILED": "The repair failed.",
+      "DIAGNOSE_FAILED": "The diagnosis failed.",
+      "PLAN_CHANGED": "Refused: since the diagnosis, the repair would also remove packages you did not confirm. The diagnosis runs again: check the new plan."
+    },
+    "showLog": "Show the log"
+  }
 }

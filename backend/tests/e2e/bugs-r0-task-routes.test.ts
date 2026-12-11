@@ -72,6 +72,8 @@ describe("BUGS-R0 2c — task-managed actions are refused by the generic routes"
       "system.update_security",
       "package.install",
       "package.remove",
+      "apt.diagnose",
+      "apt.repair",
     ]);
     expect(taskManagedRefusal("security.audit.progress")).toBeNull();
     expect(taskManagedRefusal("toString")).toBeNull();

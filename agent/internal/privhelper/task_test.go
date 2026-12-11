@@ -286,6 +286,8 @@ func TestTask_StepsAreFixed(t *testing.T) {
 			args = []string{"htop"}
 		case "sysctl-apply":
 			args = []string{"coredump"}
+		case "apt-repair":
+			args = []string{"fix-broken"}
 		case "script":
 			args = []string{"a", "b", "5"}
 		}

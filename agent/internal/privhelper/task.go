@@ -96,6 +96,9 @@ var taskTypes = map[string]int{
 	// UPD-2c — the update list: apt-get update + what apt would do, as root,
 	// in the same environment as the update itself (phasing, holds).
 	"apt-check": 10 * 60,
+	// UPD-2d — read-only diagnosis; repair = one fixed operation (apt_repair.go)
+	"apt-diagnose": 2 * 60,
+	"apt-repair":   30 * 60,
 }
 
 // LYNIS-AGENT — the fixed binaries of the read-only tasks (first one present).
@@ -133,7 +136,7 @@ type TaskMeta struct {
 	RequestID string   `json:"request_id"`
 	Type      string   `json:"type"`
 	Packages  []string `json:"packages,omitempty"`
-	Target    string   `json:"target,omitempty"`  // sysctl-apply
+	Target    string   `json:"target,omitempty"`  // sysctl-apply; apt-repair: the operation
 	Timeout   int      `json:"timeout,omitempty"` // script, seconds
 	CreatedAt string   `json:"created_at"`
 }
@@ -185,6 +188,25 @@ func validateTask(typ, rid string, args []string) (*TaskMeta, error) {
 			return nil, fmt.Errorf("task: unknown sysctl target")
 		}
 		m.Target = args[0]
+	case "apt-repair":
+		if len(args) < 1 || !repairOps[args[0]] {
+			return nil, fmt.Errorf("task: apt-repair takes one of configure, fix-broken, refresh-index")
+		}
+		m.Target = args[0]
+		// fix-broken: then the removals the operator confirmed (possibly none);
+		// the other operations take nothing else.
+		if args[0] != "fix-broken" && len(args) != 1 {
+			return nil, fmt.Errorf("task: apt-repair %s takes no other argument", args[0])
+		}
+		if len(args)-1 > maxTaskPackages {
+			return nil, fmt.Errorf("task: at most %d confirmed removals", maxTaskPackages)
+		}
+		for _, n := range args[1:] {
+			if !pkgNameRe.MatchString(n) {
+				return nil, fmt.Errorf("task: invalid package name: %q", n)
+			}
+			m.Packages = append(m.Packages, n)
+		}
 	case "script":
 		if len(args) != 3 {
 			return nil, fmt.Errorf("task: script takes <script> <signature> <timeout>")
@@ -317,7 +339,7 @@ func doTaskRun(args []string) int {
 	// Re-validate what is about to run (defense in depth: same rules as `task`).
 	reArgs := append([]string{}, m.Packages...)
 	if m.Target != "" {
-		reArgs = []string{m.Target}
+		reArgs = append([]string{m.Target}, m.Packages...)
 	}
 	if m.Type == "script" {
 		reArgs = []string{"-", "-", strconv.Itoa(m.Timeout)}
@@ -459,6 +481,8 @@ func taskSteps(m *TaskMeta) []taskStep {
 		return []taskStep{{name: "lynis", argv: []string{firstPresent(lynisBins), "audit", "system", "--quick", "--no-colors"}}}
 	case "listening-ports":
 		return []taskStep{{name: "ss", argv: []string{firstPresent(ssBins), "-Htlnp"}}}
+	case "apt-diagnose", "apt-repair":
+		return aptRepairSteps(m)
 	case "apt-check":
 		// UPD-2c — fixed argv; apt-cache policy gets the phased packages' names
 		// (from the simulation, validated with pkgNameRe, capped) appended.
@@ -474,7 +498,7 @@ func taskSteps(m *TaskMeta) []taskStep {
 }
 
 func usesApt(typ string) bool {
-	return typ != "sysctl-apply" && typ != "script" && typ != "apt-check" && !readOnlyTask(typ)
+	return typ != "sysctl-apply" && typ != "script" && typ != "apt-check" && typ != "apt-diagnose" && typ != "apt-repair" && !readOnlyTask(typ)
 }
 
 func readOnlyTask(typ string) bool {
@@ -487,6 +511,12 @@ func runTaskSteps(m *TaskMeta, logf *os.File) *TaskResult {
 	}
 	if m.Type == "apt-check" {
 		return runAptCheck(m, logf)
+	}
+	if m.Type == "apt-diagnose" {
+		return runAptDiagnose(m, logf)
+	}
+	if m.Type == "apt-repair" {
+		return runAptRepair(m, logf)
 	}
 	res := &TaskResult{RequestID: m.RequestID, Type: m.Type, Success: true, NeedRestart: []string{}, DpkgAudit: []string{}}
 	for _, st := range taskSteps(m) {

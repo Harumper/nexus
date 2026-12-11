@@ -24,6 +24,10 @@ export const TASK_KINDS = [
   "PACKAGE_INSTALL",
   "PACKAGE_REMOVE",
   "TOOL_INSTALL",
+  // UPD-2d — apt diagnosis (read-only, its own lock: it must run while an apt
+  // task is stuck) and repair (the apt lock)
+  "APT_DIAGNOSE",
+  "APT_REPAIR",
 ] as const;
 export type TaskKind = (typeof TASK_KINDS)[number];
 
@@ -44,6 +48,9 @@ export const TASK_RULES: Record<TaskKind, { lockKey: string | null; maxMs: numbe
   PACKAGE_REMOVE: { lockKey: "apt", maxMs: 35 * 60_000 },
   // The specialized installers (APT_LOCKED_ACTIONS): apt under the same lock.
   TOOL_INSTALL: { lockKey: "apt", maxMs: 35 * 60_000 },
+  // UPD-2d — agent limits (privhelper taskTypes) apt-diagnose 2 min, apt-repair 30 min, + 5 min
+  APT_DIAGNOSE: { lockKey: "apt-diagnose", maxMs: 7 * 60_000 },
+  APT_REPAIR: { lockKey: "apt", maxMs: 35 * 60_000 },
 };
 
 /**
@@ -79,6 +86,8 @@ export const TASK_MANAGED_ACTIONS: Record<string, { kind: TaskKind; route: strin
   },
   "package.install": { kind: "PACKAGE_INSTALL", route: 'POST /api/machines/:id/packages/install {"packages":[…]}' },
   "package.remove": { kind: "PACKAGE_REMOVE", route: 'POST /api/machines/:id/packages/remove {"packages":[…]}' },
+  "apt.diagnose": { kind: "APT_DIAGNOSE", route: "POST /api/machines/:id/apt/diagnose" },
+  "apt.repair": { kind: "APT_REPAIR", route: 'POST /api/machines/:id/apt/repair {"operation":"configure"|"fix-broken"|"refresh-index"}' },
 };
 
 /** The refusal of a task-managed action on a generic route (409), or null. */

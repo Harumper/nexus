@@ -824,6 +824,20 @@ class ApiClient {
     });
   }
 
+  // UPD-2d — apt diagnosis (read-only) and repair (one fixed operation); the
+  // outcome comes over WS (apt.diagnose.result / apt.repair.result).
+  async aptDiagnose(id: string) {
+    return this.request<{ success: boolean; task_id: string; request_id: string }>(`/machines/${id}/apt/diagnose`, { method: "POST" });
+  }
+
+  /** fix-broken: `remove` = the removals shown in the confirmation (the agent refuses any other). */
+  async aptRepair(id: string, operation: import("./apt-maintenance").AptRepairOperation, remove?: string[]) {
+    return this.request<{ success: boolean; task_id: string; request_id: string }>(`/machines/${id}/apt/repair`, {
+      method: "POST",
+      body: JSON.stringify(operation === "fix-broken" ? { operation, remove: remove ?? [] } : { operation }),
+    });
+  }
+
   async updatesApply(id: string, securityOnly: boolean) {
     return this.request<{ success: boolean; task_id: string; request_id: string }>(`/machines/${id}/updates/apply`, {
       method: "POST",

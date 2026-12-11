@@ -532,6 +532,10 @@ func taskActionID(m TaskMeta) string {
 		return "network.listening_services"
 	case "apt-check":
 		return "system.package_list"
+	case "apt-diagnose":
+		return "apt.diagnose"
+	case "apt-repair":
+		return "apt.repair"
 	}
 	return ""
 }
@@ -581,6 +585,10 @@ func buildTaskAnswer(m TaskMeta, o *TaskOutcome) (interface{}, error) {
 		return listeningTaskAnswer(o, m.RequestID)
 	case "apt-check":
 		return aptCheckTaskAnswer(o, m.RequestID)
+	case "apt-diagnose":
+		return aptDiagnoseAnswer(o, m.RequestID)
+	case "apt-repair":
+		return aptRepairAnswer(o, m.RequestID, m.Target)
 	}
 	return nil, fmt.Errorf("unknown task type %q", m.Type)
 }

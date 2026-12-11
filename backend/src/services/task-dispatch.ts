@@ -5,6 +5,7 @@
 
 import { dispatchAction, newRequestId } from "./action-dispatcher.js";
 import { criticalRefusal, machineIsCritical } from "./critical-refusal.js";
+import { APT_REPAIR_OPERATIONS, type AptRepairOperation, PACKAGE_NAME_RE, MAX_PACKAGES_PER_TASK } from "./apt-repair-ops.js";
 import {
   TASK_MANAGED_ACTIONS,
   TaskBusyError,
@@ -26,9 +27,8 @@ export interface TaskDispatchDeps {
 
 const realDeps: TaskDispatchDeps = { dispatch: dispatchAction, startTask, discardTask, isCritical: machineIsCritical };
 
-/** Debian package names (CLAUDE.md "Validation regexes"); the agent re-validates. */
-export const PACKAGE_NAME_RE = /^[a-z0-9][a-z0-9+.\-]*$/;
-export const MAX_PACKAGES_PER_TASK = 50;
+export { PACKAGE_NAME_RE, MAX_PACKAGES_PER_TASK };
+
 
 /**
  * The params a task-managed action accepts — nothing else reaches the agent
@@ -51,7 +51,26 @@ export function taskParams(
     }
     return { ok: true, params: { packages: [...new Set(pk as string[])] } };
   }
-  // check, updates, audit: no parameter at all
+  // UPD-2d — one fixed operation; fix-broken also carries the removals the
+  // operator confirmed (required, possibly empty): the agent refuses
+  // (PLAN_CHANGED) a plan that would remove anything else.
+  if (actionId === "apt.repair") {
+    const fix = p.operation === "fix-broken";
+    const extra = Object.keys(p).filter((k) => k !== "operation" && !(fix && k === "remove"));
+    if (extra.length > 0) return { ok: false, error: `unexpected parameter(s): ${extra.join(", ")}` };
+    if (typeof p.operation !== "string" || !APT_REPAIR_OPERATIONS.includes(p.operation as AptRepairOperation)) {
+      return { ok: false, error: `'operation' must be one of ${APT_REPAIR_OPERATIONS.join(", ")}` };
+    }
+    if (!fix) return { ok: true, params: { operation: p.operation } };
+    const rm = p.remove;
+    if (!Array.isArray(rm)) return { ok: false, error: "'remove' (the confirmed removals, possibly none) is required for fix-broken" };
+    if (rm.length > MAX_PACKAGES_PER_TASK) return { ok: false, error: `at most ${MAX_PACKAGES_PER_TASK} confirmed removals` };
+    for (const n of rm) {
+      if (typeof n !== "string" || n.length > 128 || !PACKAGE_NAME_RE.test(n)) return { ok: false, error: `invalid package name: ${String(n).slice(0, 64)}` };
+    }
+    return { ok: true, params: { operation: p.operation, remove: [...new Set(rm as string[])] } };
+  }
+  // check, updates, audit, apt diagnosis: no parameter at all
   if (Object.keys(p).length > 0) return { ok: false, error: `${actionId} takes no parameter` };
   return { ok: true, params: {} };
 }
