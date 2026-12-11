@@ -391,16 +391,14 @@
     }
   },
   "schedule": {
-    "title": "Scheduled audit",
     "none": "none",
     "disabled": "disabled for this machine",
     "daily": "every day at {{time}}",
     "weekly": "every {{day}} at {{time}}",
     "fromGroup": "group {{group}}'s schedule",
-    "next": "next around {{date}}",
-    "hint": "Lynis runs only if the machine is online and no audit is running; the machines of one schedule start at different minutes within the hour. The machine's own schedule replaces its groups'.",
+    "hint": "A machine's own schedule runs the audit at the exact time asked. A group schedule spreads its machines over the following hour (each one always at the same minute) so they do not start together. A machine's own schedule replaces its groups'. Lynis runs only if the machine is online and no audit is running; a missed audit is not caught up before the next slot.",
     "edit": "Edit",
-    "setOwn": "Set a schedule for this machine",
+    "setOwn": "Set a schedule of this machine's own (it will replace its groups'):",
     "cadence": {
       "DAILY": "Daily",
       "WEEKLY": "Weekly"
@@ -422,7 +420,13 @@
     "utc": "{{time}} UTC",
     "utcDay": "{{day}} {{time}} UTC",
     "localZone": "Local time of this browser ({{tz}}); the schedule is stored in UTC.",
-    "dstShift": "When daylight saving time starts or ends, the audit keeps its UTC hour: its local time moves by one hour (the display follows)."
+    "dstShift": "When daylight saving time starts or ends, the audit keeps its UTC hour: its local time moves by one hour (the display follows).",
+    "button": "Schedule…",
+    "nextAt": "next on {{date}}",
+    "nextAround": "next around {{date}}",
+    "rulesLabel": "Schedule rules",
+    "dialogTitle": "Schedule the Lynis audit",
+    "editOwn": "This machine's own schedule (it replaces its groups'):"
   },
   "sshOptions": {
     "title": "Options (unchecked by default)",
@@ -445,5 +449,10 @@
   },
   "auditFallback": {
     "banner": "Audit run inside the agent's sandbox: the result may be skewed."
+  },
+  "auditIndicator": {
+    "running": "Audit running…",
+    "failed": "Audit failed — see the log",
+    "done": "Audit finished — index {{index}}."
   }
 }

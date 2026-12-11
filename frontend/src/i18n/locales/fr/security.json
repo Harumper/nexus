@@ -391,16 +391,14 @@
     }
   },
   "schedule": {
-    "title": "Audit planifié",
     "none": "aucun",
     "disabled": "désactivé pour cette machine",
     "daily": "tous les jours à {{time}}",
     "weekly": "chaque {{day}} à {{time}}",
     "fromGroup": "planning du groupe {{group}}",
-    "next": "prochain vers {{date}}",
-    "hint": "Lynis tourne seulement si la machine est en ligne et qu'aucun audit n'est en cours ; les machines d'un même planning démarrent à des minutes différentes dans l'heure. Le planning propre à la machine remplace celui de ses groupes.",
+    "hint": "Un planning propre à la machine lance l'audit à l'heure exacte demandée. Un planning de groupe étale ses machines dans l'heure qui suit (chacune toujours à la même minute), pour qu'elles ne démarrent pas ensemble. Le planning propre à la machine remplace celui de ses groupes. Lynis tourne seulement si la machine est en ligne et qu'aucun audit n'est en cours ; un audit manqué n'est pas rattrapé avant le créneau suivant.",
     "edit": "Modifier",
-    "setOwn": "Définir un planning pour cette machine",
+    "setOwn": "Définir un planning propre à cette machine (il remplacera celui de ses groupes) :",
     "cadence": {
       "DAILY": "Quotidien",
       "WEEKLY": "Hebdomadaire"
@@ -422,7 +420,13 @@
     "utc": "{{time}} UTC",
     "utcDay": "{{day}} {{time}} UTC",
     "localZone": "Heure locale de ce navigateur ({{tz}}) ; le planning est enregistré en UTC.",
-    "dstShift": "Au changement d'heure été/hiver, l'audit garde son heure UTC : son heure locale se décale d'une heure (l'affichage suit)."
+    "dstShift": "Au changement d'heure été/hiver, l'audit garde son heure UTC : son heure locale se décale d'une heure (l'affichage suit).",
+    "button": "Planifier…",
+    "nextAt": "prochain le {{date}}",
+    "nextAround": "prochain vers {{date}}",
+    "rulesLabel": "Règles du planning",
+    "dialogTitle": "Planifier l'audit Lynis",
+    "editOwn": "Planning propre à cette machine (il remplace celui de ses groupes) :"
   },
   "sshOptions": {
     "title": "Options (décochées par défaut)",
@@ -445,5 +449,10 @@
   },
   "auditFallback": {
     "banner": "Audit lancé dans le bac à sable de l'agent : résultat possiblement faussé."
+  },
+  "auditIndicator": {
+    "running": "Audit en cours…",
+    "failed": "Échec de l'audit — voir le journal",
+    "done": "Audit terminé — indice {{index}}."
   }
 }

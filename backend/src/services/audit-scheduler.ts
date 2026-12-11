@@ -7,9 +7,11 @@
 //
 // The sweep (every SWEEP_MS, jittered, index.ts) starts an audit on a machine
 // when, at once:
-//   - its slot has passed: the last slot of its schedule(s), shifted by a FIXED
-//     per-machine offset in [0, SPREAD_MS) so a group's machines don't all start
-//     together, and the slot is not older than the schedule itself;
+//   - its slot has passed: the last slot of its schedule(s) — for a GROUP
+//     schedule shifted by a FIXED per-machine offset in [0, SPREAD_MS) so the
+//     group's machines don't all start together; a machine's OWN schedule runs
+//     at the exact time asked (LYNIS-UX-5) — and the slot is not older than the
+//     schedule itself;
 //   - no audit was STARTED on it since that slot (scheduled or by hand, whatever
 //     its outcome: a failed audit is not retried before the next slot);
 //   - it is ONLINE, and Lynis is not known to be absent (MachineTool);
@@ -35,6 +37,7 @@ export interface ScheduleTiming {
   dayOfWeek: number | null;
   hour: number;
 }
+export type ScheduleScope = "MACHINE" | "GROUP";
 
 /** Validates a schedule body; a string = the refusal. */
 export function parseScheduleInput(body: unknown): (ScheduleTiming & { enabled: boolean }) | string {
@@ -75,12 +78,21 @@ export function machineOffsetMs(machineId: string): number {
 }
 
 /**
+ * Pure (LYNIS-UX-5): the shift of a machine's runs. Spread within the hour ONLY
+ * for a group schedule (its machines must not start together); a machine's own
+ * schedule = the exact time asked, no shift.
+ */
+export function scheduleOffsetMs(scope: ScheduleScope, machineId: string): number {
+  return scope === "GROUP" ? machineOffsetMs(machineId) : 0;
+}
+
+/**
  * Pure: when the machine is due under this schedule, the time it became due
  * (slot + offset); else null. `createdAt` = the schedule's: a slot before it
  * does not count (creating a schedule does not start audits at once).
  */
-export function dueAt(s: ScheduleTiming & { createdAt: Date }, machineId: string, lastAuditStartedAt: Date | null, now: Date): Date | null {
-  const offset = machineOffsetMs(machineId);
+export function dueAt(s: ScheduleTiming & { scope: ScheduleScope; createdAt: Date }, machineId: string, lastAuditStartedAt: Date | null, now: Date): Date | null {
+  const offset = scheduleOffsetMs(s.scope, machineId);
   const slot = lastSlot(s, new Date(now.getTime() - offset));
   if (slot.getTime() < s.createdAt.getTime()) return null;
   if (lastAuditStartedAt && lastAuditStartedAt.getTime() >= slot.getTime()) return null;
@@ -88,8 +100,8 @@ export function dueAt(s: ScheduleTiming & { createdAt: Date }, machineId: string
 }
 
 /** Pure: the next run of a schedule for a machine (for display). */
-export function nextRun(s: ScheduleTiming, machineId: string, now: Date): Date {
-  const offset = machineOffsetMs(machineId);
+export function nextRun(s: ScheduleTiming & { scope: ScheduleScope }, machineId: string, now: Date): Date {
+  const offset = scheduleOffsetMs(s.scope, machineId);
   const last = lastSlot(s, new Date(now.getTime() - offset));
   return new Date(last.getTime() + (s.cadence === "WEEKLY" ? 7 : 1) * DAY_MS + offset);
 }
@@ -165,7 +177,8 @@ export async function runAuditSchedules(now = new Date()): Promise<SweepResult> 
     }
     due.push({ machineId: id, ...best });
   }
-  due.sort((a, b) => a.at.getTime() - b.at.getTime());
+  // earliest due first; same time (machine schedules at one exact minute) → by machine id
+  due.sort((a, b) => a.at.getTime() - b.at.getTime() || (a.machineId < b.machineId ? -1 : a.machineId > b.machineId ? 1 : 0));
 
   for (const d of due) {
     if (result.started.length >= MAX_STARTS_PER_SWEEP) {

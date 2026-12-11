@@ -335,7 +335,7 @@ describe("BUGS-R0 2b — wiring", () => {
     expect(tab).toMatch(/setAuditOpen\(false\);\s*(?:setAuditAttach\(null\);\s*)?setLynisReloadKey\(\(k\) => k \+ 1\);/);
     expect(ctl).toContain("offersAudit(view) ? (");
     expect(ctl).toContain("canInstall ? (");
-    expect(ctl).toContain('t("lynis.detectedAt", { date: formatDateTime(state.detectedAt) })');
+    expect(ctl).toContain('t("lynis.detectedAt", { date: formatDateTime(state.detectedAt, NO_SECONDS) })');
     expect(ctl).toContain("onClick={recheck}");
     expect(ctl).toMatch(/await confirm\(\{[\s\S]*?lynis\.confirmTitle/);
     for (const lang of ["fr", "en"]) {

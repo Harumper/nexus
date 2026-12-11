@@ -54,6 +54,9 @@ export function formatDate(d: string | number | Date): string {
 }
 
 /** Date + time, active locale. `opts` for a compact format (e.g. 2-digit). */
+/** LYNIS-UX-5 — date + hour:minute, no seconds (Security tab header). */
+export const NO_SECONDS: Intl.DateTimeFormatOptions = { dateStyle: "short", timeStyle: "short" };
+
 export function formatDateTime(d: string | number | Date, opts?: Intl.DateTimeFormatOptions): string {
   return new Date(d).toLocaleString(localeTag(), opts);
 }

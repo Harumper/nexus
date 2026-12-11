@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
-import { formatDateTime } from "../lib/format";
+import { formatDateTime, NO_SECONDS } from "../lib/format";
 import { ShieldCheck, AlertTriangle, Lightbulb, Loader2, Play, RefreshCw, Flame, Wrench, Check, CheckCircle2, KeyRound, Network, TrendingUp, Eye, ChevronUp, ChevronDown, ArrowLeft, X } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { toast } from "sonner";
@@ -7,7 +7,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useConfirm, Dialog, Textarea, Button, Input } from "./ui";
-import SecurityAuditDialog from "./SecurityAuditDialog";
+import SecurityAuditDialog, { type Status as AuditStatus } from "./SecurityAuditDialog";
 import { toolStartError, useToolTask } from "../hooks/useToolTask";
 import { toolFailureDetail, type ToolResultEvent } from "../services/tool-task";
 import { replayToastOptions } from "../services/task-replay-note";
@@ -16,7 +16,7 @@ import LynisControl from "./LynisControl";
 import LynisFindings from "./LynisFindings";
 import { lynisVersionNote, SSH_OPTIONS_DEFAULT, MAX_SESSIONS_RANGE, type FindingsResponse, type RemedyId, type SshOptions } from "../services/lynis-remediation";
 import { useAuth } from "../hooks/useAuth";
-import AuditScheduleCard from "./AuditScheduleCard";
+import AuditScheduleControl from "./AuditScheduleCard";
 import { offersAudit, type LynisView } from "../services/lynis-state";
 import type { SecurityAuditResult, ListeningService, SecurityScanPoint, MachineTaskView, ComparisonStatusView } from "../types";
 
@@ -97,7 +97,24 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
   };
   // result reconstructed from history (warnings/suggestions detail absent).
   const [resultStale, setResultStale] = useState(false);
-  const [auditOpen, setAuditOpen] = useState(false); // audit progress modal
+  const [auditOpen, setAuditOpen] = useState(false); // the audit's component is mounted (it follows the audit)
+  // LYNIS-UX-5 — its drawer is shown; closed = the audit goes on, the tab shows
+  // "Audit running…", which reopens it with the journal so far.
+  const [auditVisible, setAuditVisible] = useState(false);
+  const [auditStatus, setAuditStatus] = useState<AuditStatus>("working");
+  const auditVisibleRef = useRef(false);
+  useEffect(() => {
+    auditVisibleRef.current = auditVisible;
+  }, [auditVisible]);
+  // an audit that SUCCEEDED while its drawer was closed: nothing left to show
+  // (the tab has its result); a failed one stays behind the indicator.
+  useEffect(() => {
+    if (auditOpen && !auditVisible && auditStatus === "success") {
+      setAuditOpen(false);
+      setAuditAttach(null);
+      setLynisReloadKey((k) => k + 1);
+    }
+  }, [auditOpen, auditVisible, auditStatus]);
   // BUGS-R0 2c — an audit found RUNNING when the tab opens: the dialog follows it.
   const [auditAttach, setAuditAttach] = useState<MachineTaskView | null>(null);
   // When the result shown was obtained (full result of the last audit task).
@@ -180,8 +197,11 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
       ]);
       if (cancelled) return;
       if (current?.status === "RUNNING") {
+        // followed in the background: the tab shows "Audit running…" (LYNIS-UX-5)
         setAuditAttach(current);
+        setAuditStatus("working");
         setAuditOpen(true);
+        setAuditVisible(false);
       }
       // We never overwrite a live result (an audit that ended meanwhile).
       if (liveResultRef.current) return;
@@ -226,7 +246,14 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
 
   // Opens the progress modal — it dispatches the audit, shows the live-streamed
   // output, and returns the result (onResult) to refresh the tab.
-  const runAudit = () => setAuditOpen(true);
+  const [auditKey, setAuditKey] = useState(0);
+  const runAudit = () => {
+    setAuditKey((k) => k + 1); // a new audit = a new journal (never the previous, failed one)
+    setAuditAttach(null);
+    setAuditStatus("working");
+    setAuditOpen(true);
+    setAuditVisible(true);
+  };
 
   // Applies a remediation after confirmation, then re-runs the audit to
   // refresh the displayed state.
@@ -497,7 +524,18 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
       )}
 
       {/* Header + action */}
-      <div className="rounded-xl border border-border bg-card p-6">
+      <LynisControl
+        machineId={machineId}
+        hasResult={!!result}
+        auditOpen={auditOpen && auditStatus === "working"}
+        reloadKey={lynisReloadKey}
+        onRunAudit={runAudit}
+        onViewChange={setLynisView}
+      >
+        {({ actions, detection }) => (
+      <AuditScheduleControl machineId={machineId} canEdit={canAccept}>
+        {({ button: scheduleButton, line: scheduleLine }) => (
+      <div className="rounded-xl border border-border bg-card p-6" data-testid="security-header">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
@@ -508,28 +546,54 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
               <Trans i18nKey="header.subtitle" t={t} components={[<strong key="0" />]} />
             </p>
           </div>
-          <LynisControl
-            machineId={machineId}
-            hasResult={!!result}
-            auditOpen={auditOpen}
-            reloadKey={lynisReloadKey}
-            onRunAudit={runAudit}
-            onViewChange={setLynisView}
-          />
+          <div className="shrink-0 flex flex-col items-end gap-1.5 max-w-[30rem] text-right">
+            <div className="flex items-center gap-2 flex-wrap justify-end" data-testid="security-header-actions">
+              {/* LYNIS-UX-5 — an audit followed in the background: reopens its journal */}
+              {auditOpen && !auditVisible && auditStatus !== "success" && (
+                <button
+                  type="button"
+                  onClick={() => setAuditVisible(true)}
+                  className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium border border-border hover:bg-muted"
+                  style={auditStatus === "failed" ? { color: "var(--nx-danger)" } : undefined}
+                  data-testid="audit-running-indicator"
+                >
+                  {auditStatus === "working" ? <Loader2 className="w-4 h-4 animate-spin" /> : <AlertTriangle className="w-4 h-4" />}
+                  {auditStatus === "working" ? t("auditIndicator.running") : t("auditIndicator.failed")}
+                </button>
+              )}
+              {actions}
+              {scheduleButton}
+            </div>
+            {scheduleLine}
+          </div>
         </div>
+        {detection && <div className="mt-4 pt-3 border-t border-border" data-testid="security-header-footer">{detection}</div>}
       </div>
+        )}
+      </AuditScheduleControl>
+        )}
+      </LynisControl>
 
       {/* Progress modal (Lynis output streamed live, like the agent update) */}
       {auditOpen && (
         <SecurityAuditDialog
+          key={auditKey}
           machineId={machineId}
           attach={auditAttach}
+          open={auditVisible}
+          onHide={() => setAuditVisible(false)}
+          onStatusChange={setAuditStatus}
           onClose={() => {
+            setAuditVisible(false);
             setAuditOpen(false);
             setAuditAttach(null);
             setLynisReloadKey((k) => k + 1);
           }}
           onResult={(data) => {
+            // the drawer was closed during the audit: say it ended (the tab refreshes below)
+            if (!auditVisibleRef.current) {
+              toast.success(t("auditIndicator.done", { index: data.hardening_index >= 0 ? `${data.hardening_index}/100` : "n/a" }));
+            }
             liveResultRef.current = true;
             setResult(data);
             setResultStale(false);
@@ -554,7 +618,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
         <>
           {!resultStale && resultAt && (
             <div className="text-xs text-muted-foreground px-1" data-testid="last-audit-at">
-              {t("lastAudit", { date: formatDateTime(resultAt) })}
+              {t("lastAudit", { date: formatDateTime(resultAt, NO_SECONDS) })}
             </div>
           )}
           {resultStale && (
@@ -563,7 +627,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
               <span>
                 {t("stale.text", {
                   auditDate: result.scan_date
-                    ? t("stale.auditDate", { date: formatDateTime(result.scan_date) })
+                    ? t("stale.auditDate", { date: formatDateTime(result.scan_date, NO_SECONDS) })
                     : "",
                 })}
               </span>
@@ -753,7 +817,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
                   variant="primary"
                   size="sm"
                   onClick={runAudit}
-                  disabled={auditOpen}
+                  disabled={auditOpen && auditStatus === "working"}
                   icon={<RefreshCw />}
                 >
                   {t("header.runAudit")}
@@ -924,8 +988,6 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
           />
         </>
       )}
-      {/* LYNIS-UX-4 — scheduled audit (own or group schedule) */}
-      <AuditScheduleCard machineId={machineId} canEdit={canAccept} />
       {ConfirmDialogElement}
 
       <Dialog

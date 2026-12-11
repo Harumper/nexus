@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Download, Loader2, Play, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
-import { formatDateTime } from "../lib/format";
+import { formatDateTime, NO_SECONDS } from "../lib/format";
 import { busyAptKind } from "../services/package-task";
 import { useAuth } from "../hooks/useAuth";
 import { useWebSocket } from "../hooks/useWebSocket";
@@ -34,6 +34,7 @@ export default function LynisControl({
   reloadKey,
   onRunAudit,
   onViewChange,
+  children,
 }: {
   machineId: string;
   hasResult: boolean;
@@ -43,6 +44,12 @@ export default function LynisControl({
   onRunAudit: () => void;
   /** The tab hides its "run an audit" empty state when Lynis must be installed first. */
   onViewChange?: (view: LynisView) => void;
+  /**
+   * LYNIS-UX-5 — lay the parts out: `actions` (run / install button and its
+   * error) and `detection` (version, date of the last detection, "Check
+   * again"), which the Security tab puts in its card's footer.
+   */
+  children?: (parts: { actions: ReactNode; detection: ReactNode }) => ReactNode;
 }) {
   const { t } = useTranslation(["security", "packages"]);
   const { user } = useAuth();
@@ -174,8 +181,8 @@ export default function LynisControl({
     onViewChange?.(view);
   }, [view, onViewChange]);
 
-  return (
-    <div className="shrink-0 flex flex-col items-end gap-1.5 max-w-[26rem] text-right">
+  const actions = (
+    <>
       {ConfirmDialogElement}
       {offersAudit(view) ? (
         <button
@@ -219,21 +226,29 @@ export default function LynisControl({
           {installError}
         </p>
       )}
-      {loaded && (
-        <p className="text-xs text-muted-foreground">
-          {view === "present" && state?.version ? t("lynis.version", { version: state.version }) + " · " : ""}
-          {state ? t("lynis.detectedAt", { date: formatDateTime(state.detectedAt) }) : t("lynis.neverDetected")}
-          {" · "}
-          <button
-            type="button"
-            onClick={recheck}
-            disabled={rechecking || installing}
-            className="underline underline-offset-2 hover:text-foreground disabled:opacity-50"
-          >
-            {rechecking ? t("lynis.rechecking") : t("lynis.recheck")}
-          </button>
-        </p>
-      )}
+    </>
+  );
+  const detection = loaded ? (
+    <p className="text-xs text-muted-foreground" data-testid="lynis-detection">
+      {view === "present" && state?.version ? t("lynis.version", { version: state.version }) + " · " : ""}
+      {state ? t("lynis.detectedAt", { date: formatDateTime(state.detectedAt, NO_SECONDS) }) : t("lynis.neverDetected")}
+      {" · "}
+      <button
+        type="button"
+        onClick={recheck}
+        disabled={rechecking || installing}
+        className="underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+      >
+        {rechecking ? t("lynis.rechecking") : t("lynis.recheck")}
+      </button>
+    </p>
+  ) : null;
+  if (children) return <>{children({ actions, detection })}</>;
+
+  return (
+    <div className="shrink-0 flex flex-col items-end gap-1.5 max-w-[26rem] text-right">
+      {actions}
+      {detection}
     </div>
   );
 }

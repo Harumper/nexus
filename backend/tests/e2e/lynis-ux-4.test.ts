@@ -52,7 +52,7 @@ describe("LYNIS-UX-4 — schedule rules", () => {
   it("due: after slot + offset, not if an audit started since the slot, not for a slot before the schedule existed", () => {
     const id = "machine-7";
     const off = machineOffsetMs(id);
-    const s = { cadence: "DAILY" as const, dayOfWeek: null, hour: 3, createdAt: D("2026-12-01T00:00:00Z") };
+    const s = { scope: "GROUP" as const, cadence: "DAILY" as const, dayOfWeek: null, hour: 3, createdAt: D("2026-12-01T00:00:00Z") }; // a group's: spread (LYNIS-UX-5)
     const slot = D("2026-12-11T03:00:00Z").getTime();
     expect(dueAt(s, id, null, new Date(slot + off - 1))!.toISOString()).toBe(new Date(slot - 86_400_000 + off).toISOString()); // yesterday's still pending
     expect(dueAt(s, id, new Date(slot - 3_600_000), new Date(slot + off - 1))).toBeNull(); // audited after yesterday's slot
@@ -171,8 +171,11 @@ describe.skipIf(!URL)("LYNIS-UX-4 — on a real PostgreSQL", () => {
 
   it("cap: 5 due machines → 3 now (earliest due first), the other 2 at the next sweep", async () => {
     const { runAuditSchedules, dueAt } = await import("../../src/services/audit-scheduler.js");
-    for (const id of IDS) await prisma.securityAuditSchedule.create({ data: { scope: "MACHINE", machineId: id, cadence: "DAILY", hour: hourAgo2, createdAt: longAgo } });
-    const order = [...IDS].sort((x, y) => dueAt({ cadence: "DAILY", dayOfWeek: null, hour: hourAgo2, createdAt: longAgo }, x, null, now)!.getTime() - dueAt({ cadence: "DAILY", dayOfWeek: null, hour: hourAgo2, createdAt: longAgo }, y, null, now)!.getTime());
+    // a group schedule (spread within the hour: distinct due times)
+    await prisma.machineGroup.create({ data: { id: G, name: "ux4-group", type: "STATIC", members: { create: IDS.map((machineId) => ({ machineId })) } } });
+    await prisma.securityAuditSchedule.create({ data: { scope: "GROUP", groupId: G, cadence: "DAILY", hour: hourAgo2, createdAt: longAgo } });
+    const at = (id: string) => dueAt({ scope: "GROUP", cadence: "DAILY", dayOfWeek: null, hour: hourAgo2, createdAt: longAgo }, id, null, now)!.getTime();
+    const order = [...IDS].sort((x, y) => at(x) - at(y) || (x < y ? -1 : 1));
     const r1 = await runAuditSchedules(now);
     expect(r1.started).toEqual(order.slice(0, 3));
     expect(r1.skipped.filter((x) => x.reason === "next_sweep").map((x) => x.machineId).sort()).toEqual(order.slice(3).sort());

@@ -10,6 +10,23 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Security tab — scheduling and the audit in the background (LYNIS-UX-5)
+
+- "Schedule…" sits next to "Run an audit"; the line below gives the schedule,
+  its next run and "Edit"; its rules are in a tooltip. The schedule editor
+  opens in a dialog (the separate card at the bottom of the tab is gone). The
+  Lynis version, the last detection and "Check again" move to the card's
+  footer. Times in this header are shown without seconds.
+- A machine's own schedule now runs at the exact time asked ("next on …");
+  only a group schedule spreads its machines over the following hour ("next
+  around …"), each machine always at the same minute. No migration: existing
+  machine schedules simply stop being shifted by up to 59 minutes.
+- The audit's drawer can be closed at any time: the audit goes on, the tab
+  shows "Audit running…", which reopens the drawer with the journal so far. A
+  result received while it is closed refreshes the tab (with a notice); a
+  failure stays behind the indicator. An audit found running when the tab
+  opens is followed the same way (indicator, no drawer forced open).
+
 ### Updates — the journal and the list re-check (UPD-2a)
 
 - After a successful update, the re-check of the list no longer disappears

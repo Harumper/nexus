@@ -1,8 +1,10 @@
 // LYNIS-UX-4 — scheduled Lynis audit of a machine (its own schedule, or its
 // group's), and the schedule editor shared with the fleet page (groups).
-import { useCallback, useEffect, useState } from "react";
+// LYNIS-UX-5 — shown in the Security tab's header (button + status line).
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Info } from "lucide-react";
+import { Dialog, Tooltip } from "./ui";
 import { toast } from "sonner";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
@@ -102,8 +104,29 @@ export function ScheduleEditor({ initial, onSave, onRemove, testid }: { initial:
   );
 }
 
-export default function AuditScheduleCard({ machineId, canEdit }: { machineId: string; canEdit: boolean }) {
-  const { t } = useTranslation("security");
+/** LYNIS-UX-5 — a run time: day, date, hour and minute, never seconds. */
+export const NEXT_RUN_FORMAT: Intl.DateTimeFormatOptions = { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" };
+export function formatNextRun(iso: string): string {
+  return formatDateTime(iso, NEXT_RUN_FORMAT);
+}
+
+/**
+ * LYNIS-UX-5 — the machine's scheduled audit, in the Security tab's header:
+ * `button` ("Schedule…", next to "Run an audit") and `line` (the schedule, its
+ * next run, "Edit", the rules in a tooltip); the editor opens in a dialog.
+ * A machine's own schedule runs at the exact time; a group's machines are
+ * spread within the hour ("around").
+ */
+export default function AuditScheduleControl({
+  machineId,
+  canEdit,
+  children,
+}: {
+  machineId: string;
+  canEdit: boolean;
+  children: (parts: { button: ReactNode; line: ReactNode }) => ReactNode;
+}) {
+  const { t } = useTranslation(["security", "common"]);
   const [data, setData] = useState<{ own: (ScheduleValue & { id: string }) | null; effective: ScheduleSummary | null } | null>(null);
   const [editing, setEditing] = useState(false);
   const load = useCallback(() => {
@@ -113,65 +136,104 @@ export default function AuditScheduleCard({ machineId, canEdit }: { machineId: s
       .catch(() => setData(null));
   }, [machineId]);
   useEffect(load, [load]);
-  if (!data) return null;
-  const eff = data.effective;
-  return (
-    <div className="rounded-xl border border-border bg-card p-4 text-sm space-y-2" data-testid="audit-schedule">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2">
-          <CalendarClock className="w-4 h-4" style={{ color: "var(--nx-primary)" }} />
-          <span className="font-medium text-foreground">{t("schedule.title")}</span>
-          <span className="text-muted-foreground" data-testid="audit-schedule-text">
-            {!eff ? (
-              t("schedule.none")
-            ) : !eff.enabled ? (
-              t("schedule.disabled")
-            ) : (
+  const eff = data?.effective ?? null;
+
+  const button = canEdit ? (
+    <button
+      type="button"
+      onClick={() => setEditing(true)}
+      disabled={!data}
+      className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 border border-border hover:bg-muted"
+      data-testid="audit-schedule-button"
+    >
+      <CalendarClock className="w-4 h-4" /> {t("schedule.button")}
+    </button>
+  ) : null;
+
+  const line = data ? (
+    <p className="text-xs text-muted-foreground" data-testid="audit-schedule">
+      <CalendarClock className="inline-block w-3.5 h-3.5 mr-1 align-[-0.15em]" />
+      <span data-testid="audit-schedule-text">
+        {!eff ? (
+          t("schedule.none")
+        ) : !eff.enabled ? (
+          t("schedule.disabled")
+        ) : (
+          <>
+            <ScheduleText s={eff} />
+            {eff.source === "GROUP" && <> · {t("schedule.fromGroup", { group: eff.groupName ?? "?" })}</>}
+            {eff.nextRunAt && (
               <>
-                <ScheduleText s={eff} />
-                {eff.source === "GROUP" && <> · {t("schedule.fromGroup", { group: eff.groupName ?? "?" })}</>}
-                {eff.nextRunAt && <> · {t("schedule.next", { date: formatDateTime(eff.nextRunAt) })}</>}
+                {" · "}
+                <span data-testid="audit-schedule-next">
+                  {t(eff.source === "GROUP" ? "schedule.nextAround" : "schedule.nextAt", { date: formatNextRun(eff.nextRunAt) })}
+                </span>
               </>
             )}
-          </span>
-        </div>
-        {canEdit && !editing && (
-          <button className="text-xs underline" onClick={() => setEditing(true)} data-testid="audit-schedule-edit">
-            {data.own ? t("schedule.edit") : t("schedule.setOwn")}
-          </button>
+          </>
         )}
-      </div>
-      <p className="text-xs text-muted-foreground">{t("schedule.hint")}</p>
-      {canEdit && editing && (
-        <ScheduleEditor
-          testid="machine-schedule"
-          initial={data.own}
-          onSave={async (v) => {
-            try {
-              await api.putAuditSchedule(machineId, v);
-              toast.success(t("schedule.saved"));
-              setEditing(false);
-              load();
-            } catch (err) {
-              toast.error(getErrorMessage(err));
-            }
-          }}
-          onRemove={
-            data.own
-              ? async () => {
-                  try {
-                    await api.deleteAuditSchedule(machineId);
-                    toast.success(t("schedule.removed"));
-                    setEditing(false);
-                    load();
-                  } catch (err) {
-                    toast.error(getErrorMessage(err));
-                  }
+      </span>
+      <span className="whitespace-nowrap">
+        {canEdit && (
+          <>
+            {" · "}
+            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => setEditing(true)} data-testid="audit-schedule-edit">
+              {t("schedule.edit")}
+            </button>
+          </>
+        )}{" "}
+        <Tooltip content={<span className="block max-w-[22rem] whitespace-normal" data-testid="audit-schedule-rules">{t("schedule.hint")}</span>}>
+          <button type="button" aria-label={t("schedule.rulesLabel")} className="inline-block align-[-0.15em] text-muted-foreground hover:text-foreground" data-testid="audit-schedule-rules-trigger">
+            <Info className="w-3.5 h-3.5" />
+          </button>
+        </Tooltip>
+      </span>
+    </p>
+  ) : null;
+
+  return (
+    <>
+      {children({ button, line })}
+      {canEdit && data && (
+        <Dialog open={editing} onClose={() => setEditing(false)} title={t("schedule.dialogTitle")} size="lg">
+          <div className="space-y-3 text-sm">
+            <p className="text-muted-foreground" data-testid="audit-schedule-current">
+              {!eff ? t("schedule.none") : !eff.enabled ? t("schedule.disabled") : <ScheduleText s={eff} />}
+              {eff?.source === "GROUP" && <> · {t("schedule.fromGroup", { group: eff.groupName ?? "?" })}</>}
+            </p>
+            <p className="text-xs text-muted-foreground">{data.own ? t("schedule.editOwn") : t("schedule.setOwn")}</p>
+            <ScheduleEditor
+              testid="machine-schedule"
+              initial={data.own}
+              onSave={async (v) => {
+                try {
+                  await api.putAuditSchedule(machineId, v);
+                  toast.success(t("schedule.saved"));
+                  setEditing(false);
+                  load();
+                } catch (err) {
+                  toast.error(getErrorMessage(err));
                 }
-              : undefined
-          }
-        />
+              }}
+              onRemove={
+                data.own
+                  ? async () => {
+                      try {
+                        await api.deleteAuditSchedule(machineId);
+                        toast.success(t("schedule.removed"));
+                        setEditing(false);
+                        load();
+                      } catch (err) {
+                        toast.error(getErrorMessage(err));
+                      }
+                    }
+                  : undefined
+              }
+            />
+            <p className="text-xs text-muted-foreground">{t("schedule.hint")}</p>
+          </div>
+        </Dialog>
       )}
-    </div>
+    </>
   );
 }

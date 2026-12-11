@@ -29,9 +29,18 @@ interface Props {
    * to it): follow it — its output so far, then live — instead of starting one.
    */
   attach?: MachineTaskView | null;
+  /**
+   * LYNIS-UX-5 — the drawer can be closed at any time: the audit goes on and
+   * this component stays mounted (it keeps listening and keeps the journal);
+   * `open` = shown. Closing while it runs calls `onHide`; once it ended, `onClose`.
+   */
+  open?: boolean;
+  onHide?: () => void;
+  /** Told when the audit ends (the tab's "Audit running…" indicator). */
+  onStatusChange?: (status: Status) => void;
 }
 
-type Status = "working" | "success" | "failed";
+export type Status = "working" | "success" | "failed";
 
 
 // Strips ANSI sequences (colors AND cursor movements). lynis
@@ -46,7 +55,7 @@ function stripAnsi(s: string): string {
 
 // Lynis audit progress modal (like the agent update): progress bar + shell
 // output streamed live (WebSocket), until the result arrives.
-export default function SecurityAuditDialog({ machineId, machineName, onClose, onResult, attach }: Props) {
+export default function SecurityAuditDialog({ machineId, machineName, onClose, onResult, attach, open = true, onHide, onStatusChange }: Props) {
   const { t } = useTranslation(["security", "common"]);
   const { user } = useAuth();
   const canInstall = canInstallLynis(user?.role);
@@ -61,6 +70,8 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
   const statusRef = useRef<Status>("working");
   useEffect(() => {
     statusRef.current = status;
+    onStatusChange?.(status);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
   const append = useCallback((line: string) => setLog((prev) => [...prev.slice(-500), stripAnsi(line)]), []);
@@ -201,12 +212,11 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
     score === null ? "var(--nx-text-weak)" : score >= 70 ? "var(--nx-success)" : score >= 50 ? "var(--nx-warning)" : "var(--nx-danger)";
 
   // UPD-2a — the common live-journal drawer (same as the system update's).
-  // The audit's drawer stays open while it runs: this screen needs its result.
+  // LYNIS-UX-5 — closable at any time: the audit goes on (see `open`).
   return (
     <TaskLogDrawer
-      open
-      onClose={onClose}
-      closable={false}
+      open={open}
+      onClose={() => (status === "working" ? (onHide ?? onClose)() : onClose())}
       testId="audit-log"
       title={
         <span className="flex items-center gap-2">

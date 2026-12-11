@@ -221,13 +221,14 @@ describe("BUGS-R0 2c-1 — wiring", () => {
     expect(i).toContain("await app.register(taskRoutes);");
   });
 
-  it("the tab: a RUNNING audit reopens the dialog attached to it; the last audit's FULL result is shown with its date", () => {
+  it("the tab: a RUNNING audit is followed (attached, behind the “Audit running…” indicator); the last audit's FULL result is shown with its date", () => {
     const tab = read("frontend/src/components/SecurityTab.tsx");
     expect(tab).toContain('api.currentTask(machineId, "SECURITY_AUDIT")');
     expect(tab).toContain('api.latestTask(machineId, "SECURITY_AUDIT")');
-    expect(tab).toMatch(/if \(current\?\.status === "RUNNING"\) \{\s*setAuditAttach\(current\);\s*setAuditOpen\(true\);/);
+    // LYNIS-UX-5 — followed in the background: "Audit running…" reopens its drawer
+    expect(tab).toMatch(/if \(current\?\.status === "RUNNING"\) \{[^}]*setAuditAttach\(current\);\s*setAuditStatus\("working"\);\s*setAuditOpen\(true\);\s*setAuditVisible\(false\);/);
     expect(tab).toContain("attach={auditAttach}");
-    expect(tab).toContain('t("lastAudit", { date: formatDateTime(resultAt) })');
+    expect(tab).toContain('t("lastAudit", { date: formatDateTime(resultAt, NO_SECONDS) })');
     const dlg = read("frontend/src/components/SecurityAuditDialog.tsx");
     expect(dlg).toMatch(/if \(attach\) \{\s*launchedRef\.current = true;[^\n]*\s*follow\(attach\);\s*return;/);
     expect(dlg).toMatch(/const running = runningAuditFrom\(err\);\s*if \(running\) \{\s*follow\(running\);/);
