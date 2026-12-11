@@ -233,8 +233,9 @@ async function main() {
   // ===================== Health Check =====================
 
   // INSTALL-1: /health also checks the DB (SELECT 1, 2 s timeout) → 503 when it is
-  // unreachable. Consumers: Docker healthchecks (compose + Dockerfile) only — the
-  // monitoring stack alerts on the /metrics scrape, not on /health.
+  // unreachable. Consumers: Docker healthchecks (compose + Dockerfile) and external
+  // supervision through nginx (`location = /health`, frontend/nginx-*.conf) —
+  // unauthenticated, so never the version or any other detail.
   app.get("/health", async (_request, reply) => {
     const dbOk = await pingDatabase(2000);
     return reply.code(dbOk ? 200 : 503).send({

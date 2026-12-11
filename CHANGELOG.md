@@ -10,6 +10,16 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Supervision — `/health` on the web address
+
+- `https://<your Nexus>/health` (same address as the web interface) returns
+  the backend's health check as JSON: `200`, or `503` when the database is
+  unreachable; still no version. A stopped backend answers `502`/`504` within
+  a few seconds. Any other `/health…` path (`/health/`, `/healthz`, `/HEALTH`…)
+  answers `404` instead of the web interface's page; so does `/nginx-health`
+  over https (it is the container's own healthcheck, on port 80 inside the
+  container). Documented in the README ("Supervision — health check URL").
+
 ### Security — critical-machine protection on every path (SEC-CRIT)
 - The removal of a critical package on a critical machine was NOT refused when
   it went through the package task route or bulk dispatch: the check read

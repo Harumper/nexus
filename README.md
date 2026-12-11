@@ -253,6 +253,31 @@ Install the agent on the Nexus server itself to monitor the host. **Mark the mac
 
 See in-app docs: `/docs?section=self`
 
+### Supervision — health check URL
+
+Point your uptime monitor at **`https://<your Nexus>/health`** — the same
+address as the web interface (`FRONTEND_URL`). It needs no authentication and
+returns the backend's health check as JSON, with no version or other detail:
+
+| HTTP status | Body | Meaning |
+|---|---|---|
+| `200` | `{"status":"ok","db":"ok",…}` | backend up, database reachable |
+| `503` | `{"status":"error","db":"unreachable",…}` | backend up, database unreachable (checked with a 2 s limit) |
+| `502` / `504` | nginx error page | backend down or not answering (answer within a few seconds) |
+
+Alert on anything other than `200` with `Content-Type: application/json`:
+
+```bash
+curl -fsS -o /dev/null -w '%{http_code} %{content_type}\n' https://nexus.example.com/health
+```
+
+Only this exact path is the health check: any other `/health…` path (`/health/`,
+`/healthz`, `/HEALTH`…) answers `404`, never the web interface's page.
+`/nginx-health` is the frontend container's own Docker healthcheck (nginx only,
+port 80 inside the container), not a check of Nexus: over https it answers `404`. Metrics for Prometheus:
+`/metrics` on the backend, behind `METRICS_TOKEN` (see "Prometheus /metrics" at
+the top of `docker-compose.release.yml`).
+
 ## Project structure
 
 ```
