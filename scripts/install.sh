@@ -19,7 +19,7 @@ set -euo pipefail
 
 # The version this installer installs by default = the release it belongs to
 # (kept equal to backend/package.json: CI release-version-check, nexus-release.sh).
-NEXUS_INSTALL_VERSION="0.4.0"
+NEXUS_INSTALL_VERSION="0.5.0"
 
 DIR="/opt/nexus"
 VERSION="$NEXUS_INSTALL_VERSION"

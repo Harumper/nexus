@@ -40,7 +40,7 @@ contain: [BACKUP.md](BACKUP.md).
 ## 2. Get the `install.sh` of the new version, and verify it
 
 ```bash
-NEW=0.4.0          # ← the version you upgrade to
+NEW=0.5.0          # ← the version you upgrade to
 cd /root
 mkdir -p nexus-$NEW && cd nexus-$NEW
 curl -fsSLO "https://github.com/Harumper/nexus/releases/download/v$NEW/install.sh"
@@ -102,7 +102,7 @@ the Release, one run installs both the new binary and the new sudoers. On the
 host, as root, with `NEW` = the server version:
 
 ```bash
-NEW=0.4.0          # ← the server version
+NEW=0.5.0          # ← the server version
 ARCH=$(dpkg --print-architecture)         # amd64 or arm64
 BASE="https://github.com/Harumper/nexus/releases/download/v$NEW"
 mkdir -p /root/nexus-agent-$NEW && cd /root/nexus-agent-$NEW

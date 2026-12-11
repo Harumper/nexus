@@ -124,13 +124,13 @@ below, then run it.
 
 <!-- install-sh: kept equal to scripts/install.sh (version and sha256) by backend/tests/e2e/install-5d.test.ts -->
 ```bash
-V=0.4.0
+V=0.5.0
 curl -fsSLO "https://github.com/Harumper/nexus/releases/download/v$V/install.sh"
-echo "25b7ce86e54ae7704b3984fa01a9b2314f2677058a82d90ec0e73bfbc34f5b1b  install.sh" | sha256sum -c - | sha256sum -c -
+echo "d239026ccf58a671305be0bf1f57a3e040dde1c08fa28f6e1655c0bdc8d214a8  install.sh" | sha256sum -c -
 ```
 
 It must print `install.sh: OK`. Anything else (`FAILED`, `No such file`): stop,
-do not run it. These values are those of **v0.4.0**, the version of this
+do not run it. These values are those of **v0.5.0**, the version of this
 README; for another version, take the README of that version's tag, or the
 "Install the server" section of its
 [Release notes](https://github.com/Harumper/nexus/releases), which print the

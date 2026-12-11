@@ -10,6 +10,58 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
+Agent release: the Lynis audit and the update list run as transient tasks,
+apt diagnosis and repair, restart of the services left on old libraries,
+protections against lock-out and against apt removing what the system needs,
+numbered task journals; security posture (findings, acceptances, fleet view,
+scheduled audits in local time). **New agent version (0.5.0).**
+
+### Upgrading from 0.4.0 — read first
+- **Agents: updating the agent is enough** ("Update the agent", or the bulk
+  action). `install-agent.sh` — and so the sudoers it writes — has not changed
+  since 0.4.0: the new tasks go through the existing `privhelper *` line, no
+  re-run is needed and no new "Redeploy required" badge appears. A host that
+  still shows that badge was not refreshed for 0.4.0: see UPGRADING.md,
+  "4. The agents". Upgrade the agents after the new server is validated (an
+  agent never goes back to an older version by itself).
+- **Database:** five migrations, applied by the backend at start (findings
+  and acceptances, audit schedules, audit execution mode, schedule time zone,
+  needrestart state). Back up first (UPGRADING.md, "1. Back up"); a migration
+  is never undone.
+- **The hardening index may drop at the first audit with agent 0.5.0.** Lynis
+  now runs outside the agent's sandbox and sees more (measured: 59 instead of
+  61 on the same host). That audit starts a new reference: it is not compared
+  with the previous one and raises no index-drop or new-warning alert.
+- **Fewer "pending" updates.** Phased updates (Ubuntu's progressive rollout)
+  and held packages are counted as deferred, not pending: a machine that
+  showed 15 updates may now show 11, plus 4 deferred with their reason
+  (phased N %, held, kept back). The `UPDATES_AVAILABLE` alert
+  follows the new count. If the list check cannot run as a task, its fallback
+  cannot see phasing and the Updates panel says so.
+- **Actions refused that were accepted before** (agent 0.5.0, on every machine,
+  critical or not) — do them by hand on the host if you really mean it:
+  - ANTI-LOCKOUT: stopping, restarting, reloading or disabling SSH or the
+    agent in any form (`ssh.socket`, `ssh@….service`…); stopping or disabling
+    `systemd-networkd`, `networking`, `NetworkManager`; any target, slice,
+    mount, swap, scope or device unit (services, timers, sockets and paths
+    only); any systemctl verb but start, stop, restart, reload, enable,
+    disable (`mask`, `kill`, `isolate`…).
+  - SAFE-APT: an install or removal whose apt plan would remove a critical
+    package along the way (e.g. removing `openssh-client` takes
+    `openssh-server` with it) → `CRITICAL_REMOVAL`; removing openssh-server,
+    systemd, systemd-sysv, sudo, apt, dpkg, libc6, init, linux-image-generic
+    or the running kernel even when asked; apt's essential-package warning; a failed simulation stops before
+    any change → `SIMULATION_FAILED`.
+  - Restarting services after an update: SSH, the agent, the system's own
+    components, networking, container runtimes and graphical sessions are
+    never restarted by Nexus — a machine reboot is proposed instead. The
+    restart needs `needrestart` on the host (`NEEDRESTART_MISSING` otherwise).
+- `MIN_AGENT_VERSION` stays `0.0.0`: agents 0.4.0 keep working with this
+  server, without the new features (previous findings sheet, no restart
+  button, no reboot reasons).
+
 ### Task journals — numbered lines, no duplicate after an agent restart (NUM-LOG, agent)
 
 - The agent sends each line of a task's journal with its byte offset in the
@@ -1209,7 +1261,8 @@ Baseline for the first public release. Highlights of the current feature set:
 - RBAC (ADMIN / OPERATOR / READONLY), critical-machine protection
 - Offline-signed, reproducible agent binaries with fail-closed verification
 
-[Unreleased]: https://github.com/Harumper/nexus/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Harumper/nexus/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Harumper/nexus/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Harumper/nexus/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Harumper/nexus/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Harumper/nexus/tree/v0.2.0

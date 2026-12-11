@@ -25,6 +25,9 @@ describe("README quick start", () => {
     expect(block).toContain(`V=${installVersion}\n`);
     expect(block).toContain('curl -fsSLO "https://github.com/Harumper/nexus/releases/download/v$V/install.sh"');
     expect(block).toContain(`echo "${sha(INSTALL)}  install.sh" | sha256sum -c -`);
+    // the line ends there: piping its "install.sh: OK" into another sha256sum fails (README of v0.4.0)
+    expect(block).toMatch(new RegExp(`install\\.sh" \\| sha256sum -c -\\n`));
+    expect(block.match(/sha256sum/g)).toHaveLength(1);
     expect(README).toContain(`These values are those of **v${installVersion}**`);
   });
 
