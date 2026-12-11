@@ -3,6 +3,7 @@ package privhelper
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -262,6 +263,124 @@ func TestDoUfwDelete_RejectsNonPositiveInt(t *testing.T) {
 	for _, args := range refused {
 		if rc := doUfwDelete(args); rc == 0 {
 			t.Errorf("doUfwDelete(%v) = 0, expected refusal (rc != 0)", args)
+		}
+	}
+}
+
+// ANTI-LOCKOUT — on every machine, the destructive verbs never reach
+// systemctl for SSH (whatever the unit type: ssh.socket is how Ubuntu 22.10+
+// serves SSH; or instance) nor for the agent; other units and the
+// non-destructive verbs do. A fake systemctl records what really ran.
+// fakeSystemctl — a systemctl recording what really ran; ran() reads and resets.
+func fakeSystemctl(t *testing.T) (ran func() string) {
+	t.Helper()
+	dir := t.TempDir()
+	calls := filepath.Join(dir, "calls")
+	fake := filepath.Join(dir, "systemctl")
+	os.WriteFile(fake, []byte("#!/bin/sh\necho \"$*\" >> "+calls+"\n"), 0o755)
+	saved := systemctlBin
+	systemctlBin = fake
+	t.Cleanup(func() { systemctlBin = saved })
+	return func() string { b, _ := os.ReadFile(calls); os.Remove(calls); return strings.TrimSpace(string(b)) }
+}
+
+func TestDoSvc_AntiLockout(t *testing.T) {
+	ran := fakeSystemctl(t)
+
+	for _, verb := range []string{"stop", "restart", "reload", "disable"} {
+		for _, unit := range []string{
+			"ssh", "sshd", "ssh.service", "sshd.service", "ssh.socket", "sshd.socket",
+			"ssh@0-10.0.0.2:22-10.0.0.9:51234.service", "ssh@.service", "ssh.target",
+			"nexus-agent", "nexus-agent.service",
+		} {
+			if rc := doSvc([]string{verb, unit}); rc != 2 {
+				t.Errorf("svc %s %s: rc %d, want the refusal (2)", verb, unit, rc)
+			}
+			if r := ran(); r != "" {
+				t.Fatalf("svc %s %s reached systemctl: %q", verb, unit, r)
+			}
+		}
+	}
+	for _, args := range [][]string{
+		{"start", "ssh.socket"}, {"enable", "ssh.service"}, {"start", "ssh"},
+		{"stop", "ssh-agent.service"}, {"stop", "sshguard.service"}, {"stop", "ssh.bak.service"}, {"restart", "cron.service"}, {"stop", "openssh-foo.socket"},
+	} {
+		if rc := doSvc(args); rc != 0 {
+			t.Errorf("svc %v: rc %d, want it run", args, rc)
+		}
+		if r := ran(); r != strings.Join(args, " ") {
+			t.Errorf("svc %v: systemctl got %q", args, r)
+		}
+	}
+}
+
+// ANTI-LOCKOUT — six verbs only: every other systemctl verb (what makes a unit
+// unavailable: mask, kill, isolate…, or anything else) is refused for ANY
+// unit, before systemctl.
+func TestDoSvc_OnlySixVerbs(t *testing.T) {
+	ran := fakeSystemctl(t)
+	for _, verb := range []string{
+		"mask", "unmask", "kill", "isolate", "try-restart", "reload-or-restart", "try-reload-or-restart",
+		"force-reload", "condrestart", "condstop", "set-property", "edit", "link", "preset", "revert",
+		"reenable", "freeze", "thaw", "clean", "daemon-reexec", "poweroff", "halt", "rescue",
+		"emergency", "default", "suspend", "STOP", "Stop", "stop ", "--now", "-H",
+	} {
+		for _, unit := range []string{"cron.service", "ssh.service", "systemd-networkd.service"} {
+			if rc := doSvc([]string{verb, unit}); rc != 2 {
+				t.Errorf("svc %q %s: rc %d, want the refusal", verb, unit, rc)
+			}
+			if r := ran(); r != "" {
+				t.Fatalf("svc %q %s reached systemctl: %q", verb, unit, r)
+			}
+		}
+	}
+	for _, verb := range []string{"start", "stop", "restart", "reload", "enable", "disable"} {
+		if rc := doSvc([]string{verb, "cron.service"}); rc != 0 || ran() != verb+" cron.service" {
+			t.Errorf("svc %s cron.service not run", verb)
+		}
+	}
+}
+
+// ANTI-LOCKOUT — the network units: never stopped nor disabled (any machine);
+// restart / reload / start / enable stay allowed.
+func TestDoSvc_NetworkUnits(t *testing.T) {
+	ran := fakeSystemctl(t)
+	units := []string{"systemd-networkd", "systemd-networkd.service", "systemd-networkd.socket", "networking", "networking.service", "NetworkManager", "NetworkManager.service"}
+	for _, unit := range units {
+		for _, verb := range []string{"stop", "disable"} {
+			if rc := doSvc([]string{verb, unit}); rc != 2 || ran() != "" {
+				t.Errorf("svc %s %s: allowed", verb, unit)
+			}
+		}
+		for _, verb := range []string{"restart", "reload", "start", "enable"} {
+			if rc := doSvc([]string{verb, unit}); rc != 0 || ran() != verb+" "+unit {
+				t.Errorf("svc %s %s: refused", verb, unit)
+			}
+		}
+	}
+	// lookalikes are not network units
+	for _, unit := range []string{"systemd-networkd-wait-online.service", "NetworkManager-wait-online.service", "networking-extra.service", "networkmanager.service"} {
+		if rc := doSvc([]string{"stop", unit}); rc != 0 || ran() != "stop "+unit {
+			t.Errorf("svc stop %s: refused", unit)
+		}
+	}
+}
+
+// ANTI-LOCKOUT — unit types: services, timers, sockets and paths only. A
+// target (poweroff, rescue), a slice (system.slice = every service), a
+// mount, a swap… are refused for EVERY verb.
+func TestDoSvc_UnitTypes(t *testing.T) {
+	ran := fakeSystemctl(t)
+	for _, unit := range []string{"poweroff.target", "rescue.target", "multi-user.target", "system.slice", "user.slice", "var.mount", "home.automount", "dev-sda2.swap", "session-1.scope", "dev-sda.device", "my.app.target", "a.b.slice"} {
+		for _, verb := range []string{"start", "stop", "restart", "reload", "enable", "disable"} {
+			if rc := doSvc([]string{verb, unit}); rc != 2 || ran() != "" {
+				t.Errorf("svc %s %s: allowed", verb, unit)
+			}
+		}
+	}
+	for _, unit := range []string{"cron", "cron.service", "apt-daily.timer", "docker.socket", "foo.path", "ssh.bak", "my.app.service"} {
+		if rc := doSvc([]string{"stop", unit}); rc != 0 || ran() != "stop "+unit {
+			t.Errorf("svc stop %s: refused", unit)
 		}
 	}
 }

@@ -10,6 +10,27 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Security — SSH can no longer be stopped through the agent, whatever the unit (ANTI-LOCKOUT, agent)
+
+- The agent's service helper (`privhelper svc`) refused stop / restart /
+  reload / disable of `ssh`, `sshd` and `nexus-agent` only as `.service`:
+  `ssh.socket` — how Ubuntu 22.10+ serves SSH — and `ssh@….service`
+  connection instances got through, so stopping or disabling SSH could lock
+  the administrators out. The rule now compares the unit's base name (type
+  suffix `.service` / `.socket` / `.target` / `.path` / `.timer` and
+  `@instance` dropped), on every machine, critical or not. Starting or
+  enabling them stays allowed.
+- The helper accepts six verbs only — start, stop, restart, reload, enable,
+  disable: `mask`, `kill`, `isolate` and every other systemctl verb are
+  refused, for any unit.
+- The network stays up: `systemd-networkd`, `networking` and `NetworkManager`
+  are never stopped nor disabled, on every machine (restart and reload stay
+  allowed).
+- Only services, timers, sockets and paths are managed: a target (`start
+  rescue.target`, `poweroff.target`), a slice (`stop system.slice` stops every
+  service, SSH included), a mount, a swap, a scope or a device is refused for
+  every verb.
+
 ### Packages — apt's plan checked before any install or removal (SAFE-APT, agent)
 
 - Every `apt-get install` / `apt-get remove` a task runs (package install and

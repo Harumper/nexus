@@ -34,6 +34,9 @@ var (
 	// enumerated and the unit is a SINGLE token with no leading dash: no option
 	// (`--no-ask-password`, `-f`, …) can be injected between the verb and the
 	// unit (the bug that bypassed the sudoers blocklist `systemctl stop ssh*`).
+	// ANTI-LOCKOUT: these six only — mask, kill, isolate, try-restart,
+	// reload-or-restart, set-property, edit, link, preset, revert… are refused
+	// (no legitimate use by the agent). TestDoSvc_OnlySixVerbs.
 	svcVerbRe = regexp.MustCompile(`^(start|stop|restart|reload|enable|disable)$`)
 	svcUnitRe = regexp.MustCompile(`^[a-zA-Z0-9@_.][a-zA-Z0-9@_.\-]{0,127}$`)
 
@@ -102,11 +105,67 @@ var certReadRoots = []string{
 // Units the agent must NEVER stop/disrupt, even if the Go layer is bypassed
 // (attacker with a nexus-agent shell): ssh/sshd (admin lock-out) and
 // nexus-agent itself (self-DoS, consistent with the AGENT-004 self-guard).
-// Blocked for destructive verbs only.
+// Refused for stop / restart / reload / disable, on EVERY machine
+// (ANTI-LOCKOUT): the base name counts, whatever the unit type or instance —
+// ssh.socket (socket-activated SSH, Ubuntu 22.10+), ssh@<conn>.service…
 var svcProtectedUnits = map[string]bool{
 	"ssh":         true,
 	"sshd":        true,
 	"nexus-agent": true,
+}
+
+// svcNetworkUnits — what keeps the machine on the network (ANTI-LOCKOUT): never
+// stopped nor disabled, on every machine (restart / reload stay allowed).
+var svcNetworkUnits = map[string]bool{
+	"systemd-networkd": true,
+	"networking":       true,
+	"NetworkManager":   true,
+}
+
+// systemdUnitTypes — every unit type systemd knows; a name with another
+// suffix (or none) is a .service for systemctl ("ssh.bak" = ssh.bak.service).
+var systemdUnitTypes = map[string]bool{
+	"service": true, "socket": true, "device": true, "mount": true, "automount": true,
+	"swap": true, "target": true, "path": true, "timer": true, "slice": true, "scope": true,
+}
+
+// svcAllowedTypes — the unit types Nexus manages (services, timers and their
+// sockets / paths). Never a target (`start poweroff.target`, `start
+// rescue.target`), a slice (`stop system.slice` stops every service, SSH
+// included), a mount, a swap, a scope or a device.
+var svcAllowedTypes = map[string]bool{"service": true, "socket": true, "timer": true, "path": true}
+
+// svcSplit — the unit's base name (type suffix and @instance dropped) and its
+// systemd type ("" = none / not a systemd type = a service).
+func svcSplit(unit string) (base, typ string) {
+	base = unit
+	if i := strings.LastIndex(base, "."); i > 0 && systemdUnitTypes[base[i+1:]] {
+		base, typ = base[:i], base[i+1:]
+	}
+	if i := strings.Index(base, "@"); i >= 0 {
+		base = base[:i]
+	}
+	return base, typ
+}
+
+// svcRefusal — why `systemctl <verb> <unit>` is refused ("" = allowed). The
+// verb is one of svcVerbRe (start stop restart reload enable disable); mask,
+// kill, isolate and every other systemctl verb never get here. Pure; tested.
+func svcRefusal(verb, unit string) string {
+	base, typ := svcSplit(unit)
+	if typ != "" && !svcAllowedTypes[typ] {
+		return "svc: " + typ + " units are never managed by Nexus: " + unit
+	}
+	switch verb {
+	case "stop", "restart", "reload", "disable":
+		if svcProtectedUnits[base] {
+			return "svc: refusing " + verb + " on protected unit " + unit
+		}
+	}
+	if (verb == "stop" || verb == "disable") && svcNetworkUnits[base] {
+		return "svc: refusing " + verb + " on network unit " + unit + " (would cut the machine off)"
+	}
+	return ""
 }
 
 // Run dispatches the privhelper subcommand. args = os.Args[2:].
@@ -312,14 +371,10 @@ func doSvc(args []string) int {
 	if !svcUnitRe.MatchString(unit) {
 		return fail("svc: invalid unit name")
 	}
-	// base = name without the .service suffix for comparison to protected units.
-	base := strings.TrimSuffix(unit, ".service")
-	if verb == "stop" || verb == "restart" || verb == "reload" || verb == "disable" {
-		if svcProtectedUnits[base] {
-			return fail("svc: refusing " + verb + " on protected unit " + unit)
-		}
+	if why := svcRefusal(verb, unit); why != "" {
+		return fail(why)
 	}
-	return run("/usr/bin/systemctl", verb, unit)
+	return run(systemctlBin, verb, unit)
 }
 
 // doInstallFile copies a staged temp file to a FIXED allowlisted destination as
