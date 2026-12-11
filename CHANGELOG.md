@@ -10,6 +10,18 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Updates & audit — the journal is a centred window again (TASKLOG-MODAL)
+
+- The live journal of a system update and of a Lynis audit opens again as a
+  centred window (it was a side panel since UPD-2a), on a desktop as on a
+  phone. Everything else stays: it can be closed at any time, the task goes
+  on, and "View log" / "Audit running…" reopens it with the lines received
+  meanwhile.
+- Its heading says the step the task is at — "Updating the package index…",
+  "Installing packages…", "Lynis audit running…", then "Done" or "Failed" —
+  read from the agent's step markers, instead of apt's last raw line. The
+  Updates tab's progress bar shows the same step.
+
 ### Security — scheduled audits keep their local time (LYNIS-UX-6a, backend)
 
 - A schedule is now a local time (hour **and minute**) in an IANA time zone:

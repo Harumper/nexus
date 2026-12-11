@@ -111,7 +111,7 @@ describe("UPD-2a — the live journal", () => {
     expect(h.match(/if \(p && !p\.fresh\) break;/g)).toHaveLength(3); // update, audit, task progress
   });
 
-  it("one drawer for the update and the audit; the update opens it at start; another request's lines are ignored", () => {
+  it("one journal window for the update and the audit; the update opens it at start; another request's lines are ignored", () => {
     const panel = read("frontend/src/components/UpdatePanel.tsx");
     expect(panel).toContain('import TaskLogDrawer from "./TaskLogDrawer";');
     expect(panel).toMatch(/setShowLog\(true\); \/\/ UPD-2a/);
@@ -121,7 +121,9 @@ describe("UPD-2a — the live journal", () => {
     expect(audit).toContain("<TaskLogDrawer");
     expect(audit).not.toContain("<Dialog");
     const drawer = read("frontend/src/components/TaskLogDrawer.tsx");
-    expect(drawer).toContain("<Drawer open={open} onClose={canClose ? onClose : () => {}}");
+    // TASKLOG-MODAL — a centred window again (not a side drawer), closable at any time
+    expect(drawer).toContain("onClose={canClose ? onClose : () => {}}");
+    expect(drawer).toMatch(/<Dialog\s/);
     // a theme variable that exists (--nx-accent is defined by no theme: an invisible bar)
     expect(drawer).not.toContain("--nx-accent");
     expect(read("frontend/src/styles/themes.css")).toContain("--nx-primary:");

@@ -153,9 +153,23 @@
     "finishedAway": "Terminé pendant ton absence, à {{time}}"
   },
   "taskLog": {
-    "closeHint": "Vous pouvez fermer ce panneau : la tâche continue sur la machine, et son journal reste disponible.",
+    "closeHint": "Vous pouvez fermer cette fenêtre : la tâche continue sur la machine, et son journal reste disponible.",
     "closeRunning": "Fermer (la tâche continue)",
     "lines_one": "{{count}} ligne",
-    "lines_other": "{{count}} lignes"
+    "lines_other": "{{count}} lignes",
+    "steps": {
+      "starting": "Démarrage…",
+      "refreshIndex": "Mise à jour de l'index…",
+      "installPackages": "Installation des paquets…",
+      "removePackages": "Suppression des paquets…",
+      "configureService": "Configuration du service…",
+      "applySettings": "Application des réglages…",
+      "runScript": "Exécution du script…",
+      "lynisAudit": "Audit Lynis en cours…",
+      "listeningPorts": "Lecture des ports en écoute…",
+      "running": "En cours…",
+      "done": "Terminé",
+      "failed": "Échec"
+    }
   }
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Drawer, Button } from "./ui";
+import { Dialog, Button } from "./ui";
+import { taskStep } from "../services/task-step";
 
 export type TaskLogStatus = "working" | "success" | "failed";
 
@@ -11,7 +12,7 @@ interface Props {
   onClose: () => void;
   title: ReactNode;
   status: TaskLogStatus;
-  /** Shown with the spinner while the task runs. */
+  /** Shown while no step is known yet (before the first step marker, or an agent without markers). */
   workingLabel: ReactNode;
   /** 0–100; null/undefined = no progress bar. */
   percent?: number | null;
@@ -28,9 +29,12 @@ interface Props {
 }
 
 // UPD-2a — the live journal of a long task (system update, Lynis audit): ONE
-// drawer for every screen. It opens as soon as the task starts, can be closed
-// at any time (the task goes on on the machine) and reopened from the screen,
-// which keeps the lines received so far.
+// window for every screen — a centred modal (task journals, unlike detail
+// views, are a focused moment), sized in relative units. It opens as soon as
+// the task starts, can be closed at any time (the task goes on on the machine)
+// and reopened from the screen, which keeps the lines received meanwhile.
+// Its heading = the step the task is at (services/task-step.ts: the agent's
+// `[nexus-task] run:` markers), never the last raw line.
 export default function TaskLogDrawer({
   open,
   onClose,
@@ -51,34 +55,51 @@ export default function TaskLogDrawer({
   useEffect(() => {
     if (open) endRef.current?.scrollIntoView({ block: "end" });
   }, [open, lines]);
+  const step = taskStep(lines, status);
+  const heading = step ? t(`taskLog.steps.${step}`) : workingLabel;
 
   return (
-    <Drawer open={open} onClose={canClose ? onClose : () => {}} title={title}>
-      <div className="flex flex-col gap-4 p-5" data-testid={testId} data-status={status}>
-        {status === "working" && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm text-foreground">
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" style={{ color: "var(--nx-primary)" }} />
-              <span>{workingLabel}</span>
-              {typeof elapsedSeconds === "number" && (
-                <span className="ml-auto text-xs tabular-nums text-muted-foreground">{elapsedSeconds}s</span>
-              )}
-            </div>
-            {typeof percent === "number" && (
-              <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
-                <div
-                  className="h-full rounded-full transition-all duration-300"
-                  style={{ width: `${Math.max(0, Math.min(100, percent))}%`, background: "var(--nx-primary)" }}
-                />
-              </div>
-            )}
-            {canClose && (
-              <p className="text-xs text-muted-foreground" data-testid={`${testId}-close-hint`}>
-                {t("taskLog.closeHint")}
-              </p>
+    <Dialog
+      open={open}
+      onClose={canClose ? onClose : () => {}}
+      title={title}
+      size="xl"
+      className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)]"
+      footer={
+        canClose ? (
+          <Button variant={status === "working" ? "ghost" : "primary"} size="md" onClick={onClose}>
+            {status === "working" ? t("taskLog.closeRunning") : t("actions.close")}
+          </Button>
+        ) : undefined
+      }
+    >
+      <div className="flex flex-col gap-4" data-testid={testId} data-status={status}>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+            {status === "working" && <Loader2 className="w-4 h-4 animate-spin shrink-0" style={{ color: "var(--nx-primary)" }} />}
+            {status === "success" && <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: "var(--nx-success)" }} />}
+            {status === "failed" && <XCircle className="w-4 h-4 shrink-0 text-destructive" />}
+            <span className="min-w-0" data-testid={`${testId}-step`} data-step={step ?? ""}>
+              {heading}
+            </span>
+            {status === "working" && typeof elapsedSeconds === "number" && (
+              <span className="ml-auto text-xs font-normal tabular-nums text-muted-foreground">{elapsedSeconds}s</span>
             )}
           </div>
-        )}
+          {status === "working" && typeof percent === "number" && (
+            <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{ width: `${Math.max(0, Math.min(100, percent))}%`, background: "var(--nx-primary)" }}
+              />
+            </div>
+          )}
+          {status === "working" && canClose && (
+            <p className="text-xs text-muted-foreground" data-testid={`${testId}-close-hint`}>
+              {t("taskLog.closeHint")}
+            </p>
+          )}
+        </div>
 
         {status === "success" && outcome && (
           <div className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm bg-emerald-500/10 border border-emerald-500/20" role="status">
@@ -95,14 +116,14 @@ export default function TaskLogDrawer({
 
         <p className="text-xs text-muted-foreground">{t("taskLog.lines", { count: lines.length })}</p>
         <pre
-          className="font-mono text-[0.6875rem] leading-relaxed whitespace-pre-wrap break-words rounded-lg bg-black/90 text-emerald-300 p-3 max-h-[60vh] overflow-y-auto"
+          className="font-mono text-[0.6875rem] leading-relaxed whitespace-pre-wrap break-words rounded-lg bg-black/90 text-emerald-300 p-3 max-h-[clamp(10rem,50dvh,36rem)] overflow-y-auto"
           data-testid={`${testId}-lines`}
         >
           {lines.map((line, i) =>
             numbered ? (
               <div key={i} className="flex gap-3">
                 <span className="select-none text-emerald-700 tabular-nums">{String(i + 1).padStart(3, "0")}</span>
-                <span className="text-emerald-200">{line}</span>
+                <span className="text-emerald-200 min-w-0">{line}</span>
               </div>
             ) : (
               <div key={i}>{line}</div>
@@ -110,15 +131,7 @@ export default function TaskLogDrawer({
           )}
           <div ref={endRef} />
         </pre>
-
-        <div className="flex justify-end">
-          {canClose && (
-            <Button variant={status === "working" ? "ghost" : "primary"} size="md" onClick={onClose}>
-              {status === "working" ? t("taskLog.closeRunning") : t("actions.close")}
-            </Button>
-          )}
-        </div>
       </div>
-    </Drawer>
+    </Dialog>
   );
 }

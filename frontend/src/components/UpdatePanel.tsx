@@ -20,6 +20,7 @@ import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
 import TaskLogDrawer from "./TaskLogDrawer";
+import { taskStep } from "../services/task-step";
 import type { WSDashboardMessage, MachineTaskView, UpdateCounts } from "../types";
 import { requestEventOwner } from "../services/request-owner";
 import {
@@ -628,8 +629,12 @@ export default function UpdatePanel({
       {updating && progress && (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground truncate max-w-[80%]">
-              {progress.line}
+            {/* the step from the agent's markers, never the last raw line (services/task-step.ts) */}
+            <span className="text-muted-foreground truncate max-w-[80%]" data-testid="update-step">
+              {(() => {
+                const step = taskStep(log, "working");
+                return step ? t(`taskLog.steps.${step}`, { ns: "common" }) : t("starting");
+              })()}
             </span>
             <span className="text-primary font-medium">
               {progress.percent}%
@@ -655,13 +660,13 @@ export default function UpdatePanel({
         </button>
       )}
 
-      {/* UPD-2a — the common live journal (same drawer as the Lynis audit) */}
+      {/* UPD-2a — the common live journal (same centred window as the Lynis audit) */}
       <TaskLogDrawer
         open={showLog}
         onClose={() => setShowLog(false)}
         title={t("log.modalTitle", { name: machineName })}
         status={updating ? "working" : result?.success === false ? "failed" : "success"}
-        workingLabel={progress?.line ?? t("starting")}
+        workingLabel={t("starting")}
         percent={updating ? progress?.percent ?? 0 : null}
         outcome={result?.message}
         lines={log}

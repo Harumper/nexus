@@ -153,9 +153,23 @@
     "finishedAway": "Finished while you were away, at {{time}}"
   },
   "taskLog": {
-    "closeHint": "You can close this panel: the task goes on on the machine, and its log stays available.",
+    "closeHint": "You can close this window: the task goes on on the machine, and its log stays available.",
     "closeRunning": "Close (the task goes on)",
     "lines_one": "{{count}} line",
-    "lines_other": "{{count}} lines"
+    "lines_other": "{{count}} lines",
+    "steps": {
+      "starting": "Starting…",
+      "refreshIndex": "Updating the package index…",
+      "installPackages": "Installing packages…",
+      "removePackages": "Removing packages…",
+      "configureService": "Configuring the service…",
+      "applySettings": "Applying settings…",
+      "runScript": "Running the script…",
+      "lynisAudit": "Lynis audit running…",
+      "listeningPorts": "Reading listening ports…",
+      "running": "Running…",
+      "done": "Done",
+      "failed": "Failed"
+    }
   }
 }
