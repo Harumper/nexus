@@ -11,6 +11,8 @@ export const ATTENTION_READ_MS = 60_000;
 export interface KnownSignals {
   health: { data: unknown; at: string } | null;
   ssl: { data: unknown; at: string } | null;
+  /** UPD-2b — THE update count (last list check), not health_summary's. */
+  updates?: import("../types").MachineUpdateCounts | null;
 }
 
 /** What to ask the agent on opening the page: only what the backend does not know. */

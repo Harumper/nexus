@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "../services/api";
+import { useWebSocket } from "./useWebSocket";
+import { countsFromCheckEvent } from "../services/update-counts";
+import type { MachineUpdateCounts, WSDashboardMessage } from "../types";
 import {
   ATTENTION_READ_MS,
   shouldPoll,
@@ -17,14 +20,20 @@ export interface ActiveAlert {
   details: { value?: number; threshold?: number } | null;
 }
 
-interface HealthData { services?: { failed?: FailedService[]; count?: number }; updates?: { count?: number; security?: number } }
+// UPD-2b — health_summary's `updates` is NOT read (raw apt list): the count is the last check's.
+interface HealthData { services?: { failed?: FailedService[]; count?: number } }
 interface SslData { certs?: SslCert[]; min_days?: number }
 
 export interface MachineAttentionData {
   alerts: ActiveAlert[];
   failedServices: FailedService[];
+  /** UPD-2b — updates apt would install now (last list check); 0 when never checked. */
   updatesCount: number;
   securityUpdates: number;
+  /** Phased / kept back / held: listed, not installed now (shown apart). */
+  deferredUpdates: number;
+  /** When that list was checked (null = never). */
+  updatesCheckedAt: string | null;
   certs: SslCert[];
   minCertDays: number | null;
   /** When the health / certificate signals shown were obtained (null = never). */
@@ -52,6 +61,15 @@ export function useMachineAttention(machineId: string, enabled = true): MachineA
   const [alerts, setAlerts] = useState<ActiveAlert[]>([]);
   const [health, setHealth] = useState<{ data: HealthData; at: string } | null>(null);
   const [ssl, setSsl] = useState<{ data: SslData; at: string } | null>(null);
+  const [updates, setUpdates] = useState<MachineUpdateCounts | null>(null);
+  // UPD-2b — a check that ends (button, after an update, sweep) refreshes the count at once
+  useWebSocket({
+    enabled,
+    onMessage: (msg: WSDashboardMessage) => {
+      const c = countsFromCheckEvent(msg, machineId);
+      if (c) setUpdates(c);
+    },
+  });
   const [loading, setLoading] = useState(true);
   const [firstLoadDone, setFirstLoadDone] = useState(false);
   const [error, setError] = useState("");
@@ -76,6 +94,7 @@ export function useMachineAttention(machineId: string, enabled = true): MachineA
     ]);
     if (known?.health) setHealth(known.health as { data: HealthData; at: string });
     if (known?.ssl) setSsl(known.ssl as { data: SslData; at: string });
+    if (known && "updates" in known) setUpdates(known.updates ?? null);
     return known;
   }, [machineId, loadAlerts]);
 
@@ -121,6 +140,7 @@ export function useMachineAttention(machineId: string, enabled = true): MachineA
     let cancelled = false;
     setHealth(null);
     setSsl(null);
+    setUpdates(null);
     (async () => {
       setLoading(true);
       try {
@@ -158,8 +178,10 @@ export function useMachineAttention(machineId: string, enabled = true): MachineA
   return {
     alerts,
     failedServices: health?.data?.services?.failed ?? [],
-    updatesCount: health?.data?.updates?.count ?? 0,
-    securityUpdates: health?.data?.updates?.security ?? 0,
+    updatesCount: updates?.pending ?? 0,
+    securityUpdates: updates?.security ?? 0,
+    deferredUpdates: updates?.deferred ?? 0,
+    updatesCheckedAt: updates?.checkedAt ?? null,
     certs: ssl?.data?.certs ?? [],
     minCertDays: ssl?.data?.min_days ?? null,
     healthAt: health?.at ?? null,

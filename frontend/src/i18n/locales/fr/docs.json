@@ -167,7 +167,7 @@
     "condService": "<b>SERVICE_FAILED</b> — Service systemd en échec. Filtre optionnel par nom (ex: \"nginx\", \"postgres\").",
     "condTimer": "<b>TIMER_FAILED</b> — Timer systemd dont le service active a échoué.",
     "condCron": "<b>CRON_FAILED</b> — Cron job en échec (préparation).",
-    "condUpdates": "<b>UPDATES_AVAILABLE</b> — Plus de N mises à jour apt disponibles (threshold = N).",
+    "condUpdates": "<b>UPDATES_AVAILABLE</b> — Plus de N mises à jour à installer (threshold = N), d'après la dernière vérification de la liste (onglet Mises à jour) : les mises à jour différées (phasées ou retenues) ne comptent pas. Nexus revérifie la liste d'une machine visée par une règle quand elle date de plus de 24 h.",
     "securityHeading": "Sécurité (évalué toutes les 6h)",
     "condCert": "<b>CERT_EXPIRING</b> — Au moins un cert SSL expire dans ≤ N jours (threshold = N).",
     "condHardening": "<b>HARDENING_INDEX_BELOW</b> — L'indice de durcissement (Lynis) du dernier audit passe sous N/100 (threshold = N). Évalué sur le dernier scan persisté + à chaque nouvel audit (onglet Sécurité).",

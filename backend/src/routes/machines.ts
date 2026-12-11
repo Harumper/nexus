@@ -34,6 +34,7 @@ import { isAgentSupported, MIN_AGENT_VERSION } from "../services/build-info.js";
 import { agentArchOf } from "../services/agent-binaries.js";
 import { agentInstallUrlProblem, describeAgentUrlProblem } from "../services/agent-install-url.js";
 import { forgetSignals } from "../services/machine-signals.js";
+import { latestUpdateCounts } from "../services/update-count.js";
 
 interface MachineForBootstrap {
   id: string;
@@ -166,6 +167,8 @@ export async function machineRoutes(app: FastifyInstance): Promise<void> {
       // RELEASE-R2: one target per architecture; each machine is compared with
       // the binary of ITS architecture (Machine.arch; none = amd64).
       const targetShas = await getServerBinarySHAs();
+      // UPD-2b — THE update count of each machine (last check), one query
+      const updateCounts = await latestUpdateCounts(machines.map((m) => m.id));
 
       const result = machines.map((m) => {
         const { agentSha256, ...rest } = m;
@@ -185,6 +188,7 @@ export async function machineRoutes(app: FastifyInstance): Promise<void> {
           // RELEASE-R1: false = below MIN_AGENT_VERSION (actions refused except
           // agent.upgrade), null = unknown version.
           agentSupported: isAgentSupported(m.agentVersion),
+          updates: updateCounts.get(m.id) ?? null,
         };
       });
 

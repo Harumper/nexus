@@ -1,6 +1,7 @@
 import { Bell, XCircle, Download, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { formatDateTime, NO_SECONDS } from "../lib/format";
 import type { MachineAttentionData } from "../hooks/useMachineAttention";
 
 interface Props {
@@ -18,7 +19,9 @@ interface Props {
  */
 export default function HeaderBadges({ data, onTabChange, onShowFailedServices }: Props) {
   const { t } = useTranslation();
-  const { updatesCount, securityUpdates } = data;
+  // UPD-2b — the last list check's count (pending = what apt installs now)
+  const { updatesCount, securityUpdates, deferredUpdates, updatesCheckedAt } = data;
+  const checkedTitle = updatesCheckedAt ? t("badges.updatesCheckedAt", { date: formatDateTime(updatesCheckedAt, NO_SECONDS) }) : undefined;
   // Null guard: an unreachable agent may return null instead of [].
   const alerts = data.alerts ?? [];
   const failedServices = data.failedServices ?? [];
@@ -29,7 +32,7 @@ export default function HeaderBadges({ data, onTabChange, onShowFailedServices }
     : null;
 
   const empty =
-    alerts.length === 0 && failedServices.length === 0 && updatesCount === 0 && expiringCerts.length === 0;
+    alerts.length === 0 && failedServices.length === 0 && updatesCount === 0 && deferredUpdates === 0 && expiringCerts.length === 0;
 
   // While the (slow, agent-round-trip) attention data loads, reserve the badge
   // row's height with skeleton pills so the real badges don't push the content
@@ -77,9 +80,24 @@ export default function HeaderBadges({ data, onTabChange, onShowFailedServices }
           color={securityUpdates > 0 ? "var(--nx-warning)" : "var(--nx-info)"}
           bg={securityUpdates > 0 ? "var(--nx-warning-subtle)" : "var(--nx-info-subtle)"}
           onClick={() => onTabChange?.("updates")}
+          title={checkedTitle}
+          testId="badge-updates"
         >
           {t("badges.updates", { count: updatesCount })}
           {securityUpdates > 0 && t("badges.securitySuffix", { count: securityUpdates })}
+          {deferredUpdates > 0 && t("badges.deferredSuffix", { count: deferredUpdates })}
+        </Badge>
+      )}
+      {updatesCount === 0 && deferredUpdates > 0 && (
+        <Badge
+          icon={<Download className="w-3 h-3" />}
+          color="var(--nx-text-weak)"
+          bg="var(--nx-bg-elevated)"
+          onClick={() => onTabChange?.("updates")}
+          title={checkedTitle}
+          testId="badge-updates"
+        >
+          {t("badges.deferredOnly", { count: deferredUpdates })}
         </Badge>
       )}
       {expiringCerts.length > 0 && minDays !== null && (
@@ -102,6 +120,8 @@ function Badge({
   href,
   onClick,
   children,
+  title,
+  testId,
 }: {
   icon: React.ReactNode;
   color: string;
@@ -109,6 +129,8 @@ function Badge({
   href?: string;
   onClick?: () => void;
   children: React.ReactNode;
+  title?: string;
+  testId?: string;
 }) {
   const className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold transition-opacity hover:opacity-80";
   const style = { background: bg, color };
@@ -124,7 +146,7 @@ function Badge({
     );
   }
   if (onClick) {
-    return <button onClick={onClick} className={className} style={style}>{icon}{children}</button>;
+    return <button onClick={onClick} className={className} style={style} title={title} data-testid={testId}>{icon}{children}</button>;
   }
-  return <span className={className} style={style}>{icon}{children}</span>;
+  return <span className={className} style={style} title={title} data-testid={testId}>{icon}{children}</span>;
 }

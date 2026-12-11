@@ -22,6 +22,8 @@ import { groupRoutes } from "./routes/groups.js";
 import { settingsRoutes } from "./routes/settings.js";
 import { fleetRoutes } from "./routes/fleet.js";
 import { initKeycloak, isLocalAuthEnabled } from "./services/keycloak.js";
+import { runUpdateCheckSweep } from "./services/update-check-sweep.js";
+import { packageCheckDeps } from "./services/package-check-deps.js";
 import { evaluateOfflineAlerts, evaluateHealthAlerts, evaluateCertAlerts, evaluateHardeningAlerts, initAlertState } from "./services/alert-engine.js";
 import { checkMachineLifecycle } from "./services/machine-lifecycle.js";
 import { httpRequestsTotal, httpRequestDuration, refreshFleetMetrics, registerPrometheusEndpoint } from "./services/prometheus.js";
@@ -358,6 +360,14 @@ async function main() {
     5 * 60_000
   );
 
+  // UPD-2b — UPDATES_AVAILABLE: keeps the checks of the machines a rule targets
+  // fresh (a check older than 24 h → a new one, apt lock), then re-reads the counts.
+  const stopUpdateChecks = jitteredInterval(
+    "update-checks",
+    () => runUpdateCheckSweep(packageCheckDeps).then(() => undefined).catch((err) => console.error("[Updates] check sweep error:", err)),
+    5 * 60_000
+  );
+
   const stopCertAlert = jitteredInterval(
     "cert-alerts",
     () => evaluateCertAlerts().catch((err) => console.error("[AlertEngine] Cert scan error:", err)),
@@ -428,6 +438,7 @@ async function main() {
     stopOfflineCheck();
     stopOfflineAlert();
     stopHealthAlert();
+    stopUpdateChecks();
     stopCertAlert();
     stopHardeningAlert();
     stopTaskExpiry();

@@ -27,7 +27,7 @@ interface Props {
  */
 export default function AttentionPanel({ data, onTabChange, onShowFailedServices }: Props) {
   const { t } = useTranslation(["attention", "common"]);
-  const { updatesCount, securityUpdates, minCertDays, loading, error, reload, healthAt, sslAt } = data;
+  const { updatesCount, securityUpdates, deferredUpdates, minCertDays, loading, error, reload, healthAt, sslAt } = data;
   // BUGS-R0 2e — the signals shown are the last known ones: say when they were obtained.
   const checkedAt = [healthAt, sslAt].filter((d): d is string => Boolean(d)).sort()[0] ?? null;
   // Null guard: if the agent is unreachable, some sources may return
@@ -106,7 +106,7 @@ export default function AttentionPanel({ data, onTabChange, onShowFailedServices
             icon={<Download className="w-3.5 h-3.5" />}
             color={securityUpdates > 0 ? "var(--nx-warning)" : "var(--nx-info)"}
             label={t("updatesAvailable", { count: updatesCount })}
-            detail={securityUpdates > 0 ? t("securityDetail", { count: securityUpdates }) : undefined}
+            detail={[securityUpdates > 0 ? t("securityDetail", { count: securityUpdates }) : "", deferredUpdates > 0 ? t("deferredDetail", { count: deferredUpdates }) : ""].filter(Boolean).join(" · ") || undefined}
             onClick={() => onTabChange?.("updates")}
           />
         )}

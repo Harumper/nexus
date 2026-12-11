@@ -7,6 +7,8 @@ import { join } from "node:path";
 // BACKEND last saw, instead of running system.health_summary + ssl.scan on the
 // agent every 60 s per open page (even in a hidden tab).
 
+// UPD-2b — the route adds THE update count (last check, DB): fixed here
+vi.mock("../../src/services/update-count.js", () => ({ machineUpdateCounts: async (id: string) => (id === "m1" ? { pending: 3, security: 1, deferred: 15, listed: 18, checkedAt: "2026-12-10T09:00:00.000Z" } : null) }));
 vi.mock("../../src/middleware/auth.js", () => ({ requireAuth: async () => {}, getUserFromRequest: () => ({ sub: "u", role: "READONLY" }) }));
 
 import { forgetSignals, getSignals, recordSignalFromResponse } from "../../src/services/machine-signals.js";
@@ -16,6 +18,9 @@ import { ATTENTION_READ_MS, shouldPoll, signalsToFetch } from "../../../frontend
 const ROOT = join(__dirname, "../../..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 const HEALTH = { services: { failed: [{ unit: "nginx.service" }], count: 1 }, updates: { count: 4, security: 1 } };
+// UPD-2b — health_summary's `updates` is dropped when kept (not a source)
+const { updates: _u, ...HEALTH_KEPT } = HEALTH;
+void _u;
 const SSL = { certs: [{ path: "/etc/ssl/a.pem", days_remaining: 12 }], count: 1, min_days: 12 };
 
 beforeEach(() => {
@@ -28,7 +33,7 @@ describe("BUGS-R0 2e — the backend keeps the last answers", () => {
     const t = new Date("2026-12-10T10:00:00Z");
     expect(recordSignalFromResponse("m1", { action_id: "system.health_summary", success: true, data: HEALTH }, t)).toBe(true);
     expect(recordSignalFromResponse("m1", { action_id: "ssl.scan", success: true, data: SSL }, t)).toBe(true);
-    expect(getSignals("m1")).toEqual({ health: { data: HEALTH, at: t.toISOString() }, ssl: { data: SSL, at: t.toISOString() } });
+    expect(getSignals("m1")).toEqual({ health: { data: HEALTH_KEPT, at: t.toISOString() }, ssl: { data: SSL, at: t.toISOString() } });
     expect(getSignals("m2")).toEqual({ health: null, ssl: null });
   });
 
@@ -37,7 +42,7 @@ describe("BUGS-R0 2e — the backend keeps the last answers", () => {
     expect(recordSignalFromResponse("m1", { action_id: "system.health_summary", success: false, data: { services: {} } })).toBe(false);
     expect(recordSignalFromResponse("m1", { action_id: "system.health_summary", success: true })).toBe(false);
     expect(recordSignalFromResponse("m1", { action_id: "service.list", success: true, data: {} })).toBe(false);
-    expect(getSignals("m1").health?.data).toEqual(HEALTH);
+    expect(getSignals("m1").health?.data).toEqual(HEALTH_KEPT);
   });
 
   it("GET /api/machines/:id/signals answers from memory (no agent call)", async () => {
@@ -46,7 +51,7 @@ describe("BUGS-R0 2e — the backend keeps the last answers", () => {
     await signalsRoutes(app);
     const res = await app.inject({ method: "GET", url: "/api/machines/m1/signals" });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ health: null, ssl: { data: SSL } });
+    expect(res.json()).toMatchObject({ health: null, ssl: { data: SSL }, updates: { pending: 3, deferred: 15 } });
     expect(read("backend/src/routes/signals.ts")).not.toMatch(/dispatchAction|waitForResponse/);
   });
 

@@ -41,7 +41,8 @@ Self-hosted infrastructure management platform. Agent-based, multi-machine, with
 11 conditions across 4 categories:
 - **Metrics** (per-heartbeat): `CPU_ABOVE`, `MEMORY_ABOVE`, `DISK_ABOVE`, `LOAD_ABOVE`
 - **Connectivity** (every 60s): `MACHINE_OFFLINE`
-- **Health** (every 5 min): `SERVICE_FAILED`, `TIMER_FAILED`, `CRON_FAILED`, `UPDATES_AVAILABLE`
+- **Health** (every 5 min): `SERVICE_FAILED`, `TIMER_FAILED`, `CRON_FAILED`
+- **Updates** (after each list check, and every 5 min): `UPDATES_AVAILABLE` — the updates apt would install now, from the last list check (deferred ones excluded); a targeted machine's list is re-checked when older than 24 h
 - **Security** (every 6h): `CERT_EXPIRING`
 
 Notifications: HMAC-signed webhooks + SMTP email + WebSocket real-time broadcast.

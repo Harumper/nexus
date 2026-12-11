@@ -10,6 +10,23 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Updates — one count everywhere (UPD-2b)
+
+- The machine page's banner and Attention panel, the machines list (new badge)
+  and the Updates tab show the SAME number: the updates apt would install now,
+  from the last list check, with its date. Deferred updates (phased or held)
+  are shown apart ("15 deferred") and no longer counted — a machine whose 15
+  pending packages are all phased no longer shows "15 updates".
+- The number refreshes as soon as a check ends — after an update, "Check
+  again", or a scheduled check — without reloading the page.
+- `UPDATES_AVAILABLE` alerts use that count (deferred updates no longer fire
+  them). They used to poll the agent's raw `apt list` every 5 min; they are now
+  evaluated after each check, and Nexus re-checks the list of a machine a rule
+  targets when it is older than 24 h (at most 3 machines per 5-minute sweep,
+  skipped when apt is busy). A machine never checked keeps its alert state.
+- The raw update count of the agent's health summary is no longer used (the
+  agent keeps sending it until its next version).
+
 ### Fixed — theme colours
 
 - Icons, buttons and the security trend chart that used `--nx-accent` (defined

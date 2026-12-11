@@ -6,6 +6,7 @@ import { dispatchActionSync } from "./action-sync.js";
 import { dispatchNotifications } from "./notifications.js";
 import type { AlertConditionType, AlertSeverity, AlertRule } from "@prisma/client";
 import { redactSensitive } from "./audit-redact.js";
+import { latestUpdateCounts, type MachineUpdateCounts } from "./update-count.js";
 
 // In-memory cache of enabled rules: evaluateMetrics runs on EVERY metrics
 // report (every ~60s/machine) and used to do a findMany each time.
@@ -35,8 +36,13 @@ const HEALTH_CHECK_CONDITIONS: AlertConditionType[] = [
   "SERVICE_FAILED",
   "TIMER_FAILED",
   "CRON_FAILED",
-  "UPDATES_AVAILABLE",
 ];
+
+// UPD-2b — UPDATES_AVAILABLE reads THE update count (last PACKAGE_CHECK,
+// services/update-count.ts), never health_summary's raw apt list: evaluated
+// after each check and every 5 min (DB only); see update-check-sweep.ts for
+// the checks a rule keeps fresh.
+export const UPDATE_CHECK_CONDITIONS: AlertConditionType[] = ["UPDATES_AVAILABLE"];
 
 // Conditions that require an SSL scan (less frequent, heavier)
 const CERT_CHECK_CONDITIONS: AlertConditionType[] = ["CERT_EXPIRING"];
@@ -266,23 +272,46 @@ function checkHealthCondition(
         },
       };
     }
-    case "UPDATES_AVAILABLE": {
-      const count = summary?.updates?.count || 0;
-      const security = summary?.updates?.security || 0;
-      const threshold = rule.threshold ?? 0;
-      // Fire if count > threshold (e.g. threshold=0 -> on any update)
-      return {
-        fired: count > threshold,
-        details: {
-          conditionType: "UPDATES_AVAILABLE",
-          count,
-          security,
-          threshold,
-        },
-      };
-    }
     default:
       return { fired: false, details: {} };
+  }
+}
+
+// ===================== Pending updates (UPD-2b) =====================
+
+/**
+ * Pure: UPDATES_AVAILABLE for one machine from its last check. Fires when the
+ * updates apt would install now (deferred / held ones excluded) exceed the
+ * threshold (0 = any). null = never checked: the alert is left as it is.
+ */
+export function updateAlertState(
+  rule: { threshold: number | null },
+  counts: MachineUpdateCounts | null,
+): { fired: boolean; details: Record<string, unknown> } | null {
+  if (!counts) return null;
+  const threshold = rule.threshold ?? 0;
+  return {
+    fired: counts.pending > threshold,
+    details: { conditionType: "UPDATES_AVAILABLE", count: counts.pending, security: counts.security, deferred: counts.deferred, threshold, checkedAt: counts.checkedAt },
+  };
+}
+
+/** UPDATES_AVAILABLE from the stored counts (no agent call). `machineIds` = only those. */
+export async function evaluateUpdateAlerts(machineIds?: string[]): Promise<void> {
+  const rules = await prisma.alertRule.findMany({ where: { enabled: true, conditionType: { in: UPDATE_CHECK_CONDITIONS } } });
+  if (rules.length === 0) return;
+  const needAll = rules.some((r) => r.machineIds.length === 0);
+  const targeted = machineIds ?? (needAll ? undefined : Array.from(new Set(rules.flatMap((r) => r.machineIds))));
+  const machines = await prisma.machine.findMany({ where: targeted ? { id: { in: targeted } } : {}, select: { id: true } });
+  const counts = await latestUpdateCounts(machines.map((m) => m.id));
+  for (const m of machines) {
+    for (const rule of rules) {
+      if (rule.machineIds.length > 0 && !rule.machineIds.includes(m.id)) continue;
+      const state = updateAlertState(rule, counts.get(m.id) ?? null);
+      if (!state) continue;
+      if (state.fired) await fireAlert(rule.id, m.id, rule.severity, state.details);
+      else await resolveAlert(rule.id, m.id);
+    }
   }
 }
 

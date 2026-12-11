@@ -109,7 +109,12 @@
     "updates_one": "{{count}} update",
     "updates_other": "{{count}} updates",
     "securitySuffix": " ({{count}} security)",
-    "certExpiring": "Cert expires in {{days}}d"
+    "certExpiring": "Cert expires in {{days}}d",
+    "deferredSuffix_one": " · {{count}} deferred",
+    "deferredSuffix_other": " · {{count}} deferred",
+    "deferredOnly_one": "{{count}} deferred update",
+    "deferredOnly_other": "{{count}} deferred updates",
+    "updatesCheckedAt": "List checked on {{date}}"
   },
   "relativeTime": {
     "never": "never",

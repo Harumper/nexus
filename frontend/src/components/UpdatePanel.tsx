@@ -20,7 +20,7 @@ import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
 import TaskLogDrawer from "./TaskLogDrawer";
-import type { WSDashboardMessage, MachineTaskView } from "../types";
+import type { WSDashboardMessage, MachineTaskView, UpdateCounts } from "../types";
 import { requestEventOwner } from "../services/request-owner";
 import {
   APT_TASK_KINDS,
@@ -58,6 +58,8 @@ interface PackageListResult {
   security_updates: number;
   deferred_updates?: number;
   packages: PendingPackage[];
+  /** UPD-2b — THE counts, computed by the backend (same number as the banner and the machines list). */
+  counts?: UpdateCounts;
 }
 
 interface UpdateProgress {
@@ -374,14 +376,12 @@ export default function UpdatePanel({
       });
   }, [launch, connected, wsWaitOver, machineId, finish, followUpdate, failUpdate, t]);
 
-  const securityPkgs =
-    (packageData?.packages ?? []).filter((p) => p.security_update);
-  const deferredCount =
-    packageData?.deferred_updates ??
-    (packageData?.packages ?? []).filter((p) => p.deferred).length;
-  // Number actually installable now by apt (= total - deferred),
-  // which matches the terminal's "X can be applied immediately".
-  const applicableCount = (packageData?.total_updates ?? 0) - deferredCount;
+  // UPD-2b — the backend's counts (services/update-count.ts), never re-counted
+  // here: pending = what apt installs now ("X can be applied immediately"),
+  // deferred = phased / kept back / held.
+  const counts = packageData?.counts ?? null;
+  const deferredCount = counts?.deferred ?? 0;
+  const applicableCount = counts?.pending ?? 0;
   const displayedPackages = showAllPackages
     ? packageData?.packages ?? []
     : (packageData?.packages ?? []).slice(0, 10);
@@ -474,18 +474,18 @@ export default function UpdatePanel({
           <div className="flex gap-4">
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted">
               <Package className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-foreground">
-                {packageData.total_updates}
+              <span className="text-sm font-medium text-foreground" data-testid="updates-pending">
+                {applicableCount}
               </span>
               <span className="text-xs text-muted-foreground">
-                {t("stats.updates", { count: packageData.total_updates })}
+                {t("stats.updates", { count: applicableCount })}
               </span>
             </div>
-            {packageData.security_updates > 0 && (
+            {(counts?.security ?? 0) > 0 && (
               <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
                 <Shield className="w-4 h-4 text-amber-400" />
                 <span className="text-sm font-medium text-amber-400">
-                  {packageData.security_updates}
+                  {counts?.security}
                 </span>
                 <span className="text-xs text-amber-400/80">{t("security")}</span>
               </div>
@@ -685,13 +685,13 @@ export default function UpdatePanel({
             <Download className="w-4 h-4" />
             {t("updateAll", { count: applicableCount })}
           </button>
-          {securityPkgs.length > 0 && (
+          {(counts?.security ?? 0) > 0 && (
             <button
               onClick={() => startUpdate(true)}
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-amber-500/30 px-4 py-2.5 text-sm font-medium text-amber-400 hover:bg-amber-500/10 transition-colors"
             >
               <Shield className="w-4 h-4" />
-              {t("securityButton", { count: securityPkgs.length })}
+              {t("securityButton", { count: counts?.security ?? 0 })}
             </button>
           )}
         </div>

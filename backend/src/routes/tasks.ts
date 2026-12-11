@@ -8,6 +8,7 @@ import {
   listTasks,
   type TaskKind,
 } from "../services/machine-tasks.js";
+import { withCounts } from "../services/update-count.js";
 
 // BUGS-R0 2c — a machine's long tasks, as the backend followed them (no agent
 // call). Kinds: SECURITY_AUDIT, PACKAGE_CHECK, SYSTEM_UPDATE(_SECURITY) — all
@@ -18,6 +19,12 @@ function parseKinds(q: unknown): TaskKind[] | null {
   if (typeof raw !== "string" || raw === "") return null;
   const kinds = raw.split(",");
   return kinds.length <= 8 && kinds.every(isTaskKind) ? (kinds as TaskKind[]) : null;
+}
+
+/** UPD-2b — a check stored before the counts existed gets them (ONE definition: update-count.ts). */
+function withCheckCounts<T extends { kind: string; result?: unknown }>(task: T): T {
+  if (task.kind !== "PACKAGE_CHECK" || !task.result || typeof task.result !== "object" || "counts" in task.result) return task;
+  return { ...task, result: withCounts(task.result as object) };
 }
 
 export async function taskRoutes(app: FastifyInstance): Promise<void> {
@@ -40,7 +47,7 @@ export async function taskRoutes(app: FastifyInstance): Promise<void> {
       return reply.code(400).send({ error: "status must be succeeded or finished" });
     }
     const task = status === "finished" ? await getLatestFinished(id, kinds) : await getLatestSucceeded(id, kinds);
-    return reply.send({ task });
+    return reply.send({ task: task ? withCheckCounts(task) : task });
   });
 
   // History (most recent first), without output or result.

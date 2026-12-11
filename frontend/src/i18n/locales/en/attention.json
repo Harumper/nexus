@@ -13,5 +13,7 @@
   "expiresIn": "Expires in {{days}}d",
   "certsOk_one": "{{count}} cert OK · next renewal in {{days}}d",
   "certsOk_other": "{{count}} certs OK · next renewal in {{days}}d",
-  "checkedAt": "Checked on {{date}} — Reload asks the agent"
+  "checkedAt": "Checked on {{date}} — Reload asks the agent",
+  "deferredDetail_one": "+ {{count}} deferred (phased or held)",
+  "deferredDetail_other": "+ {{count}} deferred (phased or held)"
 }

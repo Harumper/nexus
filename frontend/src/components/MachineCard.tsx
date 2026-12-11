@@ -1,10 +1,10 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Server, Cpu, MemoryStick, HardDrive, Clock, AlertTriangle, Trash2, ShieldOff, MoreVertical, RefreshCw, Bell } from "lucide-react";
+import { Server, Cpu, MemoryStick, HardDrive, Clock, AlertTriangle, Trash2, ShieldOff, MoreVertical, RefreshCw, Bell, Download } from "lucide-react";
 import { useState, memo } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { statusColor, statusKey } from "../lib/utils";
-import { timeAgo } from "../lib/format";
+import { timeAgo, formatDateTime, NO_SECONDS } from "../lib/format";
 import { api } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
 import { useConfirm } from "./ui";
@@ -165,6 +165,30 @@ function MachineCard({ machine, latestMetric, alertCount = 0, onDeleted }: Machi
                 unsupported={machine.agentSupported === false}
                 size="sm"
               />
+              {/* UPD-2b — THE update count (last list check), as on the machine page */}
+              {machine.updates && (machine.updates.pending > 0 || machine.updates.deferred > 0) && (
+                <span
+                  className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                  style={
+                    machine.updates.pending === 0
+                      ? { background: "var(--nx-bg-elevated)", color: "var(--nx-text-weak)" }
+                      : machine.updates.security > 0
+                        ? { background: "var(--nx-warning-subtle)", color: "var(--nx-warning)" }
+                        : { background: "var(--nx-info-subtle)", color: "var(--nx-info)" }
+                  }
+                  title={t("card.updatesTitle", {
+                    pending: machine.updates.pending,
+                    security: machine.updates.security,
+                    deferred: machine.updates.deferred,
+                    date: formatDateTime(machine.updates.checkedAt, NO_SECONDS),
+                  })}
+                  data-testid="machine-updates"
+                >
+                  <Download className="w-3 h-3" />
+                  {machine.updates.pending}
+                  {machine.updates.deferred > 0 && <span className="font-normal opacity-80">{t("card.updatesDeferred", { count: machine.updates.deferred })}</span>}
+                </span>
+              )}
               {machine.rebootRequired && (
                 <span title={t("card.rebootRequiredTitle")}>
                   <AlertTriangle className="w-3.5 h-3.5" style={{ color: "var(--nx-warning)" }} />

@@ -109,7 +109,12 @@
     "updates_one": "{{count}} mise à jour",
     "updates_other": "{{count}} mises à jour",
     "securitySuffix": " ({{count}} sécu)",
-    "certExpiring": "Cert expire {{days}}j"
+    "certExpiring": "Cert expire {{days}}j",
+    "deferredSuffix_one": " · {{count}} différée",
+    "deferredSuffix_other": " · {{count}} différées",
+    "deferredOnly_one": "{{count}} mise à jour différée",
+    "deferredOnly_other": "{{count}} mises à jour différées",
+    "updatesCheckedAt": "Liste vérifiée le {{date}}"
   },
   "relativeTime": {
     "never": "jamais",

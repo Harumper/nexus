@@ -10,6 +10,7 @@ import { ActionTimeoutError } from "./action-response.js";
 import { finishTask } from "./machine-tasks.js";
 import { startTaskedAction, type StartedTask } from "./task-dispatch.js";
 import { recheckNotStarted } from "./update-result-relay.js";
+import { withCounts, type UpdateCounts } from "./update-count.js";
 
 /** Longest wait for the list (apt-get update included); the task expires at 3 min. */
 export const CHECK_WAIT_MS = 150_000;
@@ -21,6 +22,8 @@ export interface PackageCheckDeps {
   wait: (requestId: string, timeoutMs: number) => Promise<unknown>;
   finish: typeof finishTask;
   broadcast: (msg: { type: string; machine_id: string; data: unknown }) => void;
+  /** UPD-2b — after a successful check (the UPDATES_AVAILABLE alert re-reads the counts). */
+  afterCheck?: (machineId: string) => Promise<void>;
 }
 
 export interface PackageCheckResult {
@@ -31,18 +34,20 @@ export interface PackageCheckResult {
   packages: unknown[];
   /** null = the holds could not be read (the list is still valid). */
   holds: string[] | null;
+  /** UPD-2b — THE counts (services/update-count.ts), stored with the list. */
+  counts: UpdateCounts;
 }
 
 export function normalizeCheck(data: any, holds: string[] | null): PackageCheckResult {
   const d = data && typeof data === "object" ? data : {};
-  return {
+  return withCounts({
     ...d,
     total_updates: Number(d.total_updates) || 0,
     security_updates: Number(d.security_updates) || 0,
     // The agent (Go) serializes an empty slice as null when up to date.
     packages: Array.isArray(d.packages) ? d.packages : [],
     holds,
-  };
+  });
 }
 
 /**
@@ -90,8 +95,9 @@ export async function startPackageCheck(
       deps.broadcast({
         type: "updates.check.result",
         machine_id: machineId,
-        data: { task_id: taskId, request_id: requestId, success: true, checked_at: new Date().toISOString(), result },
+        data: { task_id: taskId, request_id: requestId, success: true, checked_at: new Date().toISOString(), result, counts: result.counts },
       });
+      if (deps.afterCheck) await deps.afterCheck(machineId).catch((err) => console.warn(`[Updates] after-check on ${machineId}:`, err));
     } catch (err) {
       const code = err instanceof ActionTimeoutError ? "CHECK_TIMEOUT" : "CHECK_FAILED";
       const error = err instanceof Error ? err.message : String(err);

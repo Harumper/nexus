@@ -5,6 +5,7 @@ import { broadcastToDashboard } from "../websocket/dashboard.js";
 import { finishTask } from "./machine-tasks.js";
 import { startTaskedAction } from "./task-dispatch.js";
 import type { PackageCheckDeps } from "./package-check.js";
+import { evaluateUpdateAlerts } from "./alert-engine.js";
 
 export const packageCheckDeps: PackageCheckDeps = {
   start: startTaskedAction,
@@ -12,4 +13,6 @@ export const packageCheckDeps: PackageCheckDeps = {
   wait: waitForResponse,
   finish: finishTask,
   broadcast: broadcastToDashboard,
+  // UPD-2b — the alert follows the new counts at once
+  afterCheck: (machineId) => evaluateUpdateAlerts([machineId]),
 };

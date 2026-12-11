@@ -7,7 +7,24 @@ export interface User {
   createdAt: string;
 }
 
+/**
+ * UPD-2b — THE update count of a machine, computed by the backend
+ * (services/update-count.ts) from its last list check: pending = what apt
+ * would install now; deferred = phased / kept back / held, shown apart.
+ */
+export interface UpdateCounts {
+  pending: number;
+  security: number;
+  deferred: number;
+  listed: number;
+}
+export interface MachineUpdateCounts extends UpdateCounts {
+  checkedAt: string;
+}
+
 export interface Machine {
+  /** UPD-2b — last list check's counts (null = never checked). */
+  updates?: MachineUpdateCounts | null;
   id: string;
   name: string;
   hostname: string | null;

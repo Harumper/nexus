@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Server, Plus, Search, Zap, CheckSquare, Square } from "lucide-react";
 import { useMachines } from "../hooks/useMachines";
+import { useWebSocket } from "../hooks/useWebSocket";
+import { checkEventCounts } from "../services/update-counts";
 import MachineCard from "../components/MachineCard";
 import BulkActionDialog from "../components/BulkActionDialog";
 import { PageLoader } from "../components/ui";
@@ -10,7 +12,14 @@ import { PageLoader } from "../components/ui";
 export default function Machines() {
   const { t } = useTranslation(["machines", "common"]);
   const navigate = useNavigate();
-  const { machines, loading, refresh } = useMachines();
+  const { machines, loading, refresh, updateMachineStatus } = useMachines();
+  // UPD-2b — a list check that ends updates that machine's count at once (no reload)
+  useWebSocket({
+    onMessage: (msg) => {
+      const c = checkEventCounts(msg);
+      if (c) updateMachineStatus(c.machineId, { updates: c.counts });
+    },
+  });
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());

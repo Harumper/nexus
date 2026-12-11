@@ -167,7 +167,7 @@
     "condService": "<b>SERVICE_FAILED</b> — A systemd service has failed. Optional name filter (e.g. \"nginx\", \"postgres\").",
     "condTimer": "<b>TIMER_FAILED</b> — A systemd timer whose triggered service has failed.",
     "condCron": "<b>CRON_FAILED</b> — A cron job has failed (in preparation).",
-    "condUpdates": "<b>UPDATES_AVAILABLE</b> — More than N apt updates available (threshold = N).",
+    "condUpdates": "<b>UPDATES_AVAILABLE</b> — More than N updates to install (threshold = N), from the last list check (Updates tab): deferred updates (phased or held) do not count. Nexus re-checks the list of a machine a rule targets when it is older than 24 h.",
     "securityHeading": "Security (evaluated every 6h)",
     "condCert": "<b>CERT_EXPIRING</b> — At least one SSL cert expires within ≤ N days (threshold = N).",
     "condHardening": "<b>HARDENING_INDEX_BELOW</b> — The hardening index (Lynis) from the latest audit drops below N/100 (threshold = N). Evaluated against the last persisted scan + on every new audit (Security tab).",

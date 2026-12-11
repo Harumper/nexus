@@ -19,6 +19,19 @@ const ACTION_KIND: Record<string, SignalKind> = {
 
 const store = new Map<string, Partial<Record<SignalKind, Signal>>>();
 
+/**
+ * UPD-2b — health_summary's `updates` (raw `apt list --upgradable`: phased and
+ * held packages counted) is NOT a source: the count is the last PACKAGE_CHECK
+ * (update-count.ts). Dropped here so that nothing reads it (the agent still
+ * sends it until its next version).
+ */
+export function withoutUpdates(data: unknown): unknown {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return data;
+  const { updates: _dropped, ...rest } = data as Record<string, unknown>;
+  void _dropped;
+  return rest;
+}
+
 /** Called for every action response; keeps only successful health / ssl answers. */
 export function recordSignalFromResponse(
   machineId: string,
@@ -28,7 +41,7 @@ export function recordSignalFromResponse(
   const kind = payload.action_id ? ACTION_KIND[payload.action_id] : undefined;
   if (!kind || payload.success !== true || payload.data == null) return false;
   const cur = store.get(machineId) ?? {};
-  cur[kind] = { data: payload.data, at: now.toISOString() };
+  cur[kind] = { data: kind === "health" ? withoutUpdates(payload.data) : payload.data, at: now.toISOString() };
   store.set(machineId, cur);
   return true;
 }
