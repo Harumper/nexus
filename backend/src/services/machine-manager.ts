@@ -7,6 +7,27 @@ const HEARTBEAT_TIMEOUT = parseInt(
   process.env.HEARTBEAT_TIMEOUT_SECONDS || "90",
   10
 );
+export const HEARTBEAT_TIMEOUT_MS = HEARTBEAT_TIMEOUT * 1000;
+
+/**
+ * WS-ORDER — data received on an agent's ESTABLISHED session is a sign of life,
+ * even while its messages wait in the connection's queue (a heartbeat waiting
+ * behind a burst of task lines must not let the machine go OFFLINE). Refreshes
+ * `lastHeartbeat` of an ONLINE machine at most once per ACTIVITY_TOUCH_MS; never
+ * brings an OFFLINE machine back (only a processed heartbeat does).
+ */
+export const ACTIVITY_TOUCH_MS = 15_000;
+const lastTouch = new Map<string, number>();
+export function noteAgentActivity(machineId: string, now: number = Date.now()): Promise<void> | null {
+  const last = lastTouch.get(machineId);
+  if (last !== undefined && now - last < ACTIVITY_TOUCH_MS) return null;
+  lastTouch.set(machineId, now);
+  if (lastTouch.size > 10_000) lastTouch.delete(lastTouch.keys().next().value as string);
+  return prisma.machine
+    .updateMany({ where: { id: machineId, status: "ONLINE" }, data: { lastHeartbeat: new Date(now) } })
+    .then(() => undefined)
+    .catch((err) => console.error(`[WS] activity of ${machineId} not recorded:`, err));
+}
 
 export async function processHeartbeat(
   machineId: string,

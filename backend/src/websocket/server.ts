@@ -3,6 +3,7 @@ import { WebSocketServer } from "ws";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import { handleAgentConnection } from "./handler.js";
+import { WS_PING_INTERVAL_MS, pingRound, trackAlive } from "./keepalive.js";
 import { addDashboardClient } from "./dashboard.js";
 import { prisma } from "../services/database.js";
 import { extractAuthToken } from "../services/auth-token.js";
@@ -81,15 +82,7 @@ function rejectUpgrade(socket: Duplex, code: number, reason: string): void {
   socket.destroy();
 }
 
-// WS keepalive: a reverse proxy (Traefik, nginx…) drops a connection whose
-// server→client direction stays idle (the agent→server heartbeats are not
-// enough). So we send a periodic ping to each agent — the agent's websocket lib
-// automatically replies with a pong via its read loop. Useful side effect:
-// detection of dead connections (no pong → terminate).
-const WS_PING_INTERVAL_MS = parseInt(
-  process.env.WS_PING_INTERVAL_MS || "30000",
-  10
-);
+// WS keepalive (ping/pong, dead connections): websocket/keepalive.ts.
 
 // CONTROL-PLANE-004 — the raw `upgrade` handler runs BEFORE Fastify routing, so
 // @fastify/rate-limit never sees WebSocket upgrades. Without a cap, an
@@ -155,22 +148,7 @@ export function setupWebSocketServer(app: FastifyInstance): void {
   const dashboardWss = new WebSocketServer({ noServer: true, maxPayload: WS_MAX_PAYLOAD_BYTES });
 
   // Heartbeat ping/pong on the agent connections (anti proxy-timeout).
-  const pingInterval = setInterval(() => {
-    for (const ws of agentWss.clients) {
-      const sock = ws as typeof ws & { isAlive?: boolean };
-      if (sock.isAlive === false) {
-        // No pong since the last ping → dead connection.
-        ws.terminate();
-        continue;
-      }
-      sock.isAlive = false;
-      try {
-        ws.ping();
-      } catch {
-        // socket closing — ignored
-      }
-    }
-  }, WS_PING_INTERVAL_MS);
+  const pingInterval = setInterval(() => pingRound(agentWss.clients), WS_PING_INTERVAL_MS);
   // Do not prevent the process from exiting because of this timer.
   if (typeof pingInterval.unref === "function") pingInterval.unref();
 
@@ -197,11 +175,7 @@ export function setupWebSocketServer(app: FastifyInstance): void {
         onSocketClosed(ws, ip);
         console.log(`[WS] New agent connection from ${ip}`);
         // Liveness marker for the keepalive ping/pong above.
-        const sock = ws as typeof ws & { isAlive?: boolean };
-        sock.isAlive = true;
-        ws.on("pong", () => {
-          sock.isAlive = true;
-        });
+        trackAlive(ws);
         handleAgentConnection(ws, ip, {
           peer: request.socket.remoteAddress,
           forwardedFor: request.headers["x-forwarded-for"],

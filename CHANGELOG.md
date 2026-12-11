@@ -10,6 +10,24 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Agents — each connection's messages handled in their order (WS-ORDER)
+
+- The backend now handles the messages of one agent connection one after the
+  other, in their arrival order (connections of different machines still run
+  in parallel). Before, each message went through the database on its own
+  and a later one could finish first: an update's journal could show apt's
+  output before the step it belongs to, and the last lines of a task sent
+  just before its result could be dropped. No agent change is needed.
+- Guards: a message still running after 30 s no longer holds the
+  connection's next messages (logged); a connection whose queue fills up is
+  first slowed down (reading paused, never more than 10 s at a time, so the
+  keepalive ping is still answered), then closed and logged past 1,000
+  messages or 32 MiB — never a silent drop.
+- A machine whose messages wait in that queue (a heartbeat behind a burst of
+  update lines) no longer risks being marked offline: any data received on
+  its established session counts as a sign of life (written at most every
+  15 s; it never brings an offline machine back — only a heartbeat does).
+
 ### Updates & audit — the journal is a centred window again (TASKLOG-MODAL)
 
 - The live journal of a system update and of a Lynis audit opens again as a

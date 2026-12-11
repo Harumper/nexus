@@ -179,6 +179,12 @@ export function expectTaskReplay(machineId: string): number {
   return n;
 }
 const liveById = new Map<string, Live>();
+/** request id → task id of the tasks this backend tracks (filled by startTask: WS-ORDER — a task's first lines never wait for a lookup). */
+const taskIdByRequest = new Map<string, string>();
+const rememberRequest = (requestId: string, taskId: string) => {
+  taskIdByRequest.set(requestId, taskId);
+  if (taskIdByRequest.size > 1000) taskIdByRequest.delete(taskIdByRequest.keys().next().value as string);
+};
 const liveByMachineKind = new Map<string, Live>();
 const mk = (machineId: string, kind: string) => `${machineId}/${kind}`;
 
@@ -229,6 +235,7 @@ export async function startTask(
       },
     });
     trackLive(task);
+    rememberRequest(requestId, task.id);
     return task;
   } catch (err) {
     if (isFkViolation(err)) throw new TaskMachineNotFoundError("machine not found");
@@ -278,7 +285,6 @@ export async function appendTaskProgress(
  * line: `fresh: false` (UPD-2a — a late or replayed line, e.g. a second
  * "Done.", is not relayed).
  */
-const taskIdByRequest = new Map<string, string>();
 export async function appendTaskProgressByRequest(
   machineId: string,
   requestId: string,
@@ -294,8 +300,7 @@ export async function appendTaskProgressByRequest(
     if (task.status !== "RUNNING") return { taskId: task.id, fresh: false };
     taskId = task.id;
     live = liveById.get(task.id) ?? trackLive(task);
-    taskIdByRequest.set(requestId, task.id);
-    if (taskIdByRequest.size > 1000) taskIdByRequest.delete(taskIdByRequest.keys().next().value as string);
+    rememberRequest(requestId, task.id);
   }
   if (live.machineId !== machineId) return null;
   return { taskId: live.taskId, fresh: addProgress(live, line, percent) };

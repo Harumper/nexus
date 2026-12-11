@@ -1,5 +1,6 @@
 import type { WebSocket } from "ws";
 import { MSG_TYPES, UNAUTHENTICATED_TYPES, PROTOCOL_VERSION } from "./protocol.js";
+import { createConnectionQueue, wsQueueTuning } from "./connection-queue.js";
 import {
   registerSession,
   authenticateSession,
@@ -17,6 +18,7 @@ import { reportIpBindingViolation, clearIpBindingViolation, type AgentConnInfo }
 import {
   processHeartbeat,
   processMetrics,
+  noteAgentActivity,
 } from "../services/machine-manager.js";
 import { onAgentHeartbeat } from "../services/agent-upgrade-tracker.js";
 import { prisma } from "../services/database.js";
@@ -55,9 +57,37 @@ export function handleAgentConnection(ws: WebSocket, ip: string, conn: AgentConn
   let machineId: string | null = null;
   let unauthMsgCount = 0;
 
-  ws.on("message", async (raw: Buffer) => {
+  // WS-ORDER — one FIFO per connection: a message is handled once the previous
+  // one is done (or past WS_MESSAGE_TIMEOUT_MS, logged); bounded (back-pressure,
+  // then close past the hard cap). Different connections stay in parallel.
+  const queue = createConnectionQueue({
+    pause: () => ws.pause(),
+    resume: () => ws.resume(),
+    overflow: (pending, bytes) => {
+      console.warn(`[WS] message queue of ${machineId ?? ip} full (${pending} messages, ${bytes} bytes) → closing`);
+      ws.close(1008, "message queue full");
+    },
+    slow: (label, ms) =>
+      console.warn(`[WS] ${label} still running after ${ms} ms — the next message of this connection starts`),
+    pauseMaxMs: wsQueueTuning.pauseMaxMs,
+    pauseTooLong: (pending) =>
+      console.warn(`[WS] message queue of ${machineId ?? ip} paused for ${wsQueueTuning.pauseMaxMs} ms (${pending} waiting) → reading again`),
+  });
+  ws.on("message", (raw: Buffer) => {
+    // Data on this agent's established session = a sign of life, even before
+    // its turn in the queue (a waiting heartbeat must not let it go OFFLINE).
+    if (machineId) {
+      const s = getAgentSession(machineId);
+      if (s?.ws === ws && s.established) noteAgentActivity(machineId);
+    }
+    const meta = { type: "?" };
+    queue.push(() => handleMessage(raw, meta), raw.length, () => `${meta.type} from ${machineId ?? ip}`);
+  });
+
+  const handleMessage = async (raw: Buffer, meta: { type: string }): Promise<void> => {
     try {
       const msg: WSMessage = JSON.parse(raw.toString());
+      meta.type = typeof msg?.type === "string" ? msg.type.slice(0, 64) : "?";
 
       if (!msg.type || !msg.machine_id) {
         ws.send(JSON.stringify({ type: "error", error: "Missing type or machine_id" }));
@@ -200,7 +230,7 @@ export function handleAgentConnection(ws: WebSocket, ip: string, conn: AgentConn
       console.error("[WS] Error handling message:", err);
       ws.send(JSON.stringify({ type: "error", error: "Internal server error" }));
     }
-  });
+  };
 
   ws.on("close", () => {
     if (machineId) {
