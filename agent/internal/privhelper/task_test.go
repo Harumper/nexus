@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 // BUGS-R0 3b — `privhelper task` is the security boundary of the transient
@@ -310,5 +311,175 @@ func TestTask_ParseNeedrestartAndDpkgAudit(t *testing.T) {
 	}
 	if got := ParseDpkgAudit(nil); len(got) != 0 {
 		t.Fatalf("empty audit: %v", got)
+	}
+}
+
+// ── LYNIS-AGENT: the two read-only tasks ─────────────────────────────────
+
+func TestReadOnlyTasks_RefuseForgedArgs(t *testing.T) {
+	for _, typ := range []string{"lynis-audit", "listening-ports"} {
+		for _, extra := range [][]string{
+			{"--quick"}, {"-p"}, {"audit", "system"}, {"--profile", "/tmp/evil.prf"}, {"--auditor", "x"},
+			{"--plugindir", "/tmp"}, {"-K"}, {"-a"}, {"--property=User=root"}, {""}, {"-Htlnp"},
+		} {
+			if _, err := validateTask(typ, goodRID, extra); err == nil {
+				t.Errorf("%s accepted %q", typ, extra)
+			}
+		}
+	}
+	state, _, called := setupTaskDirs(t)
+	for _, args := range [][]string{
+		{"lynis-audit", goodRID, "--profile", "/tmp/evil.prf"},
+		{"lynis-audit", "req_x;id"},
+		{"listening-ports", goodRID, "-K"},
+		{"listening-ports", "../" + goodRID},
+	} {
+		if code := doTask(args); code == 0 {
+			t.Errorf("forged %q accepted", args)
+		}
+	}
+	if _, err := os.Stat(called); err == nil {
+		t.Fatal("systemd-run was called for a forged read-only task")
+	}
+	if ents, _ := os.ReadDir(state); len(ents) != 0 {
+		t.Fatalf("state written for refused tasks: %v", ents)
+	}
+}
+
+func TestReadOnlyTasks_FixedArgvAndLimits(t *testing.T) {
+	for typ, want := range map[string][]string{
+		"lynis-audit":     {"audit", "system", "--quick", "--no-colors"},
+		"listening-ports": {"-Htlnp"},
+	} {
+		m, err := validateTask(typ, goodRID, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		st := taskSteps(m)
+		if len(st) != 1 || !reflect.DeepEqual(st[0].argv[1:], want) {
+			t.Fatalf("%s steps: %+v", typ, st)
+		}
+		bins := lynisBins
+		if typ == "listening-ports" {
+			bins = ssBins
+		}
+		found := false
+		for _, b := range bins {
+			found = found || st[0].argv[0] == b
+		}
+		if !found {
+			t.Fatalf("%s binary %q is not one of the fixed paths", typ, st[0].argv[0])
+		}
+		if usesApt(typ) {
+			t.Errorf("%s would run needrestart / dpkg --audit", typ)
+		}
+	}
+	if taskTypes["lynis-audit"] != 20*60 || taskTypes["listening-ports"] != 60 {
+		t.Fatal("limits changed: update the backend's TASK_RULES (machine-tasks.ts) and the agent's lynisTimeout")
+	}
+	m, _ := validateTask("lynis-audit", goodRID, nil)
+	if got := systemdRunArgv(m)[5]; got != "--property=RuntimeMaxSec=1200" {
+		t.Fatalf("lynis-audit limit = %q", got)
+	}
+}
+
+// fakeReadOnly points the fixed binaries and the report at temp files.
+func fakeReadOnly(t *testing.T, lynisScript, ssScript string) (report string) {
+	t.Helper()
+	dir := t.TempDir()
+	report = filepath.Join(dir, "lynis-report.dat")
+	lb := filepath.Join(dir, "lynis")
+	sb := filepath.Join(dir, "ss")
+	if lynisScript != "" {
+		os.WriteFile(lb, []byte("#!/bin/sh\n"+strings.ReplaceAll(lynisScript, "REPORT", report)+"\n"), 0o755)
+	}
+	if ssScript != "" {
+		os.WriteFile(sb, []byte("#!/bin/sh\n"+ssScript+"\n"), 0o755)
+	}
+	saved := [][]string{lynisBins, ssBins}
+	savedReport := lynisReportFile
+	lynisBins, ssBins, lynisReportFile = []string{lb}, []string{sb}, report
+	t.Cleanup(func() { lynisBins, ssBins, lynisReportFile = saved[0], saved[1], savedReport })
+	return report
+}
+
+func runRO(t *testing.T, typ string) (*TaskResult, string) {
+	t.Helper()
+	logf, err := os.CreateTemp(t.TempDir(), "log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer logf.Close()
+	m, _ := validateTask(typ, goodRID, nil)
+	res := runTaskSteps(m, logf)
+	b, _ := os.ReadFile(TaskOutPath(goodRID))
+	return res, string(b)
+}
+
+func TestLynisAudit_KeepsOnlyTheFixedKeysOfAFreshReport(t *testing.T) {
+	state, _, _ := setupTaskDirs(t)
+	os.MkdirAll(state, 0o750)
+	fakeReadOnly(t, `printf 'hostname=secret\nhardening_index=63\nwarning[]=SSH-7408|t|d|-|\ninstalled_package[]=x\n' > REPORT; echo "Lynis 3.0.9"; exit 1`, "")
+	res, out := runRO(t, "lynis-audit")
+	if !res.Success || res.ExitCode != 1 {
+		t.Fatalf("a report rewritten by the run is the outcome, whatever Lynis' exit code: %+v", res)
+	}
+	if out != "hardening_index=63\nwarning[]=SSH-7408|t|d|-|\n" {
+		t.Fatalf("out = %q", out)
+	}
+	// the same request id never overwrites its output
+	res2, _ := runRO(t, "lynis-audit")
+	if res2.Success {
+		t.Fatal("output overwritten for the same request id")
+	}
+}
+
+func TestLynisAudit_RefusesStaleMissingOrLinkedReports(t *testing.T) {
+	for name, c := range map[string]struct{ script, setup string }{
+		"no report": {script: `exit 0`},
+		"stale":     {script: `exit 0`, setup: "stale"},
+		// a FRESH target: only O_NOFOLLOW refuses it (the freshness check would not)
+		"symlink":   {script: `echo hardening_index=99 > REPORT.target; ln -s REPORT.target REPORT; exit 0`},
+		"too large": {script: `head -c 9000000 /dev/zero | tr '\\0' 'x' > REPORT; exit 0`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			state, _, _ := setupTaskDirs(t)
+			os.MkdirAll(state, 0o750)
+			report := fakeReadOnly(t, c.script, "")
+			if c.setup == "stale" {
+				os.WriteFile(report, []byte("hardening_index=99\n"), 0o640)
+				old := time.Now().Add(-time.Hour)
+				os.Chtimes(report, old, old)
+			}
+			res, out := runRO(t, "lynis-audit")
+			if res.Success || !strings.HasPrefix(res.Error, "Lynis could not run") || out != "" {
+				t.Fatalf("%+v out=%q", res, out)
+			}
+		})
+	}
+	t.Run("lynis absent", func(t *testing.T) {
+		state, _, _ := setupTaskDirs(t)
+		os.MkdirAll(state, 0o750)
+		fakeReadOnly(t, "", "")
+		res, _ := runRO(t, "lynis-audit")
+		if res.Success || !strings.HasPrefix(res.Error, "lynis not installed") {
+			t.Fatalf("%+v", res)
+		}
+	})
+}
+
+func TestListeningPorts_OutputIsSsStdout(t *testing.T) {
+	state, _, _ := setupTaskDirs(t)
+	os.MkdirAll(state, 0o750)
+	fakeReadOnly(t, "", `echo 'LISTEN 0 4096 0.0.0.0:22 0.0.0.0:* users:(("sshd",pid=1,fd=3))'; echo noise >&2`)
+	res, out := runRO(t, "listening-ports")
+	if !res.Success || out != "LISTEN 0 4096 0.0.0.0:22 0.0.0.0:* users:((\"sshd\",pid=1,fd=3))\n" {
+		t.Fatalf("%+v out=%q", res, out)
+	}
+	state2, _, _ := setupTaskDirs(t)
+	os.MkdirAll(state2, 0o750)
+	fakeReadOnly(t, "", `exit 2`)
+	if res, _ := runRO(t, "listening-ports"); res.Success || res.ExitCode != 2 {
+		t.Fatalf("failed ss answered as success: %+v", res)
 	}
 }

@@ -127,13 +127,14 @@ describe("LYNIS-UX-1 — remediations and priorities", () => {
     expect(coverageOf(field("LogLevel"))).toEqual({ status: "nexus", remedy: "ssh" });
     expect(coverageOf(field("X11Forwarding"))).toEqual({ status: "nexus", remedy: "ssh" });
     expect(coverageOf(field("ClientAliveCountMax"))).toEqual({ status: "nexus", remedy: "ssh" });
-    expect(coverageOf(field("MaxAuthTries"))).toEqual({ status: "nexusDiffers", remedy: "ssh", nexusValue: "4" });
+    // LYNIS-AGENT: a deliberate gap, closed by an unchecked option of "Harden SSH"
+    expect(coverageOf(field("MaxAuthTries"))).toEqual({ status: "optional", remedy: "ssh", reason: "maxAuthTries", nexusValue: "4", option: "max_auth_tries_3" });
     expect(coverageOf(field("PermitRootLogin"))).toEqual({ status: "excluded", reason: "lockout" });
-    expect(coverageOf(field("AllowTcpForwarding"))).toEqual({ status: "none" });
+    expect(coverageOf(field("AllowTcpForwarding"))).toEqual({ status: "optional", remedy: "ssh", reason: "tcpForwarding", nexusValue: null, option: "no_tcp_forwarding" });
     expect(coverageOf(field("fs.suid_dumpable"))).toEqual({ status: "nexus", remedy: "coreDumps" });
     expect(coverageOf(field("kernel.kptr_restrict"))).toEqual({ status: "nexus", remedy: "sysctl" });
     expect(coverageOf(field("net.ipv4.conf.all.forwarding"))).toEqual({ status: "excluded", reason: "forwarding" });
-    expect(coverageOf(field("kernel.sysrq"))).toEqual({ status: "none" });
+    expect(coverageOf(field("kernel.sysrq"))).toEqual({ status: "nexus", remedy: "sysctl" }); // LYNIS-AGENT
     // legacy: setting unknown
     expect(coverageOf({ ...field("LogLevel"), field: null })).toEqual({ status: "unknown", remedy: "ssh" });
     expect(remediesOf("KRNL-6000", ssh.filter((f) => f.testId === "KRNL-6000")).map((r) => (r.type === "action" ? r.id : r.type)).sort()).toEqual(["coreDumps", "sysctl"]);
@@ -231,7 +232,7 @@ describe.skipIf(!URL)("LYNIS-UX-1 — GET /security/findings on a real PostgreSQ
     const app = Fastify();
     await securityRoutes(app);
     const get = async () => (await app.inject({ method: "GET", url: `/api/machines/${M}/security/findings` })).json();
-    expect(await get()).toEqual({ audit: null, diff: null, acceptances: [] });
+    expect(await get()).toEqual({ audit: null, diff: null, comparison: "none", acceptances: [] });
     const base = { machineId: M, kind: "SECURITY_AUDIT", lockKey: null, expiresAt: new Date(Date.now() + 60_000) };
     await prisma.machineTask.create({ data: { ...base, requestId: "req_" + "1".repeat(32), status: "SUCCEEDED", finishedAt: new Date(Date.now() - 2000), result: { lynis_version: "3.1.6", lynis_path: "/usr/sbin/lynis", report_lines: fixture("2604") } } });
     await prisma.machineTask.create({ data: { ...base, requestId: "req_" + "2".repeat(32), status: "FAILED", finishedAt: new Date(), errorCode: "AUDIT_FAILED", error: "x" } });

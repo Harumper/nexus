@@ -230,7 +230,13 @@ function FleetLine({ r }: { r: FleetRow }) {
       <td className="px-3 py-2 font-mono" data-testid="cell-index">{r.hardeningIndex ?? "—"}</td>
       <td className="px-3 py-2 font-mono" data-testid="cell-delta">
         {r.delta === null ? (
-          <span className="text-muted-foreground">—</span>
+          r.deltaStatus === "method_changed" || r.deltaStatus === "fallback" ? (
+            <span className="text-muted-foreground" title={t(`fleet.delta.${r.deltaStatus}`)} data-testid={`delta-${r.deltaStatus}`}>
+              {r.deltaStatus === "fallback" ? "⚠" : "≠"}
+            </span>
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          )
         ) : (
           <span style={{ color: r.delta < 0 ? "var(--nx-danger)" : r.delta > 0 ? "var(--nx-success)" : undefined }}>
             {r.delta > 0 ? `+${r.delta}` : r.delta}

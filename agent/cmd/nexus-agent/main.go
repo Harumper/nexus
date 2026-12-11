@@ -327,11 +327,17 @@ func main() {
 
 	// BUGS-R0 2d/3b — every progress line carries its request id. The system
 	// update keeps its update.progress type (backends of 0.3.0 agents read it),
-	// the other transient tasks use task.progress.
+	// the Lynis audit its security.progress type, the other transient tasks use
+	// task.progress.
 	actions.OnTaskProgress = func(requestID, actionID, line string, percent int) {
 		typ := transport.TypeTaskProgress
 		if actionID == "system.update" || actionID == "system.update_security" {
 			typ = transport.TypeUpdateProgress
+		}
+		// LYNIS-AGENT — the audit runs as a task now; its lines keep the
+		// Security tab's channel (security.audit.progress).
+		if actionID == "security.audit" {
+			typ = transport.TypeSecurityProgress
 		}
 		client.SendSigned(typ, requestID, map[string]interface{}{
 			"request_id": requestID,

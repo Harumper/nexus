@@ -3,9 +3,11 @@ package actions
 import (
 	"fmt"
 	"log"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -96,10 +98,112 @@ func kexAlgorithmsLine() string {
 	return line + baseKexAlgorithms
 }
 
+// LYNIS-AGENT — options the operator may add from the "Harden SSH" screen,
+// each unchecked by default (Nexus' defaults are unchanged): they can break a
+// legitimate workflow (port forwarding / agent forwarding / multiplexed
+// sessions) or tighten a limit Nexus keeps looser on purpose (MaxAuthTries 4:
+// a user with several keys in their agent is not locked out after 3).
+type sshdOptions struct {
+	MaxAuthTries3          bool `json:"max_auth_tries_3"`
+	NoAllowTcpForwarding   bool `json:"no_tcp_forwarding"`
+	NoAllowAgentForwarding bool `json:"no_agent_forwarding"`
+	MaxSessions            int  `json:"max_sessions"` // 0 = not set (sshd's default, 10)
+}
+
+const (
+	maxSessionsMin = 1
+	maxSessionsMax = 10
+)
+
+var sshdTopParams = map[string]bool{"dry_run": true, "request_id": true, "options": true}
+
+var sshdRequestIDRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
+
+// parseSshdParams — strict: only the known keys, with their exact types; an
+// unknown option or a wrong type is refused (never ignored).
+func parseSshdParams(params map[string]interface{}) (sshdOptions, error) {
+	var o sshdOptions
+	for k := range params {
+		if !sshdTopParams[k] {
+			return o, fmt.Errorf("sshd.harden: unknown parameter %q", k)
+		}
+	}
+	if v, ok := params["dry_run"]; ok {
+		if _, isBool := v.(bool); !isBool {
+			return o, fmt.Errorf("sshd.harden: dry_run must be a boolean")
+		}
+	}
+	if v, ok := params["request_id"]; ok {
+		s, isStr := v.(string)
+		if !isStr || !sshdRequestIDRe.MatchString(s) {
+			return o, fmt.Errorf("sshd.harden: invalid request_id")
+		}
+	}
+	raw, ok := params["options"]
+	if !ok || raw == nil {
+		return o, nil
+	}
+	m, isMap := raw.(map[string]interface{})
+	if !isMap {
+		return o, fmt.Errorf("sshd.harden: options must be an object")
+	}
+	for k, v := range m {
+		switch k {
+		case "max_auth_tries_3", "no_tcp_forwarding", "no_agent_forwarding":
+			b, isBool := v.(bool)
+			if !isBool {
+				return o, fmt.Errorf("sshd.harden: option %s must be a boolean", k)
+			}
+			switch k {
+			case "max_auth_tries_3":
+				o.MaxAuthTries3 = b
+			case "no_tcp_forwarding":
+				o.NoAllowTcpForwarding = b
+			case "no_agent_forwarding":
+				o.NoAllowAgentForwarding = b
+			}
+		case "max_sessions":
+			if v == nil {
+				continue
+			}
+			f, isNum := v.(float64)
+			if !isNum || f != math.Trunc(f) || f < maxSessionsMin || f > maxSessionsMax {
+				return o, fmt.Errorf("sshd.harden: max_sessions must be an integer from %d to %d", maxSessionsMin, maxSessionsMax)
+			}
+			o.MaxSessions = int(f)
+		default:
+			return o, fmt.Errorf("sshd.harden: unknown option %q", k)
+		}
+	}
+	return o, nil
+}
+
 // sshdHardeningDropin assembles the drop-in with a version-aware KexAlgorithms
-// line (post-quantum KEX prepended when the local OpenSSH supports it).
-func sshdHardeningDropin() string {
-	return sshdDropinHead + "KexAlgorithms " + kexAlgorithmsLine() + "\n" + sshdDropinTail
+// line (post-quantum KEX prepended when the local OpenSSH supports it) and the
+// operator's explicit options.
+func sshdHardeningDropin(o sshdOptions) string {
+	tail := sshdDropinTail
+	if o.MaxAuthTries3 {
+		tail = strings.Replace(tail, "MaxAuthTries 4\n", "MaxAuthTries 3\n", 1)
+	}
+	var extra strings.Builder
+	if o.NoAllowTcpForwarding {
+		extra.WriteString("AllowTcpForwarding no\n")
+	}
+	if o.NoAllowAgentForwarding {
+		extra.WriteString("AllowAgentForwarding no\n")
+	}
+	if o.MaxSessions > 0 {
+		fmt.Fprintf(&extra, "MaxSessions %d\n", o.MaxSessions)
+	}
+	out := sshdDropinHead + "KexAlgorithms " + kexAlgorithmsLine() + "\n" + tail
+	if extra.Len() > 0 || o.MaxAuthTries3 {
+		out += "# Options chosen explicitly by the operator (Nexus defaults leave them unset):\n" + extra.String()
+		if o.MaxAuthTries3 {
+			out += "# MaxAuthTries 3 (above) instead of Nexus' default 4\n"
+		}
+	}
+	return out
 }
 
 type PendingSshd struct {
@@ -274,11 +378,18 @@ func isNumeric(s string) bool {
 
 type SshHardenAction struct{}
 
-func (a *SshHardenAction) ID() string                              { return "sshd.harden" }
-func (a *SshHardenAction) Capability() string                      { return "security" }
-func (a *SshHardenAction) Validate(_ map[string]interface{}) error { return nil }
+func (a *SshHardenAction) ID() string         { return "sshd.harden" }
+func (a *SshHardenAction) Capability() string { return "security" }
+func (a *SshHardenAction) Validate(params map[string]interface{}) error {
+	_, err := parseSshdParams(params)
+	return err
+}
 
 func (a *SshHardenAction) Execute(params map[string]interface{}) (interface{}, error) {
+	opts, err := parseSshdParams(params)
+	if err != nil {
+		return nil, err
+	}
 	// Preview (dry-run): returns EXACTLY what would be written, without applying
 	// anything (no snapshot/install/reload/watchdog). Lets the UI show the
 	// content before the user confirms — single source = the agent (no risk of
@@ -287,8 +398,9 @@ func (a *SshHardenAction) Execute(params map[string]interface{}) (interface{}, e
 		return map[string]interface{}{
 			"dry_run":             true,
 			"dropin":              sshdDropinPath,
-			"content":             sshdHardeningDropin(),
+			"content":             sshdHardeningDropin(opts),
 			"watchdog_expires_in": int(sshdWatchdogDuration.Seconds()),
+			"options":             opts,
 		}, nil
 	}
 
@@ -309,7 +421,7 @@ func (a *SshHardenAction) Execute(params map[string]interface{}) (interface{}, e
 		HandleSshdConfirm(reqID)
 		return nil, fmt.Errorf("create temp: %w", err)
 	}
-	tmp.WriteString(sshdHardeningDropin())
+	tmp.WriteString(sshdHardeningDropin(opts))
 	tmp.Close()
 	defer os.Remove(tmp.Name())
 
@@ -335,6 +447,7 @@ func (a *SshHardenAction) Execute(params map[string]interface{}) (interface{}, e
 
 	return map[string]interface{}{
 		"applied":             true,
+		"options":             opts,
 		"request_id":          reqID,
 		"dropin":              sshdDropinPath,
 		"watchdog_expires_in": int(sshdWatchdogDuration.Seconds()),

@@ -112,7 +112,8 @@ describe("BUGS-R0 3a — the update's real outcome", () => {
     expect(ok).toMatchObject({ success: true, needrestart: ["cron.service"], dpkg_packages: [] });
     // the agent still sends a final 100 % line, with the request id now
     const tasks = read("agent/internal/actions/tasks.go");
-    expect(tasks).toContain('OnTaskProgress(rid, actionID, "Done.", 100)');
+    expect(tasks).toContain("OnTaskProgress(rid, actionID, line, p)");
+    expect(tasks).toContain('send("Done.", 100)'); // LYNIS-AGENT: not for the quiet listening-ports task
   });
 
   it("handler: the audit log and the failure counter use the real outcome", () => {

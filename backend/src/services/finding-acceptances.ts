@@ -10,6 +10,7 @@
 
 import { prisma } from "./database.js";
 import { logAudit } from "../middleware/audit.js";
+import { pickComparison, REFERENCE_LOOKBACK, type ComparisonStatus } from "./audit-baseline.js";
 
 export interface ScanFindings {
   scannedAt: Date;
@@ -44,23 +45,38 @@ export function diffScans(current: ScanFindings, previous: ScanFindings): Findin
   };
 }
 
-/** The machine's last two audits that recorded findings (most recent first), or null (fewer than two). */
-export async function latestTwoScans(machineId: string): Promise<[ScanFindings, ScanFindings] | null> {
-  const scans = await prisma.securityScan.findMany({
+/**
+ * LYNIS-AGENT — the comparison of the machine's last audit with findings and
+ * its reference (audit-baseline.ts: a fallback audit is never compared nor a
+ * reference; a change of method is not compared). Findings are loaded for the
+ * two audits only.
+ */
+export async function latestComparison(
+  machineId: string,
+): Promise<{ status: ComparisonStatus; pair: [ScanFindings, ScanFindings] | null }> {
+  const heads = await prisma.securityScan.findMany({
     where: { machineId, findingsSource: { not: null } },
     orderBy: { scannedAt: "desc" },
-    take: 2,
-    select: { scannedAt: true, findingsSource: true, findings: { select: { key: true, testId: true, kind: true, text: true, detail: true } } },
+    take: REFERENCE_LOOKBACK,
+    select: { id: true, execution: true },
   });
-  if (scans.length < 2) return null;
-  const [cur, prev] = scans.map((s) => ({ scannedAt: s.scannedAt, source: s.findingsSource as string, findings: s.findings }));
-  return [cur, prev];
+  const c = pickComparison(heads);
+  if (c.status !== "compared" || !c.current || !c.reference) return { status: c.status, pair: null };
+  const rows = await prisma.securityScan.findMany({
+    where: { id: { in: [c.current.id, c.reference.id] } },
+    select: { id: true, scannedAt: true, findingsSource: true, findings: { select: { key: true, testId: true, kind: true, text: true, detail: true } } },
+  });
+  const of = (id: string): ScanFindings => {
+    const r = rows.find((x) => x.id === id)!;
+    return { scannedAt: r.scannedAt, source: r.findingsSource as string, findings: r.findings };
+  };
+  return { status: "compared", pair: [of(c.current.id), of(c.reference.id)] };
 }
 
-/** The comparison of the machine's last two audits with findings, or null (fewer than two). */
-export async function latestDiff(machineId: string): Promise<FindingsDiff | null> {
-  const two = await latestTwoScans(machineId);
-  return two ? diffScans(two[0], two[1]) : null;
+/** The sheet's comparison: the diff when compared, and why not otherwise. */
+export async function latestDiff(machineId: string): Promise<{ status: ComparisonStatus; diff: FindingsDiff | null }> {
+  const c = await latestComparison(machineId);
+  return { status: c.status, diff: c.pair ? diffScans(c.pair[0], c.pair[1]) : null };
 }
 
 // ── acceptances ─────────────────────────────────────────────────────────────
@@ -139,4 +155,59 @@ export async function revokeAcceptance(machineId: string, id: string, user: { su
     details: { testId: a?.testId, key: a?.key, status: a?.status },
   });
   return a;
+}
+
+/**
+ * LYNIS-AGENT — findings Nexus marks "not applicable" by itself, from a fact
+ * the agent reports with the audit. Stored as a normal acceptance (no user,
+ * `username` = AUTO_USERNAME), audited, revocable like any other. Never
+ * re-created once the machine has had one for that finding (active OR
+ * revoked): a revocation is the operator's decision and stays.
+ */
+export const AUTO_USERNAME = "Nexus (automatic)";
+export const AUTO_NOT_APPLICABLE: ReadonlyArray<{ key: string; testId: string; when: "docker_present"; reason: string }> = [
+  {
+    testId: "KRNL-6000",
+    key: "KRNL-6000|net.ipv4.conf.all.forwarding",
+    when: "docker_present",
+    reason: "Docker is present on this machine: it needs IP forwarding (net.ipv4.conf.all.forwarding = 1) for its containers' networks.",
+  },
+];
+
+/** Pure: the automatic acceptances to create for this audit. */
+export function autoAcceptancesFor(
+  findings: ReadonlyArray<{ testId: string; key: string }>,
+  facts: Record<string, unknown>,
+  existing: ReadonlyArray<{ testId: string; key: string | null; revokedAt: Date | null }>,
+): Array<{ testId: string; key: string; reason: string }> {
+  const out: Array<{ testId: string; key: string; reason: string }> = [];
+  for (const rule of AUTO_NOT_APPLICABLE) {
+    if (facts[rule.when] !== true) continue;
+    if (!findings.some((f) => f.key === rule.key)) continue;
+    const had = existing.some((a) => a.testId === rule.testId && (a.key === rule.key || (a.key === null && a.revokedAt === null)));
+    if (!had) out.push({ testId: rule.testId, key: rule.key, reason: rule.reason });
+  }
+  return out;
+}
+
+export async function applyAutoAcceptances(machineId: string, findings: ReadonlyArray<{ testId: string; key: string }>, facts: Record<string, unknown>): Promise<number> {
+  const testIds = [...new Set(AUTO_NOT_APPLICABLE.map((r) => r.testId))];
+  const existing = await prisma.findingAcceptance.findMany({
+    where: { machineId, testId: { in: testIds } },
+    select: { testId: true, key: true, revokedAt: true },
+  });
+  const todo = autoAcceptancesFor(findings, facts, existing);
+  for (const t of todo) {
+    const a = await prisma.findingAcceptance.create({
+      data: { machineId, testId: t.testId, key: t.key, status: "NOT_APPLICABLE", reason: t.reason, userId: null, username: AUTO_USERNAME },
+    });
+    await logAudit({
+      action: "FINDING_ACCEPTED",
+      resource: "finding",
+      resourceId: a.id,
+      machineId,
+      details: { testId: a.testId, key: a.key, status: a.status, reason: a.reason, automatic: true },
+    });
+  }
+  return todo.length;
 }

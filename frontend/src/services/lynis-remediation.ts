@@ -30,6 +30,8 @@ export interface FindingsAudit {
   findings: LynisFindingView[];
   lynisOutdated: boolean;
   vulnerablePackages: string[];
+  /** LYNIS-AGENT — how Lynis ran (absent from backends before it) */
+  execution?: import("../types").AuditExecutionView;
 }
 
 /** Nexus remediations of the Security tab (one row each). */
@@ -106,6 +108,27 @@ const SSH_NEXUS: Record<string, string> = {
   clientalivecountmax: "2",
   loglevel: "verbose",
 };
+// LYNIS-AGENT — options of the "Harden SSH" screen, UNCHECKED by default: when
+// Lynis still reports them, the gap is deliberate (the reason is shown) and
+// the option is there to close it. MUST match the agent (ssh_harden.go
+// parseSshdParams / sshdHardeningDropin; drift guard in lynis-agent.test.ts).
+export const SSH_OPTIONAL: Record<string, { option: SshOptionKey; value: string; reason: string }> = {
+  maxauthtries: { option: "max_auth_tries_3", value: "3", reason: "maxAuthTries" },
+  allowtcpforwarding: { option: "no_tcp_forwarding", value: "no", reason: "tcpForwarding" },
+  allowagentforwarding: { option: "no_agent_forwarding", value: "no", reason: "agentForwarding" },
+  maxsessions: { option: "max_sessions", value: "2", reason: "maxSessions" },
+};
+export type SshOptionKey = "max_auth_tries_3" | "no_tcp_forwarding" | "no_agent_forwarding" | "max_sessions";
+export interface SshOptions {
+  max_auth_tries_3: boolean;
+  no_tcp_forwarding: boolean;
+  no_agent_forwarding: boolean;
+  /** null = not set (sshd's default, 10); else 1–10. */
+  max_sessions: number | null;
+}
+export const SSH_OPTIONS_DEFAULT: SshOptions = { max_auth_tries_3: false, no_tcp_forwarding: false, no_agent_forwarding: false, max_sessions: null };
+export const MAX_SESSIONS_RANGE = [1, 10] as const;
+
 // Deliberately never changed by Nexus (anti lock-out golden rule).
 const SSH_EXCLUDED: Record<string, string> = {
   permitrootlogin: "lockout",
@@ -135,6 +158,9 @@ const SYSCTL_NEXUS: Record<string, string> = {
   "kernel.dmesg_restrict": "1",
   "fs.protected_hardlinks": "1",
   "fs.protected_symlinks": "1",
+  "fs.protected_fifos": "2",
+  "kernel.sysrq": "0",
+  "kernel.unprivileged_bpf_disabled": "1",
 };
 // …and by `security.disable_core_dumps` (99-nexus-coredump.conf).
 const SYSCTL_COREDUMP: Record<string, string> = { "fs.suid_dumpable": "0" };
@@ -151,6 +177,7 @@ export type Coverage =
   | { status: "nexus"; remedy: RemedyId } // Nexus sets Lynis' preferred value
   | { status: "nexusDiffers"; remedy: RemedyId; nexusValue: string } // Nexus sets another value
   | { status: "excluded"; reason: string } // deliberately not changed
+  | { status: "optional"; remedy: "ssh"; reason: string; nexusValue: string | null; option: SshOptionKey } // deliberate gap, an unchecked option closes it
   | { status: "none" } // nothing in Nexus for it
   | { status: "unknown"; remedy?: RemedyId }; // old agent: no setting detail
 
@@ -166,6 +193,8 @@ export function coverageOf(f: LynisFindingView): Coverage {
     if (!f.field) return { status: "unknown", remedy: "ssh" };
     const k = f.field.toLowerCase();
     if (SSH_EXCLUDED[k]) return { status: "excluded", reason: SSH_EXCLUDED[k] };
+    const opt = SSH_OPTIONAL[k];
+    if (opt && !sameValue(SSH_NEXUS[k] ?? "", f.prefval)) return { status: "optional", remedy: "ssh", reason: opt.reason, nexusValue: SSH_NEXUS[k] ?? null, option: opt.option };
     const v = SSH_NEXUS[k];
     if (v === undefined) return { status: "none" };
     return sameValue(v, f.prefval) ? { status: "nexus", remedy: "ssh" } : { status: "nexusDiffers", remedy: "ssh", nexusValue: v };
@@ -195,7 +224,7 @@ export function remediesOf(testId: string, findings: LynisFindingView[]): Remedy
   const ids: RemedyId[] = [];
   for (const f of findings) {
     const c = coverageOf(f);
-    if ((c.status === "nexus" || c.status === "nexusDiffers" || c.status === "unknown") && c.remedy && !ids.includes(c.remedy)) ids.push(c.remedy);
+    if ((c.status === "nexus" || c.status === "nexusDiffers" || c.status === "unknown" || c.status === "optional") && c.remedy && !ids.includes(c.remedy)) ids.push(c.remedy);
   }
   return ids.map((id) => ({ type: "action", id }));
 }
@@ -329,9 +358,28 @@ export interface AcceptanceView {
   createdAt: string;
 }
 
+/**
+ * LYNIS-AGENT — settings Nexus proposes to mark "not applicable" (one click
+ * opens the acceptance dialog, reason prefilled; the operator confirms). IP
+ * forwarding is marked automatically by the backend when Docker is present
+ * (finding-acceptances.ts AUTO_NOT_APPLICABLE, username AUTO_USERNAME).
+ */
+export const NOT_APPLICABLE_PROPOSALS: Record<string, string> = {
+  "KRNL-6000|kernel.modules_disabled": "modules",
+  "KRNL-6000|net.ipv4.conf.all.forwarding": "forwarding",
+};
+export const AUTO_USERNAME = "Nexus (automatic)";
+
+/** An acceptance Nexus created itself (no user). */
+export function isAutomatic(a: Pick<AcceptanceView, "username">): boolean {
+  return a.username === AUTO_USERNAME;
+}
+
 export interface FindingsResponse {
   audit: FindingsAudit | null;
   diff: FindingsDiffView | null;
+  /** LYNIS-AGENT — why diff is null: fallback audit, new audit method, no reference */
+  comparison?: import("../types").ComparisonStatusView;
   acceptances: AcceptanceView[];
 }
 

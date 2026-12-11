@@ -1,5 +1,6 @@
 import { prisma } from "./database.js";
-import { covers, diffScans, latestTwoScans } from "./finding-acceptances.js";
+import { covers, diffScans, latestComparison } from "./finding-acceptances.js";
+import { pickComparison, REFERENCE_LOOKBACK, type ComparisonStatus } from "./audit-baseline.js";
 import { broadcastToDashboard } from "../websocket/dashboard.js";
 import { dispatchActionSync } from "./action-sync.js";
 import { dispatchNotifications } from "./notifications.js";
@@ -376,8 +377,11 @@ export async function evaluateHardeningAlerts(machineId?: string): Promise<void>
     const latest = await prisma.securityScan.findFirst({
       where: { machineId: machine.id },
       orderBy: { scannedAt: "desc" },
-      select: { hardeningIndex: true },
+      select: { hardeningIndex: true, execution: true },
     });
+    // LYNIS-AGENT — an audit run inside the agent's sandbox (fallback) alerts
+    // on nothing: the machine's alerts keep the state the last clean audit gave.
+    if (latest?.execution === "UNIT_FALLBACK") continue;
     // LYNIS-UX-4 — loaded only when a rule of that type applies
     const needsPosture = rules.some((r) => r.conditionType !== "HARDENING_INDEX_BELOW");
     const posture = needsPosture ? await postureChange(machine.id) : null;
@@ -466,37 +470,41 @@ export async function resolveIpBindingAlerts(machineId: string): Promise<void> {
 
 // ===================== Fire / Resolve =====================
 
-// LYNIS-UX-4 — what the last audit changed: index delta between the last two
-// SCORED audits, and the open (not accepted) warnings absent from the previous
-// audit with findings (by test ID when one of the two had no per-setting detail).
+// LYNIS-UX-4 — what the last audit changed: index delta with the reference
+// SCORED audit, and the open (not accepted) warnings absent from the reference
+// audit with findings (by test ID when one of the two had no per-setting
+// detail). LYNIS-AGENT: the reference follows audit-baseline.ts — nothing is
+// compared for a fallback audit or across a change of method.
 export async function postureChange(machineId: string): Promise<{
   index: number | null;
   previousIndex: number | null;
   delta: number | null;
   newWarnings: Array<{ key: string; testId: string; text: string }>;
   partial: boolean;
+  status: ComparisonStatus;
 }> {
   const scored = await prisma.securityScan.findMany({
     where: { machineId, hardeningIndex: { gte: 0 } },
     orderBy: { scannedAt: "desc" },
-    take: 2,
-    select: { hardeningIndex: true },
+    take: REFERENCE_LOOKBACK,
+    select: { hardeningIndex: true, execution: true },
   });
-  const index = scored[0]?.hardeningIndex ?? null;
-  const previousIndex = scored[1]?.hardeningIndex ?? null;
-  const two = await latestTwoScans(machineId);
+  const ic = pickComparison(scored);
+  const index = ic.current?.hardeningIndex ?? null;
+  const previousIndex = ic.reference?.hardeningIndex ?? null;
+  const fc = await latestComparison(machineId);
   let newWarnings: Array<{ key: string; testId: string; text: string }> = [];
   let partial = false;
-  if (two) {
-    const d = diffScans(two[0], two[1]);
+  if (fc.pair) {
+    const d = diffScans(fc.pair[0], fc.pair[1]);
     partial = d.partial;
     const acc = await prisma.findingAcceptance.findMany({ where: { machineId, revokedAt: null }, select: { testId: true, key: true } });
     const fresh = new Set(d.newKeys);
-    newWarnings = two[0].findings
+    newWarnings = fc.pair[0].findings
       .filter((f) => f.kind === "warning" && fresh.has(f.key) && !acc.some((a) => covers(a, f)))
       .map((f) => ({ key: f.key, testId: f.testId, text: f.text }));
   }
-  return { index, previousIndex, delta: index !== null && previousIndex !== null ? index - previousIndex : null, newWarnings, partial };
+  return { index, previousIndex, delta: index !== null && previousIndex !== null ? index - previousIndex : null, newWarnings, partial, status: ic.status };
 }
 
 async function fireAlert(

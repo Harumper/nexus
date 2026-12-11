@@ -2,6 +2,7 @@ package actions
 
 import (
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"regexp"
@@ -35,7 +36,38 @@ func ssPath() string {
 	return ""
 }
 
-func (a *ListeningServicesAction) Execute(_ map[string]interface{}) (interface{}, error) {
+func (a *ListeningServicesAction) Execute(params map[string]interface{}) (interface{}, error) {
+	return a.ExecuteRequest("", params)
+}
+
+// ExecuteRequest — LYNIS-AGENT: `ss -Htlnp` runs as a transient unit
+// (privhelper task listening-ports, fixed argv, read-only): from the agent's
+// unit (no CAP_SYS_PTRACE) the kernel hides the process of every root daemon
+// and the firewall assistant showed "?". Falls back to the old in-unit call
+// only if the task cannot be started.
+func (a *ListeningServicesAction) ExecuteRequest(rid string, _ map[string]interface{}) (interface{}, error) {
+	if taskIDRe.MatchString(rid) {
+		o, err := RunTask(rid, a.ID(), "listening-ports", nil)
+		if err == nil {
+			return listeningTaskAnswer(o, rid)
+		}
+		log.Printf("[Network] listening-ports task not started (%v): falling back to the in-unit ss", err)
+	}
+	return inUnitListening()
+}
+
+func listeningTaskAnswer(o *TaskOutcome, rid string) (interface{}, error) {
+	if !o.Success {
+		return nil, fmt.Errorf("ss: %s", o.Error)
+	}
+	out, err := readTaskOut(rid)
+	if err != nil {
+		return nil, fmt.Errorf("ss output unavailable: %v", err)
+	}
+	return map[string]interface{}{"services": parseSsListening(string(out)), "execution": "task"}, nil
+}
+
+func inUnitListening() (interface{}, error) {
 	bin := ssPath()
 	if bin == "" {
 		return nil, fmt.Errorf("ss (iproute2) not found")
@@ -50,7 +82,8 @@ func (a *ListeningServicesAction) Execute(_ map[string]interface{}) (interface{}
 		}
 	}
 	return map[string]interface{}{
-		"services": parseSsListening(string(out)),
+		"services":  parseSsListening(string(out)),
+		"execution": "agent-unit",
 	}, nil
 }
 

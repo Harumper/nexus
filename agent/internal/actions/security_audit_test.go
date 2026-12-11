@@ -1,67 +1,110 @@
 package actions
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+)
 
-// Realistic sample of /var/log/lynis-report.dat (flat key=value format).
-const sampleLynisReport = `# Lynis Report
-report_version_major=1
-lynis_version=3.1.2
-report_datetime_start=2025-06-24 10:00:00
-hardening_index=67
-warning[]=SSH-7408|sshd configuration uses weak setting|-|-
-suggestion[]=SSH-7408|Consider hardening SSH configuration|-|text:Harden it|
-suggestion[]=FIRE-4513|Check iptables rules for unused entries|-|-
-firewall_installed=1
-firewall_active=1
-firewall_empty_ruleset=0
-installed_package[]=openssh-server
-`
+// LYNIS-AGENT — the audit answer carries the report's kept lines verbatim
+// (the backend parses them) and maps the task's failures to the stable error
+// prefixes the backend classifies (security-audit-relay.ts).
 
-func TestParseLynisReport(t *testing.T) {
-	out := parseLynisReport([]byte(sampleLynisReport))
+func withTaskState(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	saved := TaskStateDir
+	TaskStateDir = dir
+	t.Cleanup(func() { TaskStateDir = saved })
+	return dir
+}
 
-	if got := out["hardening_index"].(int); got != 67 {
-		t.Errorf("hardening_index = %d, want 67", got)
-	}
-	if got := out["lynis_version"].(string); got != "3.1.2" {
-		t.Errorf("lynis_version = %q, want 3.1.2", got)
-	}
-	if out["firewall_active"].(bool) != true {
-		t.Errorf("firewall_active = false, want true")
-	}
-	if out["firewall_empty_ruleset"].(bool) != false {
-		t.Errorf("firewall_empty_ruleset = true, want false")
-	}
+const auditRID = "req_0123456789abcdef0123456789abcdef"
 
-	warnings := out["warnings"].([]lynisItem)
-	if len(warnings) != 1 {
-		t.Fatalf("warnings len = %d, want 1", len(warnings))
+func TestLynisTaskAnswer_LinesVerbatim(t *testing.T) {
+	dir := withTaskState(t)
+	lines := []string{
+		"warning[]=SSH-7408|sshd option|PermitRootLogin (set YES to (FORCED-COMMANDS-ONLY|NO))|-|",
+		"details[]=SSH-7408|sshd|desc:sshd option MaxAuthTries;field:MaxAuthTries;prefval:3;value:6;|",
+		"hardening_index=63",
 	}
-	if warnings[0].ID != "SSH-7408" {
-		t.Errorf("warning[0].ID = %q, want SSH-7408", warnings[0].ID)
+	os.WriteFile(filepath.Join(dir, auditRID+".out"), []byte(strings.Join(lines, "\n")+"\n"), 0o640)
+	d, err := lynisTaskAnswer(&TaskOutcome{TaskResult: TaskResult{Success: true, ExitCode: 0}}, auditRID)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if warnings[0].Text != "sshd configuration uses weak setting" {
-		t.Errorf("warning[0].Text = %q", warnings[0].Text)
+	m := d.(map[string]interface{})
+	if !reflect.DeepEqual(m["report_lines"], lines) {
+		t.Fatalf("report_lines = %v", m["report_lines"])
 	}
-
-	suggestions := out["suggestions"].([]lynisItem)
-	if len(suggestions) != 2 {
-		t.Fatalf("suggestions len = %d, want 2", len(suggestions))
+	if m["execution"] != "task" {
+		t.Fatalf("execution = %v", m["execution"])
 	}
-	if suggestions[0].ID != "SSH-7408" || suggestions[0].Text != "Consider hardening SSH configuration" {
-		t.Errorf("suggestion[0] = %+v", suggestions[0])
+	for _, k := range []string{"hardening_index", "warnings", "suggestions", "warning_count"} {
+		if _, ok := m[k]; ok {
+			t.Errorf("the agent interpreted the report (%s): the backend does", k)
+		}
 	}
-	if out["suggestion_count"].(int) != 2 {
-		t.Errorf("suggestion_count = %v, want 2", out["suggestion_count"])
+	for _, k := range []string{"ssh_hardened", "sysctl_network_hardened", "docker_present", "fail2ban_active"} {
+		if _, ok := m[k]; !ok {
+			t.Errorf("remediation state %s missing", k)
+		}
 	}
 }
 
-func TestParseLynisReportEmpty(t *testing.T) {
-	out := parseLynisReport([]byte(""))
-	if out["hardening_index"].(int) != -1 {
-		t.Errorf("empty report: hardening_index = %v, want -1", out["hardening_index"])
+func TestLynisTaskAnswer_FailuresKeepTheBackendPrefixes(t *testing.T) {
+	withTaskState(t)
+	for _, c := range []struct {
+		o    TaskResult
+		want string
+	}{
+		{TaskResult{ExitCode: -1, Error: "the task's unit ended without an outcome"}, "Lynis audit interrupted: timeout"},
+		{TaskResult{ExitCode: 127, Error: "lynis not installed: audit unavailable"}, "lynis not installed"},
+		{TaskResult{ExitCode: 1, Error: "Lynis could not run: no fresh report produced"}, "Lynis could not run: no fresh report"},
+		{TaskResult{ExitCode: 1, Error: "output: exists"}, "Lynis could not run: output"},
+	} {
+		_, err := lynisTaskAnswer(&TaskOutcome{TaskResult: c.o}, auditRID)
+		if err == nil || !strings.HasPrefix(err.Error(), c.want) {
+			t.Errorf("%+v → %v (want prefix %q)", c.o, err, c.want)
+		}
 	}
-	if len(out["warnings"].([]lynisItem)) != 0 {
-		t.Errorf("empty report should have 0 warnings")
+	// success but no output file → never an empty "successful" audit
+	if _, err := lynisTaskAnswer(&TaskOutcome{TaskResult: TaskResult{Success: true}}, auditRID); err == nil {
+		t.Error("an audit without its report was answered as a success")
+	}
+}
+
+func TestListeningTaskAnswer(t *testing.T) {
+	dir := withTaskState(t)
+	os.WriteFile(filepath.Join(dir, auditRID+".out"), []byte(`LISTEN 0 4096 0.0.0.0:22 0.0.0.0:* users:(("sshd",pid=812,fd=3))
+LISTEN 0 511 127.0.0.1:5432 0.0.0.0:* users:(("postgres",pid=900,fd=5))
+`), 0o640)
+	d, err := listeningTaskAnswer(&TaskOutcome{TaskResult: TaskResult{Success: true}}, auditRID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svcs := d.(map[string]interface{})["services"].([]listeningService)
+	if len(svcs) != 2 || svcs[0].Process != "sshd" || !svcs[0].IsSSH || svcs[1].Process != "postgres" || svcs[1].Exposed {
+		t.Fatalf("services = %+v", svcs)
+	}
+	if _, err := listeningTaskAnswer(&TaskOutcome{TaskResult: TaskResult{Error: "ss failed"}}, auditRID); err == nil {
+		t.Error("a failed ss answered as a success")
+	}
+}
+
+func TestReadOnlyTasks_ActionsAndOptions(t *testing.T) {
+	if taskActionID(TaskMeta{Type: "lynis-audit"}) != "security.audit" || taskActionID(TaskMeta{Type: "listening-ports"}) != "network.listening_services" {
+		t.Fatal("read-only tasks answer for the wrong action after a re-attach")
+	}
+	if o := optsFor("listening-ports"); !o.quiet {
+		t.Error("listening-ports must not stream progress")
+	}
+	if o := optsFor("lynis-audit"); o.heartbeat != lynisHeartbeat || o.beatLine == nil || o.quiet {
+		t.Error("lynis-audit lost its sign of life")
+	}
+	if _, err := readTaskOut("../../etc/shadow"); err == nil {
+		t.Error("readTaskOut accepted a forged request id")
 	}
 }

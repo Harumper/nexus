@@ -832,7 +832,7 @@ class ApiClient {
   }
 
   async securityScans(id: string, limit = 50) {
-    return this.request<{ scans: import("../types").SecurityScanPoint[] }>(
+    return this.request<{ scans: import("../types").SecurityScanPoint[]; trend?: { status: import("../types").ComparisonStatusView; delta: number | null } }>(
       `/machines/${id}/security/scans?limit=${limit}`
     );
   }
@@ -960,7 +960,7 @@ class ApiClient {
 
   // Generic preview (dry-run) of a remediation: returns the files/directives
   // that would be written, without applying anything.
-  async remediationPreview(id: string, actionId: string) {
+  async remediationPreview(id: string, actionId: string, extra?: Record<string, unknown>) {
     const res = await this.request<{
       success: boolean;
       // Two possible shapes on the agent side:
@@ -974,7 +974,7 @@ class ApiClient {
       };
     }>(`/machines/${id}/actions/sync`, {
       method: "POST",
-      body: JSON.stringify({ action_id: actionId, params: { dry_run: true }, timeout: 15000 }),
+      body: JSON.stringify({ action_id: actionId, params: { ...(extra ?? {}), dry_run: true }, timeout: 15000 }),
     });
 
     const d = res.data;
@@ -985,12 +985,13 @@ class ApiClient {
   }
 
   // SSH hardening with watchdog-revert (confirm within 120s or auto-revert).
-  async sshdHarden(id: string) {
+  // LYNIS-AGENT — options: the "Harden SSH" screen's explicit choices (unchecked = Nexus' defaults).
+  async sshdHarden(id: string, options?: import("./lynis-remediation").SshOptions) {
     return this.request<{ success: boolean; data: { request_id: string; watchdog_expires_at: string } }>(
       `/machines/${id}/actions/sync`,
       {
         method: "POST",
-        body: JSON.stringify({ action_id: "sshd.harden", params: {}, timeout: 30000 }),
+        body: JSON.stringify({ action_id: "sshd.harden", params: options ? { options } : {}, timeout: 30000 }),
       }
     );
   }

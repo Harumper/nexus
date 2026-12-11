@@ -121,19 +121,19 @@ describe.skipIf(!URL)("LYNIS-UX-2 — on a real PostgreSQL", () => {
     const { recordSecurityScan } = await import("../../src/services/security-scan.js");
     const { latestDiff } = await import("../../src/services/finding-acceptances.js");
     await recordSecurityScan(M, { hardening_index: 50, suggestions: [{ id: "SSH-7408", text: "Consider hardening SSH configuration" }, { id: "BOOT-5122", text: "grub password" }] });
-    expect(await latestDiff(M)).toBeNull(); // one audit only
+    expect(await latestDiff(M)).toEqual({ status: "none", diff: null }); // one audit only
     await new Promise((r) => setTimeout(r, 5));
     await recordSecurityScan(M, { hardening_index: 56, report_lines: fixture("2604") });
     const scans = await prisma.securityScan.findMany({ where: { machineId: M }, orderBy: { scannedAt: "asc" }, include: { _count: { select: { findings: true } } } });
     expect(scans.map((s) => [s.findingsSource, s._count.findings > 0])).toEqual([["legacy", true], ["report", true]]);
-    const d = (await latestDiff(M))!;
+    const d = (await latestDiff(M)).diff!;
     expect(d.partial).toBe(true);
     expect(d.resolved.map((r) => r.testId)).toEqual(["BOOT-5122"]);
     expect(d.newKeys.some((k) => k.startsWith("SSH-7408|"))).toBe(false);
     // a third audit (report again): compared setting by setting
     await new Promise((r) => setTimeout(r, 5));
     await recordSecurityScan(M, { hardening_index: 57, report_lines: fixture("2604").filter((l) => !l.includes("MaxAuthTries")) });
-    const d2 = (await latestDiff(M))!;
+    const d2 = (await latestDiff(M)).diff!;
     expect(d2.partial).toBe(false);
     expect(d2.resolved.map((r) => r.key)).toEqual(["SSH-7408|maxauthtries"]);
     expect(d2.newKeys).toEqual([]);

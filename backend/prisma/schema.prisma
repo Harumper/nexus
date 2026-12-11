@@ -220,7 +220,19 @@ model SecurityScan {
   findingsSource String?
   findings       SecurityFinding[]
 
+  // LYNIS-AGENT — how Lynis ran (agent answer's `execution`): TRANSIENT (task
+  // outside the agent sandbox), UNIT_FALLBACK (inside it: possibly skewed,
+  // never compared nor alerted on), LEGACY_AGENT (agent up to 0.4.0, inside the
+  // sandbox; every audit recorded before this column). See audit-baseline.ts.
+  execution AuditExecution @default(LEGACY_AGENT)
+
   @@index([machineId, scannedAt])
+}
+
+enum AuditExecution {
+  TRANSIENT
+  UNIT_FALLBACK
+  LEGACY_AGENT
 }
 
 // LYNIS-UX-2 — one finding of one audit (identity = key: `ID|setting`).

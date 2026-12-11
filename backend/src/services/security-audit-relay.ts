@@ -6,6 +6,8 @@
 // waited for its own timeout and showed "Timed out".
 // Both carry the request_id: a dialog reacts only to its own audit.
 
+import { expandAuditData } from "./lynis-findings.js";
+
 export type SecurityAuditErrorCode =
   | "LYNIS_NOT_INSTALLED"
   | "LYNIS_TIMEOUT"
@@ -62,6 +64,9 @@ export function relaySecurityAuditResponse(
 ): void {
   if (payload.action_id !== "security.audit") return;
   const requestId = payload.request_id ?? null;
+  // LYNIS-AGENT — agents from 0.5.0 send the report's raw lines: the summary
+  // fields are derived once, here, before anything stores or shows the result.
+  if (payload.success && payload.data) payload = { ...payload, data: expandAuditData(payload.data) };
 
   if (payload.success && payload.data) {
     deps.record(machineId, payload.data).catch((err) =>

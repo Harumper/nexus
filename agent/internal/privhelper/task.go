@@ -40,6 +40,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/nexus/agent/internal/lynisreport"
 	"github.com/nexus/agent/internal/security"
 )
 
@@ -83,6 +84,31 @@ var taskTypes = map[string]int{
 	"install_shipper":       30 * 60,
 	"harden_fail2ban":       30 * 60,
 	"enable_auto_updates":   30 * 60,
+	// LYNIS-AGENT — read-only, outside the agent unit's sandbox (its
+	// ProtectHome/PrivateTmp/ReadOnlyPaths and missing CAP_SYS_PTRACE /
+	// CAP_DAC_READ_SEARCH skewed Lynis and hid the process of root daemons).
+	// lynis-audit = the agent's Lynis limit (actions/security_audit.go lynisTimeout).
+	"lynis-audit":     20 * 60,
+	"listening-ports": 60,
+}
+
+// LYNIS-AGENT — the fixed binaries of the read-only tasks (first one present).
+var (
+	lynisBins = []string{"/usr/sbin/lynis", "/usr/bin/lynis"}
+	ssBins    = []string{"/usr/sbin/ss", "/usr/bin/ss"}
+	// the report Lynis writes (a variable for the tests)
+	lynisReportFile = lynisreport.Path
+)
+
+const maxSsOutput = 4 << 20
+
+func firstPresent(paths []string) string {
+	for _, p := range paths {
+		if fileExecutable(p) {
+			return p
+		}
+	}
+	return paths[0] // absent: the step fails with a clear error (see runReadOnlyTask)
 }
 
 // The only sysctl files a task applies (fixed paths, chosen by a token).
@@ -400,15 +426,26 @@ func taskSteps(m *TaskMeta) []taskStep {
 			{name: "apt-get install unattended-upgrades", argv: aptInstall("unattended-upgrades"), skip: absent("/usr/bin/unattended-upgrade", "/usr/bin/unattended-upgrades")},
 			{name: "enable", argv: []string{"/usr/bin/systemctl", "enable", "unattended-upgrades"}},
 		}
+	case "lynis-audit":
+		return []taskStep{{name: "lynis", argv: []string{firstPresent(lynisBins), "audit", "system", "--quick", "--no-colors"}}}
+	case "listening-ports":
+		return []taskStep{{name: "ss", argv: []string{firstPresent(ssBins), "-Htlnp"}}}
 	}
 	return nil
 }
 
 func usesApt(typ string) bool {
-	return typ != "sysctl-apply" && typ != "script"
+	return typ != "sysctl-apply" && typ != "script" && !readOnlyTask(typ)
+}
+
+func readOnlyTask(typ string) bool {
+	return typ == "lynis-audit" || typ == "listening-ports"
 }
 
 func runTaskSteps(m *TaskMeta, logf *os.File) *TaskResult {
+	if readOnlyTask(m.Type) {
+		return runReadOnlyTask(m, logf)
+	}
 	res := &TaskResult{RequestID: m.RequestID, Type: m.Type, Success: true, NeedRestart: []string{}, DpkgAudit: []string{}}
 	for _, st := range taskSteps(m) {
 		if st.skip != nil && st.skip() {
@@ -439,6 +476,120 @@ func runTaskSteps(m *TaskMeta, logf *os.File) *TaskResult {
 		}
 	}
 	return res
+}
+
+// TaskOutPath: the output of a read-only task, for the agent (root:<agent> 0640).
+func TaskOutPath(rid string) string {
+	return filepath.Join(taskStateDir, rid+".out")
+}
+
+// runReadOnlyTask — LYNIS-AGENT: Lynis (its report's kept lines → <id>.out)
+// and ss -Htlnp (its stdout → <id>.out). The output file is written by root,
+// O_EXCL|O_NOFOLLOW, in the root-owned state directory: the agent only reads it.
+func runReadOnlyTask(m *TaskMeta, logf *os.File) *TaskResult {
+	res := &TaskResult{RequestID: m.RequestID, Type: m.Type, NeedRestart: []string{}, DpkgAudit: []string{}}
+	st := taskSteps(m)[0]
+	failWith := func(code int, msg string) *TaskResult {
+		res.Success, res.FailedStep, res.ExitCode, res.Error = false, st.name, code, msg
+		return res
+	}
+	if !fileExecutable(st.argv[0]) {
+		if m.Type == "lynis-audit" {
+			return failWith(127, "lynis not installed: audit unavailable. Provision it (apt install lynis / dnf install lynis) to enable the security audit — the agent does not install any package during an audit (read-only)")
+		}
+		return failWith(127, "ss (iproute2) not found")
+	}
+	fmt.Fprintf(logf, "[nexus-task] run: %s\n", st.name)
+	cmd := exec.Command(st.argv[0], st.argv[1:]...)
+	cmd.Env = taskEnv()
+	cmd.Stdin = nil
+	start := time.Now()
+	var out []byte
+	if m.Type == "listening-ports" {
+		var buf limitedBuffer
+		buf.max = maxSsOutput
+		cmd.Stdout, cmd.Stderr = &buf, logf
+		err := cmd.Run()
+		if err != nil {
+			code := 1
+			if ee, ok := err.(*exec.ExitError); ok {
+				code = ee.ExitCode()
+			}
+			return failWith(code, fmt.Sprintf("ss failed: %v", err))
+		}
+		out = buf.b
+		fmt.Fprintf(logf, "[nexus-task] %d listening sockets\n", bytes.Count(out, []byte("\n")))
+	} else {
+		// Lynis' exit code is not the outcome (warnings may make it non-zero):
+		// a report rewritten by THIS run is.
+		cmd.Stdout, cmd.Stderr = logf, logf
+		runErr := cmd.Run()
+		if ee, ok := runErr.(*exec.ExitError); ok {
+			res.ExitCode = ee.ExitCode()
+		} else if runErr != nil {
+			return failWith(1, fmt.Sprintf("Lynis could not run: %v", runErr))
+		}
+		data, err := readFreshReport(lynisReportFile, start)
+		if err != nil {
+			return failWith(max(res.ExitCode, 1), "Lynis could not run: "+err.Error())
+		}
+		lines := lynisreport.Filter(data)
+		out = []byte(strings.Join(lines, "\n") + "\n")
+		fmt.Fprintf(logf, "[nexus-task] report: %d lines kept\n", len(lines))
+	}
+	if err := writeExclusive(TaskOutPath(m.RequestID), out, 0o640); err != nil {
+		return failWith(1, "output: "+err.Error())
+	}
+	res.Success = true
+	return res
+}
+
+// readFreshReport reads Lynis' report if THIS run rewrote it: a regular file
+// (no link followed), modified after `since`, capped.
+func readFreshReport(path string, since time.Time) ([]byte, error) {
+	f, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		return nil, fmt.Errorf("no report: %v", err)
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil || !fi.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a regular file", path)
+	}
+	// 1 s of slack: some filesystems keep whole-second mtimes
+	if fi.ModTime().Before(since.Add(-time.Second)) {
+		return nil, fmt.Errorf("no fresh report produced (the report predates this run)")
+	}
+	b := make([]byte, 0, 64<<10)
+	buf := make([]byte, 64<<10)
+	for {
+		n, rerr := f.Read(buf)
+		b = append(b, buf[:n]...)
+		if len(b) > lynisreport.MaxReportBytes {
+			return nil, fmt.Errorf("report too large")
+		}
+		if rerr != nil {
+			break
+		}
+	}
+	return b, nil
+}
+
+// limitedBuffer keeps at most max bytes (the rest is dropped, the writer never fails).
+type limitedBuffer struct {
+	b   []byte
+	max int
+}
+
+func (l *limitedBuffer) Write(p []byte) (int, error) {
+	if room := l.max - len(l.b); room > 0 {
+		if len(p) > room {
+			l.b = append(l.b, p[:room]...)
+		} else {
+			l.b = append(l.b, p...)
+		}
+	}
+	return len(p), nil
 }
 
 // needrestartServices: `needrestart -b -r l` (batch, list only) → the services

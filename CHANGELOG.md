@@ -32,6 +32,54 @@ the "Supply chain & agent integrity" section of the README.
   `apt-get install docker.io` removes docker-ce). Closing it needs an agent-side
   simulation (`apt-get -s`) before the removal or install.
 
+### Changed — Lynis audit from the agent's raw report, outside its sandbox (LYNIS-AGENT)
+- New agent version (ships in v0.5.0 with GO-2). The audit answer carries the
+  raw lines of `lynis-report.dat` for a fixed list of keys (findings, details,
+  vulnerable packages, hardening index, Lynis version, dates, OS name, test
+  lists, exception/manual events, firewall state) — never the host inventory
+  (hostname, installed packages, network data…). The agent no longer interprets
+  them: the backend derives the summary (`expandAuditData`). Agents up to 0.4.0
+  are still understood, with the previous (degraded) findings sheet.
+- Lynis now runs as a transient task (`lynis-audit`), and the listening ports
+  as another (`listening-ports`, `ss -Htlnp`): no argument at all, fixed
+  binaries, re-attached after an agent restart, logged like the apt tasks. If
+  the task cannot start, the agent falls back to the previous path and says so
+  (`execution`). Measured on the same systemd host (Lynis 3.0.9, Ubuntu 24.04,
+  two runs per path, identical within each path): same 235 tests run, same
+  218 skipped, same warning; the task path sees **two more suggestions**
+  (FILE-6310: /home and /tmp on separate partitions — the sandbox hid the
+  mounts), hardening index **59 instead of 61**. The index of a machine may
+  therefore drop by a few points at the first audit with this agent: the
+  previous one was slightly optimistic.
+- The firewall assistant shows the process behind each listening port
+  (`sshd`, `systemd-resolve`…) instead of `?`.
+- "Harden SSH" offers four explicit options, unchecked by default:
+  `MaxAuthTries 3`, `AllowTcpForwarding no`, `AllowAgentForwarding no`,
+  `MaxSessions` (1–10). Nexus's defaults do not change. The preview shows the
+  exact drop-in for the chosen options; the agent refuses any unknown option or
+  wrong type. On the Lynis sheet these settings read "deliberate gap" with the
+  reason, and point to the option.
+- sysctl hardening adds `fs.protected_fifos = 2`, `kernel.sysrq = 0` and
+  `kernel.unprivileged_bpf_disabled = 1` (the last one cannot be undone
+  without a reboot — said in the preview).
+- Each audit records how Lynis ran: transient task, fallback inside the
+  agent's sandbox, or an agent up to 0.4.0 (migration: every existing audit =
+  the latter). A fallback audit is flagged on the Security tab and the sheet
+  ("possibly skewed"), never raises an index-drop or new-warning alert, and is
+  never used as a comparison baseline: the next audit is compared with the
+  last clean one. When the mode changes between two audits (the first audit
+  with this agent), nothing is compared or alerted on ("new audit method:
+  difference not compared") and that audit becomes the new baseline — same
+  rule for the alerts, the sheet, the trend and the fleet view's Δ.
+- Known limit: when the method changes, a real degradation at the same time is
+  not reported that once (it is detected at the next audit;
+  HARDENING_INDEX_BELOW stays active).
+- IP forwarding (KRNL-6000) is marked "not applicable" automatically when
+  Docker is present on the machine — a normal acceptance by "Nexus
+  (automatic)", audited, created once and never put back after an operator
+  revokes it. `kernel.modules_disabled` gets a "Mark not applicable…" button
+  with a prefilled reason.
+
 ### Security — agent built with Go 1.26.12 (GO-2)
 - `govulncheck` found three Go standard-library vulnerabilities reachable from
   the agent's code, fixed in Go 1.26.12: GO-2026-7049 (HTTPS proxy HTTP/2

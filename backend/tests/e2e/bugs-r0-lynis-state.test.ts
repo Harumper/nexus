@@ -209,7 +209,7 @@ describe("BUGS-R0 2b — case 2: Lynis removed BY HAND while the known state say
     await recordToolState("m1", "lynis", { installed: true, version: "3.0.9", path: "/usr/sbin/lynis", source: "RECHECK" });
     expect(lynisView(await stateOf())).toBe("present");
     // apt remove lynis on the host, then the audit: agent 0.3.0's real answer
-    const agentError = read("agent/internal/actions/security_audit.go").match(/fmt\.Errorf\("(lynis not installed[^"]*)"/)![1];
+    const agentError = read("agent/internal/actions/security_audit.go").match(/(?:fmt\.Errorf\(|Msg = )"(lynis not installed[^"]*)"/)![1];
     expect(classifySecurityAuditError(agentError).code).toBe("LYNIS_NOT_INSTALLED");
     relaySecurityAuditResponse(
       "m1",

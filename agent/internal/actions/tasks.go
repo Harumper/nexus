@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -218,8 +219,65 @@ func aptPercent() func(string) int {
 	}
 }
 
+// taskRunOpts — how a task's progress is reported (LYNIS-AGENT: Lynis has its
+// own percent heuristic and a sign of life during its silent phases; the
+// listening-ports task reports nothing, it lasts a fraction of a second).
+type taskRunOpts struct {
+	percent   func() func(string) int
+	quiet     bool
+	heartbeat time.Duration
+	beatLine  func(elapsed time.Duration) string
+}
+
+func optsFor(typ string) taskRunOpts {
+	switch typ {
+	case "lynis-audit":
+		return taskRunOpts{
+			percent:   lynisPercent,
+			heartbeat: lynisHeartbeat,
+			beatLine: func(el time.Duration) string {
+				return fmt.Sprintf("… audit still running (%s elapsed, limit %s)", el.Round(time.Second), lynisTimeout)
+			},
+		}
+	case "listening-ports":
+		return taskRunOpts{quiet: true}
+	}
+	return taskRunOpts{percent: aptPercent}
+}
+
+// lynisPercent: the old heuristic of the in-unit audit (a line ≈ a step).
+func lynisPercent() func(string) int {
+	n := 0
+	return func(string) int {
+		n++
+		return min(5+n/4, 95)
+	}
+}
+
+// TaskOutPath — LYNIS-AGENT: a read-only task's output (written by root).
+func TaskOutPath(rid string) string {
+	return filepath.Join(TaskStateDir, rid+".out")
+}
+
+// readTaskOut reads a read-only task's output (capped).
+func readTaskOut(rid string) ([]byte, error) {
+	if !taskIDRe.MatchString(rid) {
+		return nil, fmt.Errorf("invalid request id")
+	}
+	f, err := os.Open(TaskOutPath(rid))
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return io.ReadAll(io.LimitReader(f, 8<<20))
+}
+
 // RunTask launches (or re-attaches to) a task and follows it to its end.
 func RunTask(rid, actionID, typ string, args []string) (*TaskOutcome, error) {
+	return runTask(rid, actionID, typ, args, optsFor(typ))
+}
+
+func runTask(rid, actionID, typ string, args []string, opt taskRunOpts) (*TaskOutcome, error) {
 	if actionID != taskActionID(TaskMeta{Type: typ, Target: firstArg(args)}) && allowedOverride(typ, actionID) && taskIDRe.MatchString(rid) {
 		_ = os.MkdirAll(taskActionDir, 0o700)
 		_ = os.WriteFile(filepath.Join(taskActionDir, rid), []byte(actionID), 0o600)
@@ -230,15 +288,48 @@ func RunTask(rid, actionID, typ string, args []string) (*TaskOutcome, error) {
 		return nil, err
 	}
 	log.Printf("[Task] %s %s (%s) %s", actionID, rid, typ, map[bool]string{true: "re-attached", false: "started"}[attached])
-	pct := aptPercent()
-	o := followTask(rid, func(line string) {
+	var onLine func(string)
+	last := 0
+	var mu sync.Mutex
+	send := func(line string, p int) {
 		if OnTaskProgress != nil {
-			OnTaskProgress(rid, actionID, line, pct(line))
+			OnTaskProgress(rid, actionID, line, p)
 		}
-	})
+	}
+	if !opt.quiet {
+		pct := opt.percent()
+		onLine = func(line string) {
+			mu.Lock()
+			last = pct(line)
+			p := last
+			mu.Unlock()
+			send(line, p)
+		}
+	}
+	stop := make(chan struct{})
+	if !opt.quiet && opt.heartbeat > 0 && opt.beatLine != nil {
+		start := time.Now()
+		go func() {
+			t := time.NewTicker(opt.heartbeat)
+			defer t.Stop()
+			for {
+				select {
+				case <-stop:
+					return
+				case <-t.C:
+					mu.Lock()
+					p := last
+					mu.Unlock()
+					send(opt.beatLine(time.Since(start)), p)
+				}
+			}
+		}()
+	}
+	o := followTask(rid, onLine)
+	close(stop)
 	o.Attached = attached
-	if OnTaskProgress != nil {
-		OnTaskProgress(rid, actionID, "Done.", 100)
+	if !opt.quiet {
+		send("Done.", 100)
 	}
 	if !o.Success {
 		log.Printf("[Task] %s %s FAILED: step=%q exit=%d %s dpkg_audit=%v", actionID, rid, o.FailedStep, o.ExitCode, o.Error, o.DpkgAudit)
@@ -415,6 +506,10 @@ func taskActionID(m TaskMeta) string {
 		return "security.harden_fail2ban"
 	case "enable_auto_updates":
 		return "security.enable_auto_updates"
+	case "lynis-audit":
+		return "security.audit"
+	case "listening-ports":
+		return "network.listening_services"
 	}
 	return ""
 }
@@ -458,6 +553,10 @@ func buildTaskAnswer(m TaskMeta, o *TaskOutcome) (interface{}, error) {
 		}))
 	case "enable_auto_updates":
 		return failIfNot(o, "unattended-upgrades", taskData(o, map[string]interface{}{"auto_updates_active": autoUpdatesActive(), "config": autoUpdatesConfPath}))
+	case "lynis-audit":
+		return lynisTaskAnswer(o, m.RequestID)
+	case "listening-ports":
+		return listeningTaskAnswer(o, m.RequestID)
 	}
 	return nil, fmt.Errorf("unknown task type %q", m.Type)
 }

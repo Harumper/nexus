@@ -332,6 +332,19 @@ The agent's power is root (claim A), but its *surface* is narrow and verified.
   copy of the verified bytes (the agent can no longer swap the file between the
   check and the exec — the old `sudo /bin/bash nexus-script-*.sh` line ran whatever
   the file held at exec time); systemd kills it at its timeout (`RuntimeMaxSec`).
+  **Two read-only types (LYNIS-AGENT):** `lynis-audit` (`lynis audit system
+  --quick --no-colors`, 20 min) and `listening-ports` (`ss -Htlnp`, 60 s) take
+  **no argument at all** (any extra one is refused), resolve their binary among
+  fixed paths, and write their result to a root-owned
+  `/var/lib/nexus-tasks/<id>.out` (`O_EXCL|O_NOFOLLOW`, 0640 root:nexus-agent).
+  For Lynis, `.out` holds only the lines of `/var/log/lynis-report.dat` whose key
+  is in a fixed list (`agent/internal/lynisreport`: findings, index, version,
+  dates, test lists, events — never the host inventory such as hostname,
+  installed packages or network data), read `O_NOFOLLOW`, regular file, newer
+  than the run, ≤ 8 MiB. Out of the sandbox, Lynis sees the real `/proc` and
+  `ss` names the processes (in the unit it printed `?`). If the task cannot
+  start, the agent falls back to the old in-unit path (`sudo lynis` / `sudo ss`,
+  sudoers lines kept), and says so in the answer (`execution`).
 
 > **For the auditor.** `agent/internal/privhelper/task.go` (`validateTask`,
 > `systemdRunArgv`, `taskSteps`, `inOwnTaskUnit`, `openTaskLog`, `prepareScript`);

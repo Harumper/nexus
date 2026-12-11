@@ -211,14 +211,76 @@ function fromLegacy(data: Record<string, unknown>): NormalizedAudit {
   return { source: "legacy", findings: dedupe(findings), lynisOutdated, vulnerablePackages: [] };
 }
 
+function reportLines(d: Record<string, unknown>): string[] | null {
+  const lines = d.report_lines;
+  if (!Array.isArray(lines)) return null;
+  const ok = lines.filter((l): l is string => typeof l === "string" && l.includes("="));
+  return ok.length > 0 ? ok : null;
+}
+
 /** The findings of an audit result (`security.audit`'s data), whatever the agent version. */
 export function normalizeAudit(data: unknown): NormalizedAudit {
   const d = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
-  const lines = d.report_lines;
-  if (Array.isArray(lines) && lines.some((l) => typeof l === "string" && /^(warning|suggestion)\[\]=/.test(l))) {
-    return fromReportLines(lines.filter((l): l is string => typeof l === "string"));
-  }
+  const lines = reportLines(d);
+  if (lines) return fromReportLines(lines);
   return fromLegacy(d);
+}
+
+/**
+ * LYNIS-AGENT — from agent 0.5.0 the audit answer carries the report's lines
+ * only (`report_lines`, a fixed set of keys, verbatim) + the remediation state:
+ * the summary every reader expects (hardening index, version, counts, the
+ * legacy `{id, text}` lists, firewall, dates) is derived HERE, once, when the
+ * answer arrives (security-audit-relay.ts). An answer without `report_lines`
+ * (agents up to 0.4.0) is returned unchanged.
+ */
+export function expandAuditData<T>(data: T): T {
+  if (!data || typeof data !== "object") return data;
+  const d = data as Record<string, unknown>;
+  const lines = reportLines(d);
+  if (!lines) return data;
+  const scalars: Record<string, string> = {};
+  const warnings: Array<{ id: string; text: string }> = [];
+  const suggestions: Array<{ id: string; text: string }> = [];
+  const exceptions: string[] = [];
+  const manual: string[] = [];
+  for (const line of lines) {
+    const eq = line.indexOf("=");
+    const k = line.slice(0, eq).trim();
+    const v = line.slice(eq + 1);
+    if (k === "warning[]" || k === "suggestion[]") {
+      const p = parseFindingValue(v);
+      if (!p) continue;
+      const item = { id: p.testId, text: p.text || p.detail || "" };
+      (k === "warning[]" ? warnings : suggestions).push(item);
+    } else if (k === "exception_event[]") {
+      exceptions.push(v.trim());
+    } else if (k === "manual_event[]") {
+      manual.push(v.trim());
+    } else if (!k.endsWith("[]")) {
+      scalars[k] = v.trim(); // the last value of a scalar key wins
+    }
+  }
+  const idx = /^\d+$/.test(scalars.hardening_index ?? "") ? Number(scalars.hardening_index) : -1;
+  const count = (v: string | undefined) => (v ? v.split("|").filter((x) => x.trim() !== "").length : null);
+  return {
+    ...d,
+    hardening_index: idx,
+    lynis_version: scalars.lynis_version ?? "",
+    os_fullname: scalars.os_fullname ?? null,
+    scan_date: scalars.report_datetime_start ?? "",
+    scan_end: scalars.report_datetime_end ?? null,
+    warnings,
+    suggestions,
+    warning_count: warnings.length,
+    suggestion_count: suggestions.length,
+    firewall_active: scalars.firewall_active === "1",
+    firewall_empty_ruleset: scalars.firewall_empty_ruleset === "1",
+    tests_executed: count(scalars.tests_executed),
+    tests_skipped: count(scalars.tests_skipped),
+    exception_events: exceptions,
+    manual_events: manual,
+  } as T;
 }
 
 /** Exported for tests: a test ID is well formed (the CISOfy control page exists for it). */

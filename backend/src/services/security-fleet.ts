@@ -8,6 +8,7 @@
 
 import { prisma } from "./database.js";
 import { covers } from "./finding-acceptances.js";
+import { pickComparison, type AuditExecution, type ComparisonStatus } from "./audit-baseline.js";
 import { scheduleSummaries, type ScheduleSummary } from "./audit-scheduler.js";
 
 /** An audit older than this is flagged as stale (a weekly schedule + 1 day margin). */
@@ -23,6 +24,8 @@ export interface FleetScan {
   lynisVersion: string | null;
   scannedAt: Date;
   findingsSource: string | null;
+  /** LYNIS-AGENT — how Lynis ran (absent = LEGACY_AGENT) */
+  execution?: AuditExecution;
 }
 
 export interface FleetFinding {
@@ -53,8 +56,12 @@ export interface FleetRow {
   stale: boolean;
   /** null = no audit, or the audit had no score */
   hardeningIndex: number | null;
-  /** index change since the previous audit; null = no previous scored audit */
+  /** index change since the reference audit (audit-baseline.ts); null = not compared (see deltaStatus) */
   delta: number | null;
+  /** LYNIS-AGENT — why there is (no) delta: compared | fallback | method_changed | none */
+  deltaStatus: ComparisonStatus;
+  /** how the last audit ran; null = no audit */
+  execution: AuditExecution | null;
   /** open findings (accepted excluded); null = the last audit predates LYNIS-UX-2 (see raw) */
   open: { warnings: number; suggestions: number } | null;
   /** Lynis' own counts of the last audit (accepted included) */
@@ -112,10 +119,15 @@ export function buildFleetView(
   const staleMs = STALE_AFTER_DAYS * 86_400_000;
 
   const rows: FleetRow[] = machines.map((m) => {
-    const [last, prev] = byMachine.get(m.id) ?? [];
+    const list = byMachine.get(m.id) ?? [];
+    const last = list[0];
     const scored = (s?: FleetScan) => (s && s.hardeningIndex >= 0 ? s.hardeningIndex : null);
     const idx = scored(last);
-    const prevIdx = scored(prev);
+    // LYNIS-AGENT — the reference: last clean SCORED audit, same method
+    const cmp = pickComparison(
+      list.filter((s, i) => i === 0 || s.hardeningIndex >= 0).map((s) => ({ ...s, execution: s.execution ?? ("LEGACY_AGENT" as const) })),
+    );
+    const prevIdx = cmp.status === "compared" ? scored(cmp.reference ?? undefined) : null;
     const open = last && last.findingsSource ? openBy.get(m.id) ?? [] : null;
     return {
       machineId: m.id,
@@ -127,6 +139,8 @@ export function buildFleetView(
       stale: !last || now.getTime() - last.scannedAt.getTime() > staleMs,
       hardeningIndex: idx,
       delta: idx !== null && prevIdx !== null ? idx - prevIdx : null,
+      deltaStatus: cmp.status,
+      execution: last ? last.execution ?? "LEGACY_AGENT" : null,
       open: open ? { warnings: open.filter((f) => f.kind === "warning").length, suggestions: open.filter((f) => f.kind !== "warning").length } : null,
       raw: last ? { warnings: last.warningCount, suggestions: last.suggestionCount } : null,
       accepted: acceptedCount.get(m.id) ?? 0,
@@ -160,12 +174,13 @@ export async function loadFleetView(now = new Date()): Promise<FleetView> {
     select: { id: true, name: true, os: true, osVersion: true, status: true },
     orderBy: { name: "asc" },
   });
-  const sel = { id: true, machineId: true, hardeningIndex: true, warningCount: true, suggestionCount: true, lynisVersion: true, scannedAt: true, findingsSource: true } as const;
-  // latest scan per machine, then the one before it
+  const sel = { id: true, machineId: true, hardeningIndex: true, warningCount: true, suggestionCount: true, lynisVersion: true, scannedAt: true, findingsSource: true, execution: true } as const;
+  // latest scan per machine, then its possible reference: the latest earlier
+  // SCORED audit not run in the fallback (audit-baseline.ts)
   const latest = await prisma.securityScan.findMany({ distinct: ["machineId"], orderBy: [{ machineId: "asc" }, { scannedAt: "desc" }], select: sel });
   const previous = latest.length
     ? await prisma.securityScan.findMany({
-        where: { id: { notIn: latest.map((s) => s.id) } },
+        where: { id: { notIn: latest.map((s) => s.id) }, hardeningIndex: { gte: 0 }, execution: { not: "UNIT_FALLBACK" } },
         distinct: ["machineId"],
         orderBy: [{ machineId: "asc" }, { scannedAt: "desc" }],
         select: sel,

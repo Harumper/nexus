@@ -1,6 +1,8 @@
 import { prisma } from "./database.js";
 import { evaluateHardeningAlerts } from "./alert-engine.js";
 import { normalizeAudit } from "./lynis-findings.js";
+import { applyAutoAcceptances } from "./finding-acceptances.js";
+import { executionOf } from "./audit-baseline.js";
 
 // Raw data returned by the security.audit agent action.
 export interface AuditData {
@@ -36,6 +38,7 @@ export async function recordSecurityScan(machineId: string, data: AuditData): Pr
       sshHardened: !!data.ssh_hardened,
       firewallActive: !!data.firewall_active,
       findingsSource: n.source,
+      execution: executionOf(data),
       findings: {
         create: n.findings.map((f) => ({
           machineId,
@@ -52,6 +55,8 @@ export async function recordSecurityScan(machineId: string, data: AuditData): Pr
     },
   });
   await pruneOldFindings(machineId);
+  // LYNIS-AGENT — e.g. IP forwarding with Docker present: "not applicable", automatically.
+  await applyAutoAcceptances(machineId, n.findings, data);
 
   // The score just measured may cross an alert threshold.
   await evaluateHardeningAlerts(machineId);

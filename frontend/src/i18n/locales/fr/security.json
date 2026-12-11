@@ -115,7 +115,8 @@
     "title": "Tendance de l'indice",
     "seriesName": "Indice",
     "deltaUp": "▲ +{{delta}} depuis le dernier scan",
-    "deltaDown": "▼ {{delta}} depuis le dernier scan"
+    "deltaDown": "▼ {{delta}} depuis le dernier scan",
+    "methodChanged": "Nouvelle méthode d'audit : écart non comparé"
   },
   "toasts": {
     "f2bConfigured": "fail2ban configuré.",
@@ -224,7 +225,8 @@
       "nexus": "Corrigé par « {{remedy}} »",
       "nexusDiffers": "« {{remedy}} » met {{value}} (pas la valeur de Lynis)",
       "unknown": "Réglage non précisé par cette version d'agent",
-      "none": "Pas couvert par Nexus"
+      "none": "Pas couvert par Nexus",
+      "optional": "Écart volontaire : {{reason}} — option disponible dans « Durcir SSH »"
     },
     "excluded": {
       "lockout": "Jamais modifié par Nexus : risque de blocage de l'accès SSH",
@@ -299,7 +301,9 @@
       "showResolved": "voir les résolus",
       "hideResolved": "masquer les résolus",
       "none": "Comparaison disponible à partir du prochain audit.",
-      "new": "nouveau"
+      "new": "nouveau",
+      "methodChanged": "Nouvelle méthode d'audit : écart non comparé. Cet audit sert de référence au prochain.",
+      "fallback": "Audit en repli (bac à sable de l'agent) : non comparé, il ne sert pas de référence."
     },
     "accept": {
       "section": "Acceptés",
@@ -322,7 +326,23 @@
       "wholeTest": "tout le test",
       "revoke": "Révoquer",
       "toastAccepted": "Constat accepté",
-      "toastRevoked": "Acceptation révoquée"
+      "toastRevoked": "Acceptation révoquée",
+      "proposeNA": "Marquer non applicable…",
+      "byNexus": "marqué automatiquement par Nexus le {{date}}"
+    },
+    "optional": {
+      "maxAuthTries": "Nexus met {{value}} (un utilisateur avec plusieurs clés dans son agent SSH n'est pas bloqué au 3e essai)",
+      "tcpForwarding": "les redirections de port (tunnels SSH) restent permises, beaucoup d'usages légitimes en dépendent",
+      "agentForwarding": "le transfert d'agent reste permis (rebond par une machine intermédiaire)",
+      "maxSessions": "le nombre de sessions par connexion reste celui de sshd (10) : le multiplexage (ControlMaster, IDE distants) en ouvre plusieurs"
+    },
+    "proposal": {
+      "modules": "kernel.modules_disabled=1 empêche tout chargement de module noyau jusqu'au prochain redémarrage (pilotes, Docker, VPN) : non applicable sur cette machine.",
+      "forwarding": "Cette machine route du trafic (Docker, VPN, routeur) : elle a besoin du forwarding IP."
+    },
+    "auto": {
+      "forwarding": "Docker est présent sur cette machine : il a besoin du forwarding IP (net.ipv4.conf.all.forwarding = 1) pour le réseau de ses conteneurs.",
+      "modules": "kernel.modules_disabled=1 empêcherait tout chargement de module noyau."
     }
   },
   "fleet": {
@@ -364,6 +384,10 @@
       "dynamic": "dynamique",
       "add": "Planifier",
       "noSchedule": "pas de planning"
+    },
+    "delta": {
+      "method_changed": "Nouvelle méthode d'audit : écart non comparé",
+      "fallback": "Dernier audit lancé dans le bac à sable de l'agent : possiblement faussé, non comparé"
     }
   },
   "schedule": {
@@ -399,5 +423,27 @@
     "utcDay": "{{day}} {{time}} UTC",
     "localZone": "Heure locale de ce navigateur ({{tz}}) ; le planning est enregistré en UTC.",
     "dstShift": "Au changement d'heure été/hiver, l'audit garde son heure UTC : son heure locale se décale d'une heure (l'affichage suit)."
+  },
+  "sshOptions": {
+    "title": "Options (décochées par défaut)",
+    "intro": "Valeurs par défaut de Nexus inchangées. Chaque option peut gêner un usage légitime : cochez-la en connaissance de cause. Le contenu ci-dessous suit vos choix.",
+    "max_auth_tries_3": {
+      "directive": "MaxAuthTries 3",
+      "hint": "Au lieu de 4. Un utilisateur dont l'agent SSH propose plusieurs clés peut être refusé avant d'essayer la bonne."
+    },
+    "no_tcp_forwarding": {
+      "directive": "AllowTcpForwarding no",
+      "hint": "Interdit les tunnels SSH (ssh -L / -R / -D) : accès à une base, un tableau de bord distant…"
+    },
+    "no_agent_forwarding": {
+      "directive": "AllowAgentForwarding no",
+      "hint": "Interdit ssh -A : plus de rebond vers une autre machine avec vos clés locales."
+    },
+    "max_sessions": {
+      "hint": "Sessions par connexion (défaut de sshd : 10). Le multiplexage (ControlMaster, IDE distants, scp pendant un shell) en ouvre plusieurs."
+    }
+  },
+  "auditFallback": {
+    "banner": "Audit lancé dans le bac à sable de l'agent : résultat possiblement faussé."
   }
 }

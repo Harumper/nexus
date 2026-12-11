@@ -2,6 +2,7 @@
 // settings inside, sorted by simple stated rules (services/lynis-remediation.ts):
 // fixable in one click by Nexus, high impact, the rest.
 import { useMemo, useState } from "react";
+import type { ComparisonStatusView } from "../types";
 import { formatDateTime } from "../lib/format";
 import { Dialog, Textarea, Button } from "./ui";
 import { useTranslation } from "react-i18next";
@@ -24,6 +25,8 @@ import {
   type FindingsDiffView,
   isNewFinding,
   splitAccepted,
+  isAutomatic,
+  NOT_APPLICABLE_PROPOSALS,
 } from "../services/lynis-remediation";
 
 interface AcceptTarget {
@@ -31,6 +34,8 @@ interface AcceptTarget {
   /** null = the whole test */
   key: string | null;
   label: string;
+  /** LYNIS-AGENT — a proposed "not applicable" (reason prefilled). */
+  proposal?: string;
 }
 
 interface Props {
@@ -42,6 +47,8 @@ interface Props {
   onReboot?: () => void;
   /** LYNIS-UX-2 — comparison with the previous audit (null: fewer than two audits with findings). */
   diff?: FindingsDiffView | null;
+  /** LYNIS-AGENT — why diff is null (fallback audit, new audit method, no reference) */
+  comparison?: ComparisonStatusView;
   acceptances?: AcceptanceView[];
   /** OPERATOR / ADMIN: may accept a finding or revoke an acceptance. */
   canAccept?: boolean;
@@ -52,7 +59,7 @@ interface Props {
 const SECTIONS = [1, 2, 3] as const;
 
 export default function LynisFindings(props: Props) {
-  const { audit, flags, diff = null, acceptances = [], canAccept = false, onAccept, onRevoke } = props;
+  const { audit, flags, diff = null, comparison, acceptances = [], canAccept = false, onAccept, onRevoke } = props;
   const { t } = useTranslation("security");
   // LYNIS-UX-2: accepted findings are out of the priorities, listed apart (hidden by default)
   const split = useMemo(() => splitAccepted(audit.findings, acceptances), [audit.findings, acceptances]);
@@ -81,6 +88,11 @@ export default function LynisFindings(props: Props) {
         <h3 className="text-sm font-semibold text-foreground">{t("lynisFindings.title", { count: split.open.length })}</h3>
         {audit.source === "legacy" && <span className="text-xs text-muted-foreground">{t("lynisFindings.legacyNote")}</span>}
       </div>
+      {audit.execution === "UNIT_FALLBACK" && (
+        <div className="text-xs flex items-center gap-1" style={{ color: "var(--nx-warning)" }} data-testid="lynis-fallback">
+          <AlertTriangle className="w-3.5 h-3.5" /> {t("auditFallback.banner")}
+        </div>
+      )}
       {diff ? (
         <div className="text-xs text-muted-foreground" data-testid="lynis-diff">
           {t("lynisFindings.diff.summary", { date: formatDateTime(diff.previousAt), added: newCount, resolved: diff.resolved.length })}
@@ -105,7 +117,13 @@ export default function LynisFindings(props: Props) {
           )}
         </div>
       ) : (
-        <div className="text-xs text-muted-foreground" data-testid="lynis-diff-none">{t("lynisFindings.diff.none")}</div>
+        <div className="text-xs text-muted-foreground" data-testid="lynis-diff-none">
+          {comparison === "method_changed"
+            ? t("lynisFindings.diff.methodChanged")
+            : comparison === "fallback"
+              ? t("lynisFindings.diff.fallback")
+              : t("lynisFindings.diff.none")}
+        </div>
       )}
       {groups.length === 0 && <div className="text-sm text-muted-foreground" data-testid="lynis-findings-empty">{t("lynisFindings.none")}</div>}
       {SECTIONS.map((p) => {
@@ -152,10 +170,15 @@ export default function LynisFindings(props: Props) {
                         <li key={f.key}>{f.field ?? f.detail ?? f.text}</li>
                       ))}
                     </ul>
-                    <span className="block text-xs text-muted-foreground">
-                      {t(`lynisFindings.accept.status.${a.status}`)} · {t("lynisFindings.accept.by", { user: a.username ?? "?", date: formatDateTime(a.createdAt) })}
+                    <span className="block text-xs text-muted-foreground" data-testid={`accepted-by-${a.id}`}>
+                      {t(`lynisFindings.accept.status.${a.status}`)} ·{" "}
+                      {isAutomatic(a)
+                        ? t("lynisFindings.accept.byNexus", { date: formatDateTime(a.createdAt) })
+                        : t("lynisFindings.accept.by", { user: a.username ?? "?", date: formatDateTime(a.createdAt) })}
                     </span>
-                    <span className="block text-xs text-foreground">« {a.reason} »</span>
+                    <span className="block text-xs text-foreground">
+                      « {isAutomatic(a) && a.key && NOT_APPLICABLE_PROPOSALS[a.key] ? t(`lynisFindings.auto.${NOT_APPLICABLE_PROPOSALS[a.key]}`) : a.reason} »
+                    </span>
                   </div>
                   {canAccept && onRevoke && (
                     <button className="shrink-0 text-xs underline" onClick={() => void onRevoke(a.id)} data-testid={`revoke-${a.id}`}>
@@ -176,7 +199,8 @@ export default function LynisFindings(props: Props) {
 function AcceptDialog({ target, onClose, onAccept }: { target: AcceptTarget; onClose: () => void; onAccept: NonNullable<Props["onAccept"]> }) {
   const { t } = useTranslation("security");
   const [status, setStatus] = useState<AcceptanceView["status"]>("NOT_APPLICABLE");
-  const [reason, setReason] = useState("");
+  // LYNIS-AGENT — a proposed "not applicable": the reason is prefilled, the operator confirms or edits it
+  const [reason, setReason] = useState(target.proposal ? t(`lynisFindings.proposal.${target.proposal}`) : "");
   const [saving, setSaving] = useState(false);
   const ok = reason.trim().length >= 3 && reason.trim().length <= 500;
   const submit = async () => {
@@ -312,6 +336,11 @@ function GroupCard({ g, audit, flags, onRemediate, onOpenUpdates, onReboot, diff
                   hideSolution={!!shared}
                   isNew={g.findings.length > 1 && isNewFinding(f, diff ?? null)}
                   onAccept={onAsk && g.findings.length > 1 ? () => onAsk({ testId: f.testId, key: f.key, label: `${f.testId} — ${f.field ?? f.detail ?? f.text}` }) : undefined}
+                  onProposeNA={
+                    onAsk && NOT_APPLICABLE_PROPOSALS[f.key]
+                      ? () => onAsk({ testId: f.testId, key: f.key, label: `${f.testId} — ${f.field ?? f.detail ?? f.text}`, proposal: NOT_APPLICABLE_PROPOSALS[f.key] })
+                      : undefined
+                  }
                 />
               ))}
             </ul>
@@ -324,7 +353,7 @@ function GroupCard({ g, audit, flags, onRemediate, onOpenUpdates, onReboot, diff
   );
 }
 
-function FindingLine({ f, flags, hideSolution, isNew, onAccept }: { f: LynisFindingView; flags: PostureFlags; hideSolution: boolean; isNew: boolean; onAccept?: () => void }) {
+function FindingLine({ f, flags, hideSolution, isNew, onAccept, onProposeNA }: { f: LynisFindingView; flags: PostureFlags; hideSolution: boolean; isNew: boolean; onAccept?: () => void; onProposeNA?: () => void }) {
   const { t } = useTranslation("security");
   const c: Coverage = coverageOf(f);
   const setting = f.field ? (
@@ -339,7 +368,13 @@ function FindingLine({ f, flags, hideSolution, isNew, onAccept }: { f: LynisFind
       ? { icon: isOneClick(f, flags) ? Zap : Check, color: "var(--nx-success)", label: t(`lynisFindings.coverage.nexus`, { remedy: t(`lynisFindings.remedy.${c.remedy}`) }) }
       : c.status === "nexusDiffers"
         ? { icon: Minus, color: "var(--nx-warning)", label: t("lynisFindings.coverage.nexusDiffers", { remedy: t(`lynisFindings.remedy.${c.remedy}`), value: c.nexusValue }) }
-        : c.status === "excluded"
+        : c.status === "optional"
+          ? {
+              icon: CircleSlash,
+              color: "var(--nx-text-weak)",
+              label: t("lynisFindings.coverage.optional", { reason: t(`lynisFindings.optional.${c.reason}`, { value: c.nexusValue ?? "" }) }),
+            }
+          : c.status === "excluded"
           ? { icon: CircleSlash, color: "var(--nx-text-weak)", label: t(`lynisFindings.excluded.${c.reason}`) }
           : c.status === "unknown"
             ? { icon: HelpCircle, color: "var(--nx-text-weak)", label: t("lynisFindings.coverage.unknown") }
@@ -351,10 +386,16 @@ function FindingLine({ f, flags, hideSolution, isNew, onAccept }: { f: LynisFind
       <div className="min-w-0">
         {setting}
         {isNew && <span className="ml-2 text-xs" style={{ color: "var(--nx-info)" }}>{t("lynisFindings.diff.new")}</span>}
-        {onAccept && (
-          <button className="ml-2 text-xs underline text-muted-foreground" onClick={onAccept} data-testid={`accept-${f.key}`}>
-            {t("lynisFindings.accept.action")}
+        {onProposeNA ? (
+          <button className="ml-2 text-xs underline" style={{ color: "var(--nx-primary)" }} onClick={onProposeNA} data-testid={`propose-na-${f.key}`}>
+            {t("lynisFindings.accept.proposeNA")}
           </button>
+        ) : (
+          onAccept && (
+            <button className="ml-2 text-xs underline text-muted-foreground" onClick={onAccept} data-testid={`accept-${f.key}`}>
+              {t("lynisFindings.accept.action")}
+            </button>
+          )
         )}
         {f.desc && <span className="block text-xs text-muted-foreground">{f.desc}</span>}
         {status && <span className="block text-xs" style={{ color: status.color }}>{status.label}</span>}

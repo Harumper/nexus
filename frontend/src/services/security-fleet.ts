@@ -11,6 +11,10 @@ export interface FleetRow {
   stale: boolean;
   hardeningIndex: number | null;
   delta: number | null;
+  /** LYNIS-AGENT — why there is (no) delta (backend audit-baseline.ts) */
+  deltaStatus?: import("../types").ComparisonStatusView;
+  /** how the last audit ran */
+  execution?: import("../types").AuditExecutionView | null;
   open: { warnings: number; suggestions: number } | null;
   raw: { warnings: number; suggestions: number } | null;
   accepted: number;

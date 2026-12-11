@@ -19,6 +19,7 @@ import { normalizeAudit } from "../services/lynis-findings.js";
 import { loadFleetView } from "../services/security-fleet.js";
 import { parseScheduleInput, scheduleSummaries } from "../services/audit-scheduler.js";
 import { activeAcceptances, createAcceptance, latestDiff, parseAcceptance, revokeAcceptance } from "../services/finding-acceptances.js";
+import { executionOf, pickComparison } from "../services/audit-baseline.js";
 
 export async function securityRoutes(app: FastifyInstance): Promise<void> {
   // Runs a Lynis audit ASYNCHRONOUSLY: we dispatch and immediately return the
@@ -124,8 +125,12 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
       const task = await getLatestSucceeded(id, "SECURITY_AUDIT");
       // LYNIS-UX-2: what changed since the previous audit, and the findings
       // the team accepted on this machine (hidden by default in the tab)
-      const [diff, acceptances] = await Promise.all([latestDiff(id), activeAcceptances(id)]);
-      if (!task) return reply.send({ audit: null, diff, acceptances });
+      const [cmp, acceptances] = await Promise.all([latestDiff(id), activeAcceptances(id)]);
+      // LYNIS-AGENT — `comparison` says why there is no diff (fallback audit,
+      // change of audit method, no reference); `diff` only when compared.
+      const diff = cmp.diff;
+      const comparison = cmp.status;
+      if (!task) return reply.send({ audit: null, diff, comparison, acceptances });
       const n = normalizeAudit(task.result);
       const r = (task.result ?? {}) as Record<string, unknown>;
       return reply.send({
@@ -134,9 +139,11 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
           finishedAt: task.finishedAt,
           lynisVersion: typeof r.lynis_version === "string" ? r.lynis_version : null,
           lynisPath: typeof r.lynis_path === "string" ? r.lynis_path : null,
+          execution: executionOf(r),
           ...n,
         },
         diff,
+        comparison,
         acceptances,
       });
     }
@@ -286,10 +293,21 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
           sshHardened: true,
           firewallActive: true,
           scannedAt: true,
+          execution: true,
         },
       });
+      // LYNIS-AGENT — the trend's delta follows the same reference rule as the
+      // alerts (audit-baseline.ts): not for a fallback audit nor across methods
+      const cmp = pickComparison(scans.filter((s, i) => i === 0 || s.hardeningIndex >= 0));
+      const trend = {
+        status: cmp.status,
+        delta:
+          cmp.status === "compared" && cmp.current && cmp.reference && cmp.current.hardeningIndex >= 0
+            ? cmp.current.hardeningIndex - cmp.reference.hardeningIndex
+            : null,
+      };
 
-      return reply.send({ scans });
+      return reply.send({ scans, trend });
     }
   );
 }

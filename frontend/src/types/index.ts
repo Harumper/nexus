@@ -138,7 +138,14 @@ export interface SecurityScanPoint {
   sshHardened: boolean;
   firewallActive: boolean;
   scannedAt: string;
+  /** LYNIS-AGENT — how Lynis ran (absent from backends before it) */
+  execution?: AuditExecutionView;
 }
+
+/** LYNIS-AGENT — backend AuditExecution (services/audit-baseline.ts). */
+export type AuditExecutionView = "TRANSIENT" | "UNIT_FALLBACK" | "LEGACY_AGENT";
+/** Why there is (no) comparison with a reference audit. */
+export type ComparisonStatusView = "compared" | "fallback" | "method_changed" | "none";
 
 export interface ListeningService {
   proto: string;
@@ -189,6 +196,8 @@ export interface SecurityAuditResult {
   core_dumps_disabled?: boolean;
   login_defs_hardened?: boolean;
   sysctl_network_hardened?: boolean;
+  /** LYNIS-AGENT — agent answer: "task" (transient task) | "agent-unit" (fallback inside the agent sandbox) | absent (agent ≤ 0.4.0) */
+  execution?: string;
 }
 
 // logs.shipping_status → state of the Fluent Bit log shipper on a machine.

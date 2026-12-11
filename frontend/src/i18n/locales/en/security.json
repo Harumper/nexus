@@ -115,7 +115,8 @@
     "title": "Index trend",
     "seriesName": "Index",
     "deltaUp": "▲ +{{delta}} since last scan",
-    "deltaDown": "▼ {{delta}} since last scan"
+    "deltaDown": "▼ {{delta}} since last scan",
+    "methodChanged": "New audit method: difference not compared"
   },
   "toasts": {
     "f2bConfigured": "fail2ban configured.",
@@ -224,7 +225,8 @@
       "nexus": "Fixed by \"{{remedy}}\"",
       "nexusDiffers": "\"{{remedy}}\" sets {{value}} (not Lynis' value)",
       "unknown": "Setting not detailed by this agent version",
-      "none": "Not covered by Nexus"
+      "none": "Not covered by Nexus",
+      "optional": "Deliberate gap: {{reason}} — option available in “Harden SSH”"
     },
     "excluded": {
       "lockout": "Never changed by Nexus: risk of losing SSH access",
@@ -299,7 +301,9 @@
       "showResolved": "show resolved",
       "hideResolved": "hide resolved",
       "none": "Comparison available from the next audit.",
-      "new": "new"
+      "new": "new",
+      "methodChanged": "New audit method: difference not compared. This audit is the reference for the next one.",
+      "fallback": "Fallback audit (agent sandbox): not compared, never used as a reference."
     },
     "accept": {
       "section": "Accepted",
@@ -322,7 +326,23 @@
       "wholeTest": "whole test",
       "revoke": "Revoke",
       "toastAccepted": "Finding accepted",
-      "toastRevoked": "Acceptance revoked"
+      "toastRevoked": "Acceptance revoked",
+      "proposeNA": "Mark not applicable…",
+      "byNexus": "marked automatically by Nexus on {{date}}"
+    },
+    "optional": {
+      "maxAuthTries": "Nexus sets {{value}} (a user with several keys in their SSH agent is not locked out at the 3rd try)",
+      "tcpForwarding": "port forwarding (SSH tunnels) stays allowed, many legitimate uses depend on it",
+      "agentForwarding": "agent forwarding stays allowed (jumping through an intermediate host)",
+      "maxSessions": "the sessions per connection stay at sshd's default (10): multiplexing (ControlMaster, remote IDEs) opens several"
+    },
+    "proposal": {
+      "modules": "kernel.modules_disabled=1 blocks loading any kernel module until the next reboot (drivers, Docker, VPN): not applicable on this machine.",
+      "forwarding": "This machine routes traffic (Docker, VPN, router): it needs IP forwarding."
+    },
+    "auto": {
+      "forwarding": "Docker is present on this machine: it needs IP forwarding (net.ipv4.conf.all.forwarding = 1) for its containers' networks.",
+      "modules": "kernel.modules_disabled=1 would block loading any kernel module."
     }
   },
   "fleet": {
@@ -364,6 +384,10 @@
       "dynamic": "dynamic",
       "add": "Schedule",
       "noSchedule": "no schedule"
+    },
+    "delta": {
+      "method_changed": "New audit method: difference not compared",
+      "fallback": "Last audit run inside the agent's sandbox: possibly skewed, not compared"
     }
   },
   "schedule": {
@@ -399,5 +423,27 @@
     "utcDay": "{{day}} {{time}} UTC",
     "localZone": "Local time of this browser ({{tz}}); the schedule is stored in UTC.",
     "dstShift": "When daylight saving time starts or ends, the audit keeps its UTC hour: its local time moves by one hour (the display follows)."
+  },
+  "sshOptions": {
+    "title": "Options (unchecked by default)",
+    "intro": "Nexus' defaults are unchanged. Each option may get in the way of a legitimate use: check it knowingly. The content below follows your choices.",
+    "max_auth_tries_3": {
+      "directive": "MaxAuthTries 3",
+      "hint": "Instead of 4. A user whose SSH agent offers several keys may be refused before the right one is tried."
+    },
+    "no_tcp_forwarding": {
+      "directive": "AllowTcpForwarding no",
+      "hint": "Forbids SSH tunnels (ssh -L / -R / -D): reaching a database, a remote dashboard…"
+    },
+    "no_agent_forwarding": {
+      "directive": "AllowAgentForwarding no",
+      "hint": "Forbids ssh -A: no more jumping to another host with your local keys."
+    },
+    "max_sessions": {
+      "hint": "Sessions per connection (sshd's default: 10). Multiplexing (ControlMaster, remote IDEs, scp during a shell) opens several."
+    }
+  },
+  "auditFallback": {
+    "banner": "Audit run inside the agent's sandbox: the result may be skewed."
   }
 }

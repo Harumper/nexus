@@ -362,8 +362,12 @@ describe("Security hardening module (Lynis audit — MVP)", () => {
     // Read-only: non-interactive audit (--quick), streamed output, never any remediation
     expect(content).toContain("audit");
     expect(content).toContain("--quick");
-    expect(content).toContain("lynis-report.dat");
-    expect(content).toContain("hardening_index");
+    // LYNIS-AGENT: the agent sends the report's lines for a fixed set of keys,
+    // never interpreted — the backend derives hardening_index & co.
+    const report = readFileSync(resolve(agentDir, "internal/lynisreport/report.go"), "utf8");
+    expect(report).toContain("lynis-report.dat");
+    expect(report).toContain('"hardening_index":');
+    expect(content).toContain('"report_lines":');
     expect(content).toContain("OnSecurityProgress"); // streaming console live
   });
 
@@ -648,7 +652,7 @@ describe("Security — legal login banner remediation (1-click)", () => {
     expect(h).toContain("/etc/issue.net");
     expect(h).toContain('params["text"]'); // configurable banner
     const audit = readFileSync(resolve(agentDir, "internal/actions/security_audit.go"), "utf8");
-    expect(audit).toContain('parsed["login_banner_set"]');
+    expect(audit).toContain('"login_banner_set":');
   });
 
   it("privhelper: install-file allowlists /etc/issue and /etc/issue.net", () => {
@@ -679,8 +683,8 @@ describe("Security — hardening remediations + inline doc", () => {
     expect(h).toContain("func setLoginDef(");
     expect(h).toContain("fs.suid_dumpable = 0");
     const audit = readFileSync(resolve(agentDir, "internal/actions/security_audit.go"), "utf8");
-    expect(audit).toContain('parsed["core_dumps_disabled"]');
-    expect(audit).toContain('parsed["login_defs_hardened"]');
+    expect(audit).toContain('"core_dumps_disabled":');
+    expect(audit).toContain('"login_defs_hardened":');
   });
 
   it("sudoers: fixed-path sysctl kept; file installs via privhelper allowlist", () => {

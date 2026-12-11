@@ -22,9 +22,9 @@ const ROOT = join(__dirname, "../../..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 const goAudit = read("agent/internal/actions/security_audit.go");
 
-/** The error strings the agent really sends (fmt.Errorf literals of security_audit.go). */
+/** The error strings the agent really sends (fmt.Errorf literals of security_audit.go, or its message constants). */
 const agentError = (start: string): string => {
-  const m = goAudit.match(new RegExp('fmt\\.Errorf\\("(' + start + '[^"]*)"'));
+  const m = goAudit.match(new RegExp('(?:fmt\\.Errorf\\(|Msg = )"(' + start + '[^"]*)"'));
   if (!m) throw new Error("agent error not found: " + start);
   return m[1];
 };

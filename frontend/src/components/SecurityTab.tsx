@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { formatDateTime } from "../lib/format";
 import { ShieldCheck, AlertTriangle, Lightbulb, Loader2, Play, RefreshCw, Flame, Wrench, Check, CheckCircle2, KeyRound, Network, TrendingUp, Eye, ChevronUp, ChevronDown, ArrowLeft, X } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
@@ -14,11 +14,11 @@ import { replayToastOptions } from "../services/task-replay-note";
 import type { ReplayMeta } from "../services/task-replay";
 import LynisControl from "./LynisControl";
 import LynisFindings from "./LynisFindings";
-import { lynisVersionNote, type FindingsResponse, type RemedyId } from "../services/lynis-remediation";
+import { lynisVersionNote, SSH_OPTIONS_DEFAULT, MAX_SESSIONS_RANGE, type FindingsResponse, type RemedyId, type SshOptions } from "../services/lynis-remediation";
 import { useAuth } from "../hooks/useAuth";
 import AuditScheduleCard from "./AuditScheduleCard";
 import { offersAudit, type LynisView } from "../services/lynis-state";
-import type { SecurityAuditResult, ListeningService, SecurityScanPoint, MachineTaskView } from "../types";
+import type { SecurityAuditResult, ListeningService, SecurityScanPoint, MachineTaskView, ComparisonStatusView } from "../types";
 
 const F2B_ACTION = "security.harden_fail2ban";
 const AUTOUPD_ACTION = "security.enable_auto_updates";
@@ -56,6 +56,7 @@ function scanPointToResult(p: SecurityScanPoint): SecurityAuditResult {
     fail2ban_active: p.fail2banActive,
     auto_updates_active: p.autoUpdatesActive,
     ssh_hardened: p.sshHardened,
+    execution: p.execution === "UNIT_FALLBACK" ? "agent-unit" : p.execution === "TRANSIENT" ? "task" : undefined,
   };
 }
 
@@ -140,15 +141,21 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
     onApply: () => void;
   } | null>(null);
   const [previewLoading, setPreviewLoading] = useState<string | null>(null);
+  // LYNIS-AGENT — "Harden SSH" options, unchecked by default (Nexus' defaults);
+  // the preview is re-read from the agent with them, the apply sends them.
+  const [sshOpts, setSshOpts] = useState<SshOptions>(SSH_OPTIONS_DEFAULT);
+  const sshOptsRef = useRef<SshOptions>(SSH_OPTIONS_DEFAULT);
 
   // Scan history (index trend). Loaded on mount.
   const [history, setHistory] = useState<SecurityScanPoint[]>([]);
+  const [trend, setTrend] = useState<{ status: ComparisonStatusView; delta: number | null } | null>(null);
 
   const loadHistory = async (): Promise<SecurityScanPoint[]> => {
     try {
       const res = await api.securityScans(machineId, 50);
       const scans = res.scans ?? []; // never null → no .filter/.length crash
       setHistory(scans);
+      setTrend(res.trend ?? null);
       return scans;
     } catch {
       // history is non-blocking
@@ -297,6 +304,10 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
       return;
     }
     setPreviewLoading(key);
+    if (key === "sshd") {
+      sshOptsRef.current = SSH_OPTIONS_DEFAULT;
+      setSshOpts(SSH_OPTIONS_DEFAULT);
+    }
     try {
       const res = await api.remediationPreview(machineId, actionId);
       setPreview({ key, title, changes: res.data.changes, note: res.data.note, applyLabel, onApply });
@@ -327,11 +338,27 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
     }
   };
 
+  // SSH options changed in the preview: the agent rebuilds the exact drop-in.
+  const changeSshOpts = async (next: SshOptions) => {
+    sshOptsRef.current = next;
+    setSshOpts(next);
+    setPreviewLoading("sshd");
+    try {
+      const res = await api.remediationPreview(machineId, "sshd.harden", { options: next });
+      if (sshOptsRef.current !== next) return; // a newer change is on its way
+      setPreview((p) => (p && p.key === "sshd" ? { ...p, changes: res.data.changes, note: res.data.note } : p));
+    } catch (err) {
+      toast.error(getErrorMessage(err, t("toasts.previewError")));
+    } finally {
+      if (sshOptsRef.current === next) setPreviewLoading(null);
+    }
+  };
+
   // SSH: real apply (watchdog-revert) from the preview.
   const doSshHarden = async () => {
     setApplying("sshd");
     try {
-      const res = await api.sshdHarden(machineId);
+      const res = await api.sshdHarden(machineId, sshOptsRef.current);
       setPending({ kind: "sshd", requestId: res.data.request_id, expiresAt: Date.now() + 120_000 });
       setPreview(null);
       toast.success(t("toasts.sshApplied"));
@@ -430,7 +457,8 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
           note={preview.note}
           applyLabel={preview.applyLabel}
           applying={applying === preview.key || (preview.key === "autoupd" && toolBusy(AUTOUPD_ACTION))}
-          disabled={preview.key === "sshd" && pending !== null}
+          disabled={(preview.key === "sshd" && pending !== null) || previewLoading === preview.key}
+          extra={preview.key === "sshd" ? <SshOptionsPanel value={sshOpts} onChange={(v) => void changeSshOpts(v)} busy={previewLoading === "sshd"} /> : undefined}
           onApply={preview.onApply}
           onClose={() => setPreview(null)}
         />
@@ -579,10 +607,22 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
                     icon={Lightbulb}
                   />
                 </div>
-                <HardeningTrend history={history} />
+                <HardeningTrend history={history} trend={trend} />
               </div>
             )}
           </div>
+
+          {/* LYNIS-AGENT — Lynis ran inside the agent's sandbox (the transient task could not start) */}
+          {result.execution === "agent-unit" && (
+            <div
+              className="rounded-xl border p-4 flex items-start gap-2 text-sm"
+              style={{ borderColor: "var(--nx-warning)", color: "var(--nx-warning)" }}
+              data-testid="audit-fallback-banner"
+            >
+              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>{t("auditFallback.banner")}</span>
+            </div>
+          )}
 
           {/* Firewall (quick summary) */}
           <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-2 text-sm">
@@ -833,6 +873,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
               onOpenUpdates={onOpenTab ? () => onOpenTab("updates") : undefined}
               onReboot={onReboot}
               diff={findingsResp?.diff ?? null}
+              comparison={findingsResp?.comparison}
               acceptances={findingsResp?.acceptances ?? []}
               canAccept={canAccept}
               onAccept={async (input) => {
@@ -1059,6 +1100,55 @@ function RemediationRow({
 // Linear style. Shows the EXACT content that will be written (read from the agent)
 // before applying. Fixed to the viewport → always fully visible, the list stays
 // visible behind (context preserved). Light scrim, close on click/Esc.
+// LYNIS-AGENT — the explicit options of "Harden SSH", all unchecked by default.
+function SshOptionsPanel({ value, onChange, busy }: { value: SshOptions; onChange: (v: SshOptions) => void; busy: boolean }) {
+  const { t } = useTranslation("security");
+  const box = (k: "max_auth_tries_3" | "no_tcp_forwarding" | "no_agent_forwarding") => (
+    <label key={k} className="flex items-start gap-2">
+      <input type="checkbox" className="mt-0.5" checked={value[k]} disabled={busy} onChange={(e) => onChange({ ...value, [k]: e.target.checked })} data-testid={`ssh-opt-${k}`} />
+      <span>
+        <span className="font-mono">{t(`sshOptions.${k}.directive`)}</span>
+        <span className="block text-muted-foreground">{t(`sshOptions.${k}.hint`)}</span>
+      </span>
+    </label>
+  );
+  const [lo, hi] = MAX_SESSIONS_RANGE;
+  return (
+    <fieldset className="rounded-lg border border-border px-3 py-2 space-y-2 text-xs" data-testid="ssh-options">
+      <legend className="px-1 text-xs font-medium text-foreground">{t("sshOptions.title")}</legend>
+      <p className="text-muted-foreground">{t("sshOptions.intro")}</p>
+      {box("max_auth_tries_3")}
+      {box("no_tcp_forwarding")}
+      {box("no_agent_forwarding")}
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          className="mt-0.5"
+          checked={value.max_sessions !== null}
+          disabled={busy}
+          onChange={(e) => onChange({ ...value, max_sessions: e.target.checked ? 2 : null })}
+          data-testid="ssh-opt-max_sessions"
+        />
+        <span>
+          <span className="font-mono">MaxSessions </span>
+          <select
+            className="rounded border border-input bg-background px-1 py-0.5 font-mono"
+            value={value.max_sessions ?? 2}
+            disabled={busy || value.max_sessions === null}
+            onChange={(e) => onChange({ ...value, max_sessions: Number(e.target.value) })}
+            data-testid="ssh-opt-max_sessions-value"
+          >
+            {Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((n) => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </select>
+          <span className="block text-muted-foreground">{t("sshOptions.max_sessions.hint")}</span>
+        </span>
+      </label>
+    </fieldset>
+  );
+}
+
 function PreviewOverlay({
   title,
   changes,
@@ -1068,7 +1158,9 @@ function PreviewOverlay({
   applyLabel,
   onApply,
   onClose,
+  extra,
 }: {
+  extra?: ReactNode;
   title: string;
   changes: { path: string; content: string }[];
   note?: string;
@@ -1117,6 +1209,7 @@ function PreviewOverlay({
         </div>
         {/* Body: the exact content that will be written */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {extra}
           <p className="text-xs text-muted-foreground">
             {t("preview.exactContent")}
           </p>
@@ -1149,7 +1242,7 @@ function PreviewOverlay({
 }
 
 // Evolution curve of the hardening index (from oldest to most recent).
-function HardeningTrend({ history }: { history: SecurityScanPoint[] }) {
+function HardeningTrend({ history, trend }: { history: SecurityScanPoint[]; trend: { status: ComparisonStatusView; delta: number | null } | null }) {
   const { t } = useTranslation("security");
   const points = history
     .filter((s) => s.hardeningIndex >= 0)
@@ -1161,9 +1254,10 @@ function HardeningTrend({ history }: { history: SecurityScanPoint[] }) {
     }));
   if (points.length < 2) return null;
 
-  const last = points[points.length - 1].index;
-  const prev = points[points.length - 2].index;
-  const delta = last - prev;
+  // LYNIS-AGENT — the backend's delta (same reference rule as the alerts);
+  // a backend without it: the last two scored points, as before
+  const delta = trend ? trend.delta : points[points.length - 1].index - points[points.length - 2].index;
+  const methodChanged = trend?.status === "method_changed";
 
   return (
     <div className="rounded-xl border border-border bg-card p-5">
@@ -1172,14 +1266,16 @@ function HardeningTrend({ history }: { history: SecurityScanPoint[] }) {
           <TrendingUp className="w-4 h-4" style={{ color: "var(--nx-accent)" }} />
           {t("trend.title")}
         </h3>
-        {delta !== 0 && (
+        {methodChanged ? (
+          <span className="text-xs text-muted-foreground" data-testid="trend-method-changed">{t("trend.methodChanged")}</span>
+        ) : delta !== null && delta !== 0 ? (
           <span
             className="text-xs font-medium"
             style={{ color: delta > 0 ? "var(--nx-success)" : "var(--nx-danger)" }}
           >
             {delta > 0 ? t("trend.deltaUp", { delta }) : t("trend.deltaDown", { delta })}
           </span>
-        )}
+        ) : null}
       </div>
       <div style={{ width: "100%", height: 160 }}>
         <ResponsiveContainer>
