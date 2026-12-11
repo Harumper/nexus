@@ -19,6 +19,7 @@ import { expandAuditData, normalizeAudit } from "../../src/services/lynis-findin
 import { relaySecurityAuditResponse } from "../../src/services/security-audit-relay.js";
 import { autoAcceptancesFor, AUTO_NOT_APPLICABLE, AUTO_USERNAME } from "../../src/services/finding-acceptances.js";
 import { TASK_RULES } from "../../src/services/machine-tasks.js";
+import { waitFor } from "../helpers/wait-for.js";
 import {
   coverageOf,
   SSH_OPTIONAL,
@@ -108,7 +109,7 @@ describe("LYNIS-AGENT — the backend derives the summary from the raw lines", (
       record: async (_id, data) => void recorded.push(data),
       finishTask: async (_rid, o) => void finished.push(o),
     });
-    await new Promise((r) => setTimeout(r, 0));
+    await waitFor("the relay to record, finish the task and broadcast", () => recorded.length === 1 && finished.length === 1 && sent.length === 1);
     expect(recorded[0].hardening_index).toBe(63);
     expect(finished[0].result.hardening_index).toBe(63);
     expect(sent[0]).toMatchObject({ type: "security.audit.result", data: { hardening_index: 63, lynis_version: "3.0.9", request_id: "req_1" } });

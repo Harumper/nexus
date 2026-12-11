@@ -36,6 +36,7 @@ import { resetLocalAdmin } from "../../src/services/admin-reset.js";
 import { parseArgs } from "../../src/cli/reset-admin.js";
 import { setupRoutes } from "../../src/routes/setup.js";
 import { ensureBuiltinSeed } from "../../src/services/bootstrap-seed.js";
+import { waitFor } from "../helpers/wait-for.js";
 
 // CI: this file runs real processes / bcrypt / real timers, several seconds on a
 // loaded runner — an explicit generous timeout (the default 5 s is a hang guard,
@@ -125,8 +126,8 @@ describe("createFirstAdmin — token first, policy, serialized recount", () => {
     expect(db.user.count).not.toHaveBeenCalled();
     expect(hashSpy).not.toHaveBeenCalled();
     hashSpy.mockRestore();
-    await new Promise((r) => setTimeout(r, 10));
-    expect(audit.logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "SECURITY_ALERT", details: { event: "setup_invalid_token" } }));
+    await waitFor("the setup_invalid_token SECURITY_ALERT audit", () =>
+      expect(audit.logAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "SECURITY_ALERT", details: { event: "setup_invalid_token" } })));
   });
 
   it("no token in memory: setup still needed → INVALID_TOKEN; setup done → ADMIN_EXISTS", async () => {

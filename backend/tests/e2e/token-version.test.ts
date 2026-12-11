@@ -53,6 +53,7 @@ vi.mock("../../src/middleware/audit.js", () => audit);
 import { authRoutes } from "../../src/routes/auth.js";
 import { requireAuth } from "../../src/middleware/auth.js";
 import { tokenVersionOf } from "../../src/services/token-version.js";
+import { waitFor } from "../helpers/wait-for.js";
 import {
   addDashboardClient,
   closeLocalDashboardSessions,
@@ -184,10 +185,9 @@ describe("POST /api/auth/change-password", () => {
     expect(res.statusCode).toBe(403);
     expect(res.json().code).toBe("INVALID_CURRENT_PASSWORD");
     expect(reserveCalls.lastKey).toContain("u1"); // keyed by account id, same SQL as the login
-    await new Promise((r) => setTimeout(r, 10));
-    expect(audit.logAudit).toHaveBeenCalledWith(expect.objectContaining({
+    await waitFor("the LOGIN_FAILED audit of the change-password attempt", () => expect(audit.logAudit).toHaveBeenCalledWith(expect.objectContaining({
       action: "LOGIN_FAILED", details: expect.objectContaining({ context: "change-password", reason: "WRONG_PASSWORD" }),
-    }));
+    })));
     expect((await get(t)).statusCode).toBe(200);
   });
 

@@ -86,6 +86,7 @@ import {
 } from "../../src/services/machine-tools.js";
 import { lynisView, offersAudit, canInstallLynis } from "../../../frontend/src/services/lynis-state";
 import { auditErrorKey } from "../../../frontend/src/services/security-audit";
+import { waitFor } from "../helpers/wait-for.js";
 
 const ROOT = join(__dirname, "../../..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -137,14 +138,8 @@ async function api(method: "GET" | "POST", url: string) {
   return { status: res.statusCode, body: res.json() };
 }
 const stateOf = async () => (await api("GET", "/api/machines/m1/security/lynis")).body.state;
-const installOutcome = async () => {
-  for (let i = 0; i < 200; i++) {
-    const ev = m.broadcasts.find((b) => b.type === "security.lynis.install");
-    if (ev) return ev;
-    await new Promise((r) => setTimeout(r, 10));
-  }
-  throw new Error("no security.lynis.install broadcast");
-};
+const installOutcome = () =>
+  waitFor("the security.lynis.install broadcast", () => m.broadcasts.find((b) => b.type === "security.lynis.install") ?? false);
 
 beforeEach(() => {
   m.rows.clear();
@@ -169,11 +164,11 @@ describe("BUGS-R0 2b — the known state, never polled", () => {
   it("a successful audit records present + version; LYNIS_NOT_INSTALLED records absent", async () => {
     const deps = { broadcast: () => {}, record: async () => {}, recordLynis: (id: string, s: any) => recordToolState(id, "lynis", s) };
     relaySecurityAuditResponse("m1", { action_id: "security.audit", request_id: "a", success: true, data: { lynis_version: "3.0.9" } }, deps);
-    await new Promise((r) => setTimeout(r, 5));
-    expect(await stateOf()).toMatchObject({ installed: true, version: "3.0.9", usable: true, source: "AUDIT" });
+    await waitFor("lynis recorded present (AUDIT)", async () =>
+      expect(await stateOf()).toMatchObject({ installed: true, version: "3.0.9", usable: true, source: "AUDIT" }));
     relaySecurityAuditResponse("m1", { action_id: "security.audit", request_id: "b", success: false, error: "lynis not installed: audit unavailable." }, deps);
-    await new Promise((r) => setTimeout(r, 5));
-    expect(await stateOf()).toMatchObject({ installed: false, version: null, source: "AUDIT_NOT_INSTALLED" });
+    await waitFor("lynis recorded absent (AUDIT_NOT_INSTALLED)", async () =>
+      expect(await stateOf()).toMatchObject({ installed: false, version: null, source: "AUDIT_NOT_INSTALLED" }));
   });
 });
 
@@ -216,9 +211,11 @@ describe("BUGS-R0 2b — case 2: Lynis removed BY HAND while the known state say
       { action_id: "security.audit", request_id: "x", success: false, error: agentError },
       { broadcast: () => {}, record: async () => {}, recordLynis: (id, s) => recordToolState(id, "lynis", s) },
     );
-    await new Promise((r) => setTimeout(r, 5));
-    const s = await stateOf();
-    expect(s).toMatchObject({ installed: false, version: null, path: null, source: "AUDIT_NOT_INSTALLED" });
+    const s = await waitFor("lynis recorded absent after the agent's error", async () => {
+      const s = await stateOf();
+      expect(s).toMatchObject({ installed: false, version: null, path: null, source: "AUDIT_NOT_INSTALLED" });
+      return s;
+    });
     expect(lynisView(s)).toBe("absent");
     expect(offersAudit(lynisView(s))).toBe(false);
   });

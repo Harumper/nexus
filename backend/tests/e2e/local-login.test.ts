@@ -28,6 +28,7 @@ vi.mock("../../src/middleware/audit.js", () => audit);
 
 import { attemptLocalLogin } from "../../src/services/local-login.js";
 import { authRoutes } from "../../src/routes/auth.js";
+import { waitFor } from "../helpers/wait-for.js";
 
 // CI: this file runs real processes / bcrypt / real timers, several seconds on a
 // loaded runner — an explicit generous timeout (the default 5 s is a hang guard,
@@ -55,7 +56,6 @@ function reserved(over: Record<string, unknown> = {}) {
   };
 }
 
-const flush = () => new Promise((r) => setTimeout(r, 20));
 const auditDetails = () => (audit.logAudit.mock.calls.at(-1)?.[0] as { action: string; details: Record<string, unknown> });
 
 describe("INSTALL-2b-2 — every refusal does the same work (one bcrypt.compare at cost 12)", () => {
@@ -77,9 +77,10 @@ describe("INSTALL-2b-2 — every refusal does the same work (one bcrypt.compare 
       expect(hash.startsWith("$2b$12$")).toBe(true); // same cost as real hashes
       expect(hash === REAL_HASH).toBe(realHashUsed);
       spy.mockRestore();
-      await flush();
-      expect(auditDetails().action).toBe("LOGIN_FAILED");
-      expect(auditDetails().details).toMatchObject({ provider: "local", reason });
+      await waitFor(`the LOGIN_FAILED audit (${reason})`, () => {
+        expect(auditDetails().action).toBe("LOGIN_FAILED");
+        expect(auditDetails().details).toMatchObject({ provider: "local", reason });
+      });
     });
   }
 
@@ -95,10 +96,10 @@ describe("INSTALL-2b-2 — every refusal does the same work (one bcrypt.compare 
     const until = new Date(Date.now() + 15 * 60_000);
     state.reservation = reserved({ failedLoginCount: 5, lockedUntil: until, lockoutLevel: 1 });
     await attemptLocalLogin("alice", "nope");
-    await flush();
-    expect(auditDetails().details).toMatchObject({
-      reason: "WRONG_PASSWORD", failedLoginCount: 5, lockoutLevel: 1, lockedUntil: until.toISOString(),
-    });
+    await waitFor("the audit of the lock set by the threshold failure", () =>
+      expect(auditDetails().details).toMatchObject({
+        reason: "WRONG_PASSWORD", failedLoginCount: 5, lockoutLevel: 1, lockedUntil: until.toISOString(),
+      }));
   });
 });
 
@@ -115,10 +116,10 @@ describe("INSTALL-2b-2 — a failing audit write never becomes an unhandled reje
       state.reservation = null; // unknown account path (classify → audit)
       state.classify = null;
       expect(await attemptLocalLogin("alice", "wrong")).toEqual({ ok: false });
-      await flush();
+      const failedAudits = () => errSpy.mock.calls.filter((c) => String(c[0]).includes("[Auth] login audit failed"));
+      await waitFor("both audit-write failures caught and logged", () => failedAudits().length === 2);
       expect(unhandled).toEqual([]);
-      const logged = errSpy.mock.calls.filter((c) => String(c[0]).includes("[Auth] login audit failed"));
-      expect(logged).toHaveLength(2);
+      expect(failedAudits()).toHaveLength(2);
     } finally {
       process.off("unhandledRejection", onUnhandled);
       audit.logAudit.mockReset();

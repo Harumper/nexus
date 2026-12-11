@@ -14,6 +14,7 @@ import {
 import { startTaskedAction } from "../../src/services/task-dispatch.js";
 import { startPackageCheck, type PackageCheckDeps } from "../../src/services/package-check.js";
 import { relayUpdateResponse } from "../../src/services/update-result-relay.js";
+import { waitFor } from "../helpers/wait-for.js";
 
 // BUGS-R0 2c-2 — the apt tasks (list check, system update) on a REAL
 // PostgreSQL (NEXUS_TEST_DATABASE_URL; run in CI by test-backend).
@@ -50,8 +51,9 @@ describe.skipIf(!URL)("BUGS-R0 2c-2 — apt tasks on a real PostgreSQL", () => {
     },
     // the agent answers whenever the test sets it; none within 300 ms = failure
     wait: async (requestId) => {
-      for (let i = 0; i < 30 && !answers.has(requestId); i++) await new Promise((r) => setTimeout(r, 10));
-      if (!answers.has(requestId)) throw new Error("no answer");
+      await waitFor(`the agent's answer to ${requestId}`, () => answers.has(requestId), { timeoutMs: 300 }).catch(() => {
+        throw new Error("no answer");
+      });
       return answers.get(requestId);
     },
     finish: (r, o) => finishTask(r, o, db),
@@ -132,11 +134,12 @@ describe.skipIf(!URL)("BUGS-R0 2c-2 — apt tasks on a real PostgreSQL", () => {
         recheckStarted = await startTask(id, "PACKAGE_CHECK", rid(), undefined, db); // must not be busy
       },
     });
-    await new Promise((r) => setTimeout(r, 100));
-    expect(await db.machineTask.findUniqueOrThrow({ where: { requestId: started.requestId } })).toMatchObject({
-      status: "SUCCEEDED", progress: 100, log: "Reading package lists...\nUnpacking openssl ...", result: { success: true, package_count: 2, code: null },
+    await waitFor("the update task SUCCEEDED, then the package check started", async () => {
+      expect(await db.machineTask.findUniqueOrThrow({ where: { requestId: started.requestId } })).toMatchObject({
+        status: "SUCCEEDED", progress: 100, log: "Reading package lists...\nUnpacking openssl ...", result: { success: true, package_count: 2, code: null },
+      });
+      expect(recheckStarted).toMatchObject({ kind: "PACKAGE_CHECK", status: "RUNNING" });
     });
-    expect(recheckStarted).toMatchObject({ kind: "PACKAGE_CHECK", status: "RUNNING" });
   });
 
   it("a failed update keeps its 3a code (EXDEV / dpkg) and does NOT re-check", async () => {
@@ -147,8 +150,11 @@ describe.skipIf(!URL)("BUGS-R0 2c-2 — apt tasks on a real PostgreSQL", () => {
       action_id: "system.update_security", request_id: started.requestId, success: true,
       data: { success: false, output: "Installing updates...\ndpkg: error processing archive base-files (--unpack):\n unable to make backup link of './usr/lib/os-release': Invalid cross-device link\nErrors were encountered while processing:\n", error_output: "exit status 100" },
     }, { broadcast: () => {}, finishTask: (r, o) => finishTask(r, o, db), onSucceeded: async () => { rechecked = true; } });
-    await new Promise((r) => setTimeout(r, 100));
-    const t = await getLatestFinished(M, APT_UPDATE_KINDS, db);
+    const t = await waitFor("the security update task FAILED with SANDBOX_EXDEV", async () => {
+      const t = await getLatestFinished(M, APT_UPDATE_KINDS, db);
+      expect(t).toMatchObject({ requestId: started.requestId, status: "FAILED" });
+      return t;
+    });
     expect(t).toMatchObject({ kind: "SYSTEM_UPDATE_SECURITY", status: "FAILED", errorCode: "SANDBOX_EXDEV", result: { dpkg_incomplete: true, code: "SANDBOX_EXDEV" } });
     expect(rechecked).toBe(false);
   });

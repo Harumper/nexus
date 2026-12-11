@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { waitFor } from "../helpers/wait-for.js";
 import {
   createKcSession,
   decodeJwt,
@@ -131,6 +132,7 @@ class FakeKc implements KcLike {
 class Browser {
   store = new Map<string, string>();
   busDelayMs = 0;
+  inFlight = 0; // broadcasts posted and not yet handled by their listener
   private tail: Promise<unknown> = Promise.resolve();
   private listeners = new Set<{ owner: object; fn: (e: { data: unknown }) => void }>();
 
@@ -168,7 +170,16 @@ class Browser {
     return {
       postMessage: (data) => {
         for (const l of this.listeners) {
-          if (l.owner !== owner) setTimeout(() => l.fn({ data: structuredClone(data) }), this.busDelayMs);
+          if (l.owner !== owner) {
+            this.inFlight++;
+            setTimeout(async () => {
+              try {
+                await l.fn({ data: structuredClone(data) });
+              } finally {
+                this.inFlight--;
+              }
+            }, this.busDelayMs);
+          }
         }
       },
       addEventListener: (_t, fn) => {
@@ -192,6 +203,9 @@ interface Tab {
   tokens: string[];
   ended: number;
 }
+
+// every broadcast posted so far has reached its listeners (and been handled)
+const delivered = (browser: Browser) => waitFor("the tabs' broadcasts to be delivered", () => browser.inFlight === 0);
 
 function openTab(server: FakeKeycloak, browser: Browser | null, sub = "u1", limits: { lockWaitMs?: number; refreshMaxMs?: number } = {}): Tab {
   const kc = new FakeKc(server);
@@ -226,9 +240,9 @@ describe("BUGS-R0 1a — two tabs, refresh token revoked on use", () => {
     const server = new FakeKeycloak();
     const browser = new Browser();
     const a = openTab(server, browser);
-    await sleep(5);
+    await delivered(browser);
     const b = openTab(server, browser); // newer: A adopts B's tokens (its own refresh token is revoked)
-    await sleep(5);
+    await delivered(browser);
     expect(a.kc.refreshToken).toBe(b.kc.refreshToken);
 
     server.now += 290;
@@ -236,7 +250,7 @@ describe("BUGS-R0 1a — two tabs, refresh token revoked on use", () => {
     expect(server.calls).toBe(1);
     // one refreshed, the other found a fresh token or adopted it ("refreshed" after waiting)
     for (const r of [ra, rb]) expect(["fresh", "refreshed"]).toContain(r);
-    await sleep(5);
+    await delivered(browser);
     expect(a.kc.token).toBe(b.kc.token);
     expect(a.kc.refreshToken).toBe(b.kc.refreshToken);
     expect(a.ended + b.ended).toBe(0);
@@ -252,7 +266,7 @@ describe("BUGS-R0 1a — two tabs, refresh token revoked on use", () => {
     const server = new FakeKeycloak();
     const browser = new Browser();
     const tabs = [openTab(server, browser), openTab(server, browser), openTab(server, browser)];
-    await sleep(5);
+    await delivered(browser);
     browser.busDelayMs = 300; // the message arrives after the next tab holds the lock
     server.now += 290;
     const r = await Promise.all(tabs.map((t) => t.session.refresh(30)));
@@ -268,13 +282,13 @@ describe("BUGS-R0 1a — two tabs, refresh token revoked on use", () => {
     const server = new FakeKeycloak();
     const browser = new Browser();
     const a = openTab(server, browser);
-    await sleep(5);
+    await delivered(browser);
     const b = openTab(server, browser);
-    await sleep(5);
+    await delivered(browser);
     const stale = a.kc.token!;
     expect(await a.session.recover(stale)).toBe(true);
     expect(server.calls).toBe(1);
-    await sleep(5);
+    await delivered(browser);
     // B got its 401 with the same token: already replaced by A's broadcast → no new refresh
     expect(await b.session.recover(stale)).toBe(true);
     expect(server.calls).toBe(1);
@@ -288,19 +302,19 @@ describe("BUGS-R0 1a — a tab stuck while holding the lock never blocks the oth
     const browser = new Browser();
     const limits = { lockWaitMs: 200, refreshMaxMs: 600 };
     const a = openTab(server, browser, "u1", limits);
-    await sleep(5);
+    await delivered(browser);
     const b = openTab(server, browser, "u1", limits);
-    await sleep(5);
+    await delivered(browser);
     server.now += 290;
     server.hangNext = true;
     const pa = a.session.refresh(30); // takes the lock, its request never answers
-    await sleep(20);
+    await waitFor("A's token request (A holds the lock)", () => server.calls === 1);
     const t0 = Date.now();
     expect(await b.session.refresh(30)).toBe("refreshed");
     expect(Date.now() - t0).toBeLessThan(500); // ~lockWaitMs, not forever
     expect(await pa).toBe("network"); // bounded too: the lock is released
     expect(a.ended + b.ended).toBe(0);
-    await sleep(5);
+    await delivered(browser);
     expect(a.kc.token).toBe(b.kc.token); // A adopted B's tokens
   });
 });
@@ -345,14 +359,14 @@ describe("BUGS-R0 1a — failures", () => {
     const browser = new Browser();
     const a = openTab(server, browser, "u1");
     const other = openTab(server, browser, "u2");
-    await sleep(5);
+    await delivered(browser);
     expect(decodeJwt(a.kc.token)?.sub).toBe("u1");
     const old = { ...server.issue("u1") };
     const a2 = server.issue("u1");
     a.kc.set(a2);
     const ch = browser.channel();
     ch.postMessage({ type: "nexus-kc-tokens", token: old.access_token, refreshToken: old.refresh_token });
-    await sleep(5);
+    await delivered(browser);
     expect(a.kc.token).toBe(a2.access_token);
     expect(other.kc.subject).toBe("u2");
   });

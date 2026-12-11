@@ -20,6 +20,7 @@ import {
 } from "../../src/services/machine-tasks.js";
 import { relaySecurityAuditResponse } from "../../src/services/security-audit-relay.js";
 import { auditStartedAt, isOwnTaskExpiry, runningAuditFrom } from "../../../frontend/src/services/security-audit";
+import { waitFor } from "../helpers/wait-for.js";
 
 // BUGS-R0 2c-1 — MachineTask + the Lynis audit.
 // The DB part runs against a REAL PostgreSQL with every migration applied (the
@@ -175,12 +176,12 @@ describe.skipIf(!URL)("BUGS-R0 2c-1 — MachineTask on a real PostgreSQL", () =>
     const ok = await startTask(M, "SECURITY_AUDIT", rid(++n), "u1", db);
     const deps = { broadcast: () => {}, record: async () => {}, finishTask: (r: string, o: any) => finishTask(r, o, db) };
     relaySecurityAuditResponse(M, { action_id: "security.audit", request_id: ok.requestId, success: true, data: { hardening_index: 70, warnings: [] } }, deps);
-    await new Promise((r) => setTimeout(r, 50));
-    expect(await db.machineTask.findUniqueOrThrow({ where: { id: ok.id } })).toMatchObject({ status: "SUCCEEDED", result: { hardening_index: 70, warnings: [] } });
+    await waitFor("the audit task to be SUCCEEDED with the agent's result", async () =>
+      expect(await db.machineTask.findUniqueOrThrow({ where: { id: ok.id } })).toMatchObject({ status: "SUCCEEDED", result: { hardening_index: 70, warnings: [] } }));
     const ko = await startTask(M, "SECURITY_AUDIT", rid(++n), "u1", db);
     relaySecurityAuditResponse(M, { action_id: "security.audit", request_id: ko.requestId, success: false, error: "lynis not installed: audit unavailable." }, deps);
-    await new Promise((r) => setTimeout(r, 50));
-    expect(await db.machineTask.findUniqueOrThrow({ where: { id: ko.id } })).toMatchObject({ status: "FAILED", errorCode: "LYNIS_NOT_INSTALLED" });
+    await waitFor("the audit task to be FAILED with LYNIS_NOT_INSTALLED", async () =>
+      expect(await db.machineTask.findUniqueOrThrow({ where: { id: ko.id } })).toMatchObject({ status: "FAILED", errorCode: "LYNIS_NOT_INSTALLED" }));
   });
 });
 
