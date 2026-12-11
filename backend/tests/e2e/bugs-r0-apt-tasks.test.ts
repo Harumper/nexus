@@ -121,7 +121,7 @@ describe.skipIf(!URL)("BUGS-R0 2c-2 — apt tasks on a real PostgreSQL", () => {
   it("the update: live resume (progress lines), outcome AND 3a code persisted; success re-checks the list once the lock is free", async () => {
     const started = await startTaskedAction(M, "system.update", {}, { sub: "u1", role: "OPERATOR" }, tdeps() as any);
     if (!started.ok) throw new Error("not started");
-    expect(await appendTaskProgress(M, APT_UPDATE_KINDS, "Reading package lists...", 10, db)).toBe(started.taskId);
+    expect(await appendTaskProgress(M, APT_UPDATE_KINDS, "Reading package lists...", 10, db)).toEqual({ taskId: started.taskId, fresh: true });
     await appendTaskProgress(M, APT_UPDATE_KINDS, "Unpacking openssl ...", 55, db);
     expect(await getCurrentTask(M, ["PACKAGE_CHECK", ...APT_UPDATE_KINDS], db)).toMatchObject({
       kind: "SYSTEM_UPDATE", progress: 55, log: ["Reading package lists...", "Unpacking openssl ..."],

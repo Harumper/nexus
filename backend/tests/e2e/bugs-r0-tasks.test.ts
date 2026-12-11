@@ -95,7 +95,7 @@ describe.skipIf(!URL)("BUGS-R0 2c-1 — MachineTask on a real PostgreSQL", () =>
 
   it("live resume: the running task carries its progress and the lines so far; the full result is persisted", async () => {
     const t = await startTask(M, "SECURITY_AUDIT", rid(++n), "u1", db);
-    expect(await appendTaskProgress(M, "SECURITY_AUDIT", "Starting Lynis audit…", 2, db)).toBe(t.id);
+    expect(await appendTaskProgress(M, "SECURITY_AUDIT", "Starting Lynis audit…", 2, db)).toEqual({ taskId: t.id, fresh: true });
     await appendTaskProgress(M, "SECURITY_AUDIT", "[+] Boot and services", 40, db);
     expect(await getCurrentTask(M, "SECURITY_AUDIT", db)).toMatchObject({
       id: t.id, status: "RUNNING", progress: 40, log: ["Starting Lynis audit…", "[+] Boot and services"],
@@ -113,7 +113,7 @@ describe.skipIf(!URL)("BUGS-R0 2c-1 — MachineTask on a real PostgreSQL", () =>
   it("after a backend restart, progress re-attaches to the running task (from the database)", async () => {
     const t = await startTask(M, "SECURITY_AUDIT", rid(++n), "u1", db);
     _resetLiveTasksForTests();
-    expect(await appendTaskProgress(M, "SECURITY_AUDIT", "after restart", 60, db)).toBe(t.id);
+    expect(await appendTaskProgress(M, "SECURITY_AUDIT", "after restart", 60, db)).toEqual({ taskId: t.id, fresh: true });
     expect((await getCurrentTask(M, "SECURITY_AUDIT", db))?.log).toEqual(["after restart"]);
     expect(await appendTaskProgress("m-task-2", "SECURITY_AUDIT", "nobody", 1, db)).toBeNull();
   });
@@ -213,7 +213,7 @@ describe("BUGS-R0 2c-1 — wiring", () => {
     // 2d agents send the request id (that task); 0.3.0 → the running audit
     expect(h).toContain('appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent)');
     expect(h).toContain(': appendTaskProgress(machineId, "SECURITY_AUDIT", payload?.line, payload?.percent)');
-    expect(h).toContain("data: { ...payload, task_id: taskId },");
+    expect(h).toContain("data: { ...payload, task_id: p?.taskId ?? null },");
     expect(h).toContain("finishTask: (requestId, outcome) => finishTask(requestId, outcome),");
     const i = read("backend/src/index.ts");
     expect(i).toContain('jitteredInterval("task-expiry", () => expireOverdue(), 60_000)');

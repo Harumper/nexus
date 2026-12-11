@@ -84,8 +84,8 @@ describe.skipIf(!URL)("BUGS-R0 2d/3b — on a real PostgreSQL", () => {
   it("a progress line WITH its request id goes to that task — not to another running task, not from another machine", async () => {
     const audit = await startTask(M, "SECURITY_AUDIT", rid(), "u", prisma);
     const update = await startTask(M, "SYSTEM_UPDATE", rid(), "u", prisma);
-    expect(await appendTaskProgressByRequest(M, update.requestId, "Setting up libc6", 42, prisma)).toBe(update.id);
-    expect(await appendTaskProgressByRequest(M, audit.requestId, "[+] Boot and services", 10, prisma)).toBe(audit.id);
+    expect(await appendTaskProgressByRequest(M, update.requestId, "Setting up libc6", 42, prisma)).toEqual({ taskId: update.id, fresh: true });
+    expect(await appendTaskProgressByRequest(M, audit.requestId, "[+] Boot and services", 10, prisma)).toEqual({ taskId: audit.id, fresh: true });
     expect(await appendTaskProgressByRequest(M2, update.requestId, "forged from another machine", 99, prisma)).toBeNull();
     expect(await appendTaskProgressByRequest(M, rid(), "unknown request", 1, prisma)).toBeNull();
     const cur = await getCurrentTask(M, "SYSTEM_UPDATE", prisma);

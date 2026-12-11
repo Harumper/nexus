@@ -28,9 +28,9 @@ import { relayUpdateResponse } from "../services/update-result-relay.js";
 import { lynisStateFromPackageAction, recordToolState, recordToolsInventory } from "../services/machine-tools.js";
 import { isLynisInstallRequest } from "../services/lynis-ops.js";
 import { recordSignalFromResponse } from "../services/machine-signals.js";
-import { APT_UPDATE_KINDS, appendTaskProgress, appendTaskProgressByRequest, finishTask } from "../services/machine-tasks.js";
+import { APT_UPDATE_KINDS, appendTaskProgress, appendTaskProgressByRequest, expectTaskReplay, finishTask } from "../services/machine-tasks.js";
 import { relayLockedActionResponse } from "../services/locked-action.js";
-import { startPackageCheck } from "../services/package-check.js";
+import { recheckAfterUpdate } from "../services/package-check.js";
 import { relayPackageResponse } from "../services/package-task-relay.js";
 import { packageCheckDeps } from "../services/package-check-deps.js";
 import { updateMachineMetrics, actionsFailed } from "../services/prometheus.js";
@@ -156,6 +156,9 @@ export function handleAgentConnection(ws: WebSocket, ip: string, conn: AgentConn
         }
         ws.send(JSON.stringify(hs.response));
         console.log(`[WS] Session established (ECDHE) for ${msg.machine_id}`);
+        // UPD-2a — a restarted agent re-attaches to its running tasks and
+        // replays their log from the start: those lines are not relayed twice.
+        expectTaskReplay(msg.machine_id);
         // Resolve a pending AGENT_IP_BINDING_VIOLATION alert (no-op when none).
         clearIpBindingViolation(msg.machine_id).catch((err) =>
           console.error("[WS] IP binding alert resolve failed:", err)
@@ -325,17 +328,19 @@ async function handleAuthenticatedMessage(
       // BUGS-R0 2c-2 — also kept on the running update task (live resume; agent
       // 0.3.0 sends no request_id here: the apt lock = one update per machine).
       // BUGS-R0 2d — agents from 2d send the request id: the line goes to that task.
-      const taskId = await (typeof payload?.request_id === "string" && payload.request_id
+      const p = await (typeof payload?.request_id === "string" && payload.request_id
         ? appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent)
         : appendTaskProgress(machineId, APT_UPDATE_KINDS, payload?.line, payload?.percent)
       ).catch((err) => {
         console.error("[Tasks] progress update failed:", err);
         return null;
       });
+      // UPD-2a — a replayed line, or one after the task ended, is not relayed
+      if (p && !p.fresh) break;
       broadcastToDashboard({
         type: "update.progress",
         machine_id: machineId,
-        data: { ...payload, task_id: taskId },
+        data: { ...payload, task_id: p?.taskId ?? null },
       });
       break;
     }
@@ -355,17 +360,18 @@ async function handleAuthenticatedMessage(
       // BUGS-R0 2c — also kept on the running audit task, so a page that comes
       // back gets the lines so far (agent 0.3.0 sends no request_id here: the
       // lynis lock guarantees a single running audit per machine).
-      const taskId = await (typeof payload?.request_id === "string" && payload.request_id
+      const p = await (typeof payload?.request_id === "string" && payload.request_id
         ? appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent)
         : appendTaskProgress(machineId, "SECURITY_AUDIT", payload?.line, payload?.percent)
       ).catch((err) => {
         console.error("[Tasks] progress update failed:", err);
         return null;
       });
+      if (p && !p.fresh) break; // UPD-2a — replayed / after the end
       broadcastToDashboard({
         type: "security.audit.progress",
         machine_id: machineId,
-        data: { ...payload, task_id: taskId },
+        data: { ...payload, task_id: p?.taskId ?? null },
       });
       break;
     }
@@ -374,10 +380,12 @@ async function handleAuthenticatedMessage(
       // BUGS-R0 3b — a transient task's output (package install/remove,
       // installers, sysctl, script), always with its request id.
       if (typeof payload?.request_id !== "string" || !payload.request_id) break;
-      const taskId = await appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent).catch((err) => {
+      const p = await appendTaskProgressByRequest(machineId, payload.request_id, payload?.line, payload?.percent).catch((err) => {
         console.error("[Tasks] progress update failed:", err);
         return null;
       });
+      if (p && !p.fresh) break; // UPD-2a — replayed / after the end
+      const taskId = p?.taskId ?? null;
       broadcastToDashboard({
         type: "task.progress",
         machine_id: machineId,
@@ -458,7 +466,7 @@ async function handleActionResponse(
     broadcast: broadcastToDashboard,
     finishTask: (requestId, outcome) => finishTask(requestId, outcome),
     // internal start (no user): the list re-check after a successful update
-    onSucceeded: (id) => startPackageCheck(id, undefined, packageCheckDeps),
+    onSucceeded: (id) => recheckAfterUpdate(id, packageCheckDeps),
   });
   const succeeded = updateOutcome ?? packageOutcome?.success ?? payload.success;
 

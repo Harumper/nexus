@@ -19,7 +19,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
-import { Dialog } from "./ui/Dialog";
+import TaskLogDrawer from "./TaskLogDrawer";
 import type { WSDashboardMessage, MachineTaskView } from "../types";
 import { requestEventOwner } from "../services/request-owner";
 import {
@@ -34,6 +34,7 @@ import {
   runningAptTaskFrom,
   updateEventFromTask,
   updateFailureKey,
+  recheckNoticeKey,
   type UpdateResultEvent,
 } from "../services/update-result";
 import { formatDateTime } from "../lib/format";
@@ -89,12 +90,8 @@ export default function UpdatePanel({
   // Kept after completion to allow replay via the modal.
   const [log, setLog] = useState<string[]>([]);
   const [showLog, setShowLog] = useState(false);
-  const logEndRef = useRef<HTMLDivElement | null>(null);
-
-  // Auto-scroll the log to the bottom when the modal is open
-  useEffect(() => {
-    if (showLog) logEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [log, showLog]);
+  // UPD-2a — the re-check after an update could not start: why (the list shown is older).
+  const [checkNotice, setCheckNotice] = useState<string | null>(null);
 
   // BUGS-R0 3a — the outcome comes from update.result (the agent's REAL answer,
   // relayed by the backend), never from the 100 % progress line: the agent
@@ -200,6 +197,8 @@ export default function UpdatePanel({
       if (msg.machine_id !== machineId) return;
       if (msg.type === "update.progress") {
         if (!updatingRef.current) return;
+        // UPD-2a — another request's lines (agents from 2d send the request id) are not ours
+        if (requestEventOwner((msg.data as { request_id?: unknown })?.request_id, requestIdRef.current) === "other") return;
         lastEventRef.current = Date.now();
         const data = msg.data as UpdateProgress;
         setProgress(data);
@@ -211,11 +210,16 @@ export default function UpdatePanel({
         if (owner === "pending") pendingRef.current.push(msg);
         else if (owner === "mine") finish(msg.data as UpdateResultEvent);
       } else if (msg.type === "updates.check.result") {
-        const d = msg.data as { success?: boolean; result?: unknown; checked_at?: string; error?: string };
+        const d = msg.data as { success?: boolean; result?: unknown; checked_at?: string; error?: string; after_update?: boolean; code?: string };
         checkWaitRef.current = null;
         setLoadingList(false);
-        if (d.success) applyCheck(d);
-        else setResult({ success: false, message: t("checkFailed", { error: d.error || "" }) });
+        if (d.success) {
+          setCheckNotice(null);
+          applyCheck(d);
+        } else if (d.after_update) {
+          // the update's own outcome stays shown; the list is not refreshed: say why
+          setCheckNotice(t(recheckNoticeKey(d.code)));
+        } else setResult({ success: false, message: t("checkFailed", { error: d.error || "" }) });
       } else if (msg.type === "task.updated") {
         const d = msg.data as { request_id?: unknown; status?: unknown };
         if (d.status === "EXPIRED" && requestIdRef.current && d.request_id === requestIdRef.current && updatingRef.current) {
@@ -287,6 +291,7 @@ export default function UpdatePanel({
   // "Check again": a PACKAGE_CHECK task; the list comes as updates.check.result.
   const checkUpdates = async () => {
     setResult(null);
+    setCheckNotice(null);
     startCheckWait();
     try {
       await api.updatesCheck(machineId);
@@ -334,7 +339,9 @@ export default function UpdatePanel({
     setUpdating(true);
     setProgress({ line: t("starting"), percent: 0 });
     setResult(null);
+    setCheckNotice(null);
     setLog([t("starting")]);
+    setShowLog(true); // UPD-2a — the live journal opens at once (closing it never stops the update)
     setWsWaitOver(false);
     setLaunch({ securityOnly, at: Date.now() });
   };
@@ -402,6 +409,13 @@ export default function UpdatePanel({
           {loadingList ? t("checking") : checkedAt ? t("recheck") : t("check")}
         </button>
       </div>
+
+      {/* UPD-2a — the re-check after the update did not start: the list below is older */}
+      {checkNotice && (
+        <p role="status" className="rounded-lg border border-border bg-elevated px-4 py-2 text-xs text-foreground" data-testid="updates-recheck-notice">
+          {checkNotice}
+        </p>
+      )}
 
       {/* BUGS-R0 2c-2 — the list shown is the last check's, kept by the backend */}
       {checkedAt && (
@@ -641,26 +655,19 @@ export default function UpdatePanel({
         </button>
       )}
 
-      {/* Modal: full terminal log */}
-      <Dialog
+      {/* UPD-2a — the common live journal (same drawer as the Lynis audit) */}
+      <TaskLogDrawer
         open={showLog}
         onClose={() => setShowLog(false)}
         title={t("log.modalTitle", { name: machineName })}
-        description={t("log.events", { count: log.length }) + (updating ? t("log.inProgress") : "")}
-        size="xl"
-      >
-        <pre className="font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words rounded-lg bg-black/90 text-emerald-300 p-4 max-h-[60vh] overflow-y-auto">
-          {log.map((line, i) => (
-            <div key={i} className="flex gap-3">
-              <span className="select-none text-emerald-700 tabular-nums">
-                {String(i + 1).padStart(3, "0")}
-              </span>
-              <span className="text-emerald-200">{line}</span>
-            </div>
-          ))}
-          <div ref={logEndRef} />
-        </pre>
-      </Dialog>
+        status={updating ? "working" : result?.success === false ? "failed" : "success"}
+        workingLabel={progress?.line ?? t("starting")}
+        percent={updating ? progress?.percent ?? 0 : null}
+        outcome={result?.message}
+        lines={log}
+        numbered
+        testId="update-log"
+      />
 
       {/* Action buttons */}
       {!updating && packageData && packageData.total_updates > 0 && (

@@ -9,6 +9,7 @@
 import { ActionTimeoutError } from "./action-response.js";
 import { finishTask } from "./machine-tasks.js";
 import { startTaskedAction, type StartedTask } from "./task-dispatch.js";
+import { recheckNotStarted } from "./update-result-relay.js";
 
 /** Longest wait for the list (apt-get update included); the task expires at 3 min. */
 export const CHECK_WAIT_MS = 150_000;
@@ -42,6 +43,22 @@ export function normalizeCheck(data: any, holds: string[] | null): PackageCheckR
     packages: Array.isArray(d.packages) ? d.packages : [],
     holds,
   };
+}
+
+/**
+ * UPD-2a — the re-check after a successful update. It used to vanish without a
+ * trace when it could not start (apt lock held, dispatch refused): now logged,
+ * and broadcast as a failed `updates.check.result` with the reason, so the
+ * Updates panel says the list is not refreshed instead of waiting for nothing.
+ */
+export async function recheckAfterUpdate(machineId: string, deps: PackageCheckDeps): Promise<StartedTask> {
+  const started = await startPackageCheck(machineId, undefined, deps);
+  if (!started.ok) {
+    const code = started.reason === "busy" ? "RECHECK_BUSY" : started.reason === "refused" ? "RECHECK_REFUSED" : "RECHECK_NOT_STARTED";
+    console.warn(`[Updates] list re-check after the update not started on ${machineId}: ${started.reason}`);
+    deps.broadcast(recheckNotStarted(machineId, code, started.reason, started.reason === "busy" ? started.running.id : null));
+  }
+  return started;
 }
 
 /** Starts a check; the outcome comes as `updates.check.result` (and in the task). */

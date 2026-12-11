@@ -69,5 +69,10 @@
   "resumed": "An update is running on this machine: following it live.",
   "checkFailed": "The update check failed: {{error}}",
   "checkTimeout": "The update check did not answer. Try again with \"Check again\".",
-  "aptBusy": "An apt check is running on this machine: try again in a moment."
+  "aptBusy": "An apt check is running on this machine: try again in a moment.",
+  "recheckNotice": {
+    "RECHECK_BUSY": "The list was not checked again after the update: another apt operation was running. It predates the update: click “Check again”.",
+    "RECHECK_REFUSED": "The list was not checked again after the update: the start was refused. It predates the update: click “Check again”.",
+    "RECHECK_NOT_STARTED": "The list was not checked again after the update. It predates the update: click “Check again”."
+  }
 }

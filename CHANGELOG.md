@@ -10,6 +10,21 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Updates — the journal and the list re-check (UPD-2a)
+
+- After a successful update, the re-check of the list no longer disappears
+  silently: when it cannot start (apt busy, refused, update task not closed)
+  the Updates panel says so — the list shown predates the update — and the
+  backend logs it. It starts only once the update's task is closed, and never
+  twice for one update (a duplicate answer from an agent that restarted).
+- The update journal no longer repeats itself: an agent that restarts during
+  an update replays its log from the start; those lines (and a "Done." after
+  the end) are neither stored nor shown again. The panel also ignores another
+  request's lines.
+- One live-journal drawer for the system update and the Lynis audit. The
+  update's opens as soon as it starts; it can be closed at any time (the update
+  goes on) and reopened with "View the log", with every line so far.
+
 ### Supervision — `/health` on the web address
 
 - `https://<your Nexus>/health` (same address as the web interface) returns

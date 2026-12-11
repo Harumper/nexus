@@ -69,5 +69,10 @@
   "resumed": "Mise à jour en cours sur cette machine : suivi en direct repris.",
   "checkFailed": "La vérification des mises à jour a échoué : {{error}}",
   "checkTimeout": "La vérification des mises à jour n'a pas répondu. Réessaie avec « Revérifier ».",
-  "aptBusy": "Une vérification apt est en cours sur cette machine : réessaie dans un instant."
+  "aptBusy": "Une vérification apt est en cours sur cette machine : réessaie dans un instant.",
+  "recheckNotice": {
+    "RECHECK_BUSY": "La liste n'a pas été revérifiée après la mise à jour : une autre opération apt était en cours. Elle date d'avant la mise à jour : clique sur « Revérifier ».",
+    "RECHECK_REFUSED": "La liste n'a pas été revérifiée après la mise à jour : le lancement a été refusé. Elle date d'avant la mise à jour : clique sur « Revérifier ».",
+    "RECHECK_NOT_STARTED": "La liste n'a pas été revérifiée après la mise à jour. Elle date d'avant la mise à jour : clique sur « Revérifier »."
+  }
 }

@@ -1,12 +1,12 @@
 import { useState, useCallback, useRef, useEffect } from "react";
-import { ShieldCheck, CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { useAuth } from "../hooks/useAuth";
 import { canInstallLynis } from "../services/lynis-state";
-import { Dialog, Button } from "./ui";
+import TaskLogDrawer from "./TaskLogDrawer";
 import type { WSDashboardMessage, SecurityAuditResult, MachineTaskView } from "../types";
 import {
   AUDIT_CLIENT_TIMEOUT_MS,
@@ -58,17 +58,12 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
   const [elapsed, setElapsed] = useState(0);
 
   const startedAtRef = useRef(0);
-  const logEndRef = useRef<HTMLDivElement | null>(null);
   const statusRef = useRef<Status>("working");
   useEffect(() => {
     statusRef.current = status;
   }, [status]);
 
   const append = useCallback((line: string) => setLog((prev) => [...prev.slice(-500), stripAnsi(line)]), []);
-
-  useEffect(() => {
-    logEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [log]);
 
   // Timer + timeout safety net during the work.
   useEffect(() => {
@@ -202,85 +197,40 @@ export default function SecurityAuditDialog({ machineId, machineName, onClose, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connected, wsWaitOver]);
 
-  // Modal persists during the work (no accidental close).
-  const guardedClose = status === "working" ? () => {} : onClose;
-
   const scoreColor =
     score === null ? "var(--nx-text-weak)" : score >= 70 ? "var(--nx-success)" : score >= 50 ? "var(--nx-warning)" : "var(--nx-danger)";
 
+  // UPD-2a — the common live-journal drawer (same as the system update's).
+  // The audit's drawer stays open while it runs: this screen needs its result.
   return (
-    <Dialog
+    <TaskLogDrawer
       open
-      onClose={guardedClose}
-      size="lg"
+      onClose={onClose}
+      closable={false}
+      testId="audit-log"
       title={
         <span className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4" style={{ color: "var(--nx-accent)" }} />
           {machineName ? t("auditDialog.titleWithName", { name: machineName }) : t("auditDialog.title")}
         </span>
       }
-    >
-      <div className="space-y-4">
-        {status === "working" && (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm text-foreground">
-              <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--nx-accent)" }} />
-              <span>{t("auditDialog.analyzing")}</span>
-              <span className="ml-auto text-xs tabular-nums text-muted-foreground">{elapsed}s</span>
-            </div>
-            <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{ width: `${percent}%`, background: "var(--nx-accent)" }}
-              />
-            </div>
-          </div>
-        )}
-
-        {status === "success" && (
-          <div className="flex items-center gap-3 rounded-lg px-4 py-3 text-sm bg-emerald-500/10 border border-emerald-500/20">
-            <CheckCircle2 className="w-5 h-5 shrink-0" style={{ color: "var(--nx-success)" }} />
-            <span className="text-foreground">
-              <Trans
-                i18nKey="auditDialog.successText"
-                t={t}
-                values={{ score: score === null ? "n/a" : `${score}/100` }}
-                components={[<strong key="0" className="tabular-nums" style={{ color: scoreColor }} />]}
-              />
-            </span>
-          </div>
-        )}
-
-        {status === "failed" && (
-          <div className="flex items-start gap-2 rounded-lg px-4 py-3 text-sm bg-destructive/10 border border-destructive/20 text-destructive">
-            <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        {/* Streamed shell output */}
-        {log.length > 0 && (
-          <pre className="font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words rounded-lg bg-black/90 text-emerald-300 p-3 max-h-72 overflow-y-auto">
-            {log.map((line, i) => (
-              <div key={i}>{line}</div>
-            ))}
-            <div ref={logEndRef} />
-          </pre>
-        )}
-
-        <div className="flex justify-end gap-2 pt-1">
-          {status === "working" && (
-            <Button variant="ghost" size="md" disabled>
-              {t("auditDialog.working")}
-            </Button>
-          )}
-          {status !== "working" && (
-            <Button variant="primary" size="md" onClick={onClose}>
-              {t("common:actions.close")}
-            </Button>
-          )}
-        </div>
-      </div>
-    </Dialog>
+      status={status}
+      workingLabel={t("auditDialog.analyzing")}
+      percent={percent}
+      elapsedSeconds={elapsed}
+      outcome={
+        status === "success" ? (
+          <Trans
+            i18nKey="auditDialog.successText"
+            t={t}
+            values={{ score: score === null ? "n/a" : `${score}/100` }}
+            components={[<strong key="0" className="tabular-nums" style={{ color: scoreColor }} />]}
+          />
+        ) : status === "failed" ? (
+          errorMsg
+        ) : undefined
+      }
+      lines={log}
+    />
   );
 }

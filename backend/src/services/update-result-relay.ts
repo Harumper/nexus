@@ -102,9 +102,23 @@ export interface UpdateRelayDeps {
   finishTask?: (
     requestId: string,
     outcome: { status: "SUCCEEDED" | "FAILED"; result?: unknown; errorCode?: string; error?: string },
-  ) => Promise<unknown>;
-  /** After a SUCCESSFUL update: re-check the list (the stored one is now stale). */
+  ) => Promise<string | null>;
+  /**
+   * After a SUCCESSFUL update: re-check the list (the stored one is now stale).
+   * UPD-2a — only when THIS answer closed the task (a duplicate answer — agent
+   * re-attached after a restart — starts no second check).
+   */
   onSucceeded?: (machineId: string) => Promise<unknown>;
+}
+
+/** UPD-2a — the re-check after an update could not start: the screen says why. */
+export type RecheckFailureCode = "RECHECK_BUSY" | "RECHECK_REFUSED" | "RECHECK_NOT_STARTED";
+export function recheckNotStarted(machineId: string, code: RecheckFailureCode, reason: string, runningTaskId: string | null = null) {
+  return {
+    type: "updates.check.result",
+    machine_id: machineId,
+    data: { task_id: runningTaskId, request_id: null, success: false, after_update: true, code, reason },
+  };
 }
 
 /**
@@ -126,9 +140,22 @@ export function relayUpdateResponse(
         errorCode: outcome.code ?? undefined,
         error: outcome.error,
       })
-      .catch((err) => console.error("[Updates] update task update failed:", err))
-      // The re-check needs the apt lock: only once the update's task is closed.
-      .then(() => (outcome.success ? deps.onSucceeded?.(machineId) : undefined))
+      // The re-check needs the apt lock: only once the update's task is closed
+      // (UPD-2a — never after a failed close: the lock would still be held).
+      .then(
+        (closed) => {
+          if (!outcome.success) return undefined;
+          if (closed === null) {
+            console.warn(`[Updates] ${payload.request_id}: answer for a task already ended — no second list re-check`);
+            return undefined;
+          }
+          return deps.onSucceeded?.(machineId);
+        },
+        (err) => {
+          console.error("[Updates] update task update failed — list not re-checked:", err);
+          if (outcome.success) deps.broadcast(recheckNotStarted(machineId, "RECHECK_NOT_STARTED", "task_not_closed"));
+        },
+      )
       .catch((err) => console.error("[Updates] list re-check after update failed:", err));
   }
   deps.broadcast({

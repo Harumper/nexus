@@ -98,3 +98,10 @@ export function updateEventFromTask(task: TaskLike): UpdateResultEvent | null {
     dpkg_packages: strs(r.dpkg_packages),
   };
 }
+
+/** UPD-2a — why the re-check after an update did not start (backend code). */
+export const RECHECK_CODES = ["RECHECK_BUSY", "RECHECK_REFUSED", "RECHECK_NOT_STARTED"] as const;
+export type RecheckCode = (typeof RECHECK_CODES)[number];
+export function recheckNoticeKey(code: unknown): `recheckNotice.${RecheckCode}` {
+  return `recheckNotice.${(RECHECK_CODES as readonly unknown[]).includes(code) ? (code as RecheckCode) : "RECHECK_NOT_STARTED"}`;
+}

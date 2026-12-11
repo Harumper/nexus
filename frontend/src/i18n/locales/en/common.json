@@ -146,5 +146,11 @@
   },
   "tasks": {
     "finishedAway": "Finished while you were away, at {{time}}"
+  },
+  "taskLog": {
+    "closeHint": "You can close this panel: the task goes on on the machine, and its log stays available.",
+    "closeRunning": "Close (the task goes on)",
+    "lines_one": "{{count}} line",
+    "lines_other": "{{count}} lines"
   }
 }

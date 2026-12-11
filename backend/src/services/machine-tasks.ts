@@ -120,6 +120,61 @@ interface Live {
   kind: TaskKind;
   lines: string[];
   progress: number;
+  /** Lines ever received (lines[] keeps the last TASK_LOG_MAX_LINES of them). */
+  total: number;
+  /**
+   * UPD-2a — an agent that re-attaches to a task (after a restart) replays its
+   * log from the start: index of the next line expected again, null = not
+   * replaying. A replayed line is neither kept again nor broadcast again.
+   */
+  replayAt: number | null;
+}
+
+/** UPD-2a — what a progress message did: `fresh` = a new line/percent to relay. */
+export interface ProgressAppend {
+  taskId: string;
+  fresh: boolean;
+}
+
+// One progress message on a live task: skipped while it replays what is known.
+function addProgress(live: Live, line: string | undefined, percent: number | undefined): boolean {
+  const hasLine = typeof line === "string" && line !== "";
+  const hasPercent = typeof percent === "number" && Number.isFinite(percent);
+  if (live.replayAt !== null && hasLine) {
+    const dropped = live.total - live.lines.length;
+    const i = live.replayAt;
+    // a line trimmed from memory cannot be compared: within the known count it is a replay
+    const known = i < live.total && (i < dropped || live.lines[i - dropped] === line);
+    if (known) {
+      live.replayAt = i + 1 >= live.total ? null : i + 1;
+      if (hasPercent) live.progress = Math.max(live.progress, Math.max(0, Math.min(100, Math.round(percent!))));
+      return false;
+    }
+    live.replayAt = null; // the agent's output went past what we had: new lines from here
+  }
+  if (live.replayAt !== null && !hasLine) return false; // a replayed percent: never moves the bar back
+  if (hasLine) {
+    live.lines.push(line!);
+    live.total++;
+    if (live.lines.length > TASK_LOG_MAX_LINES) live.lines.splice(0, live.lines.length - TASK_LOG_MAX_LINES);
+  }
+  if (hasPercent) live.progress = Math.max(0, Math.min(100, Math.round(percent!)));
+  return hasLine || hasPercent;
+}
+
+/**
+ * UPD-2a — the agent of this machine (re)established its session: the tasks it
+ * re-attaches to will replay their log from the first line.
+ */
+export function expectTaskReplay(machineId: string): number {
+  let n = 0;
+  for (const live of liveById.values()) {
+    if (live.machineId === machineId && live.total > 0) {
+      live.replayAt = 0;
+      n++;
+    }
+  }
+  return n;
 }
 const liveById = new Map<string, Live>();
 const liveByMachineKind = new Map<string, Live>();
@@ -133,7 +188,7 @@ function forgetLive(taskId: string): Live | undefined {
   return live;
 }
 function trackLive(t: { id: string; machineId: string; kind: string; progress: number }): Live {
-  const live: Live = { taskId: t.id, machineId: t.machineId, kind: t.kind as TaskKind, lines: [], progress: t.progress };
+  const live: Live = { taskId: t.id, machineId: t.machineId, kind: t.kind as TaskKind, lines: [], progress: t.progress, total: 0, replayAt: null };
   liveById.set(t.id, live);
   liveByMachineKind.set(mk(t.machineId, t.kind), live);
   return live;
@@ -197,7 +252,7 @@ export async function appendTaskProgress(
   line: string | undefined,
   percent: number | undefined,
   db: Db = prisma,
-): Promise<string | null> {
+): Promise<ProgressAppend | null> {
   const kinds = Array.isArray(kind) ? kind : [kind];
   let live = kinds.map((k) => liveByMachineKind.get(mk(machineId, k))).find(Boolean);
   if (!live) {
@@ -206,18 +261,15 @@ export async function appendTaskProgress(
     if (!running) return null;
     live = trackLive(running);
   }
-  if (typeof line === "string" && line) {
-    live.lines.push(line);
-    if (live.lines.length > TASK_LOG_MAX_LINES) live.lines.splice(0, live.lines.length - TASK_LOG_MAX_LINES);
-  }
-  if (typeof percent === "number" && Number.isFinite(percent)) live.progress = Math.max(0, Math.min(100, Math.round(percent)));
-  return live.taskId;
+  return { taskId: live.taskId, fresh: addProgress(live, line, percent) };
 }
 
 /**
  * BUGS-R0 2d — agents from 2d send their progress lines WITH the request id:
  * the line goes to THAT task (whatever its kind). Returns the task id, or null
- * if the request id is not a running task of this machine.
+ * if the request id is no task of this machine. A task already ended gets no
+ * line: `fresh: false` (UPD-2a — a late or replayed line, e.g. a second
+ * "Done.", is not relayed).
  */
 const taskIdByRequest = new Map<string, string>();
 export async function appendTaskProgressByRequest(
@@ -226,24 +278,20 @@ export async function appendTaskProgressByRequest(
   line: string | undefined,
   percent: number | undefined,
   db: Db = prisma,
-): Promise<string | null> {
+): Promise<ProgressAppend | null> {
   let taskId = taskIdByRequest.get(requestId);
   let live = taskId ? liveById.get(taskId) : undefined;
   if (!live) {
     const task = await db.machineTask.findUnique({ where: { requestId } });
-    if (!task || task.machineId !== machineId || task.status !== "RUNNING") return null;
+    if (!task || task.machineId !== machineId) return null;
+    if (task.status !== "RUNNING") return { taskId: task.id, fresh: false };
     taskId = task.id;
     live = liveById.get(task.id) ?? trackLive(task);
     taskIdByRequest.set(requestId, task.id);
     if (taskIdByRequest.size > 1000) taskIdByRequest.delete(taskIdByRequest.keys().next().value as string);
   }
   if (live.machineId !== machineId) return null;
-  if (typeof line === "string" && line) {
-    live.lines.push(line);
-    if (live.lines.length > TASK_LOG_MAX_LINES) live.lines.splice(0, live.lines.length - TASK_LOG_MAX_LINES);
-  }
-  if (typeof percent === "number" && Number.isFinite(percent)) live.progress = Math.max(0, Math.min(100, Math.round(percent)));
-  return live.taskId;
+  return { taskId: live.taskId, fresh: addProgress(live, line, percent) };
 }
 
 export interface TaskOutcome {
