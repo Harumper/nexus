@@ -10,6 +10,29 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Security — scheduled audits keep their local time (LYNIS-UX-6a, backend)
+
+- A schedule is now a local time (hour **and minute**) in an IANA time zone:
+  "Friday 11:00 Europe/Paris" entered in December runs at 11:00 Paris in April
+  too. It used to be stored in UTC and moved to 12:00 with summer time. The
+  next run times are computed by [croner](https://github.com/hexagon/croner)
+  (11.0.1, MIT, no dependency). Daylight saving nights: a time that does not
+  exist (02:30 when clocks go forward) runs at 03:00; a time that happens
+  twice runs once.
+- Existing schedules are migrated as is (time zone `UTC`, minute 0): exactly
+  the same runs as before. The editor that picks a time zone comes with the
+  next change (UX-6b); until then it keeps saving in UTC.
+- Due audits are checked every minute (was every 5 minutes): a machine's own
+  schedule starts at the minute asked; a group's machines are spread over the
+  hour that follows.
+- A slot missed (Nexus stopped, machine offline) is caught up within 12 hours,
+  one audit only; later than that, the next slot. Saving a schedule never
+  starts an audit for a time already passed today.
+- A scheduled slot can never start two audits on a machine, even with two
+  backends running.
+- Migration `20261211050000_audit_schedule_timezone`: `minute`, `timeZone`,
+  `nextRunAt` on schedules; `scheduledSlot` (unique per machine) on tasks.
+
 ### Updates — one count everywhere (UPD-2b)
 
 - The machine page's banner and Attention panel, the machines list (new badge)

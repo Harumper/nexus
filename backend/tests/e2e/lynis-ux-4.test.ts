@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { enterExclusive, EXCLUSIVE_HOOK_TIMEOUT_MS } from "../helpers/exclusive.js";
 
 // LYNIS-UX-4 — scheduled Lynis audits (per machine / per group, daily or
 // weekly, UTC; spread within the hour; ONLINE only; lynis lock; not when Lynis
@@ -54,7 +55,7 @@ describe("LYNIS-UX-4 — schedule rules", () => {
     const off = machineOffsetMs(id);
     const s = { scope: "GROUP" as const, cadence: "DAILY" as const, dayOfWeek: null, hour: 3, createdAt: D("2026-12-01T00:00:00Z") }; // a group's: spread (LYNIS-UX-5)
     const slot = D("2026-12-11T03:00:00Z").getTime();
-    expect(dueAt(s, id, null, new Date(slot + off - 1))!.toISOString()).toBe(new Date(slot - 86_400_000 + off).toISOString()); // yesterday's still pending
+    expect(dueAt(s, id, null, new Date(slot + off - 1))).toBeNull(); // yesterday's: ~24 h late > CATCH_UP_MAX_MS (LYNIS-UX-6a), today's not reached
     expect(dueAt(s, id, new Date(slot - 3_600_000), new Date(slot + off - 1))).toBeNull(); // audited after yesterday's slot
     expect(dueAt(s, id, new Date(slot - 3_600_000), new Date(slot + off))!.getTime()).toBe(slot + off); // today's slot reached
     expect(dueAt(s, id, new Date(slot + 60_000), new Date(slot + off + 60_000))).toBeNull(); // audited (by hand) after the slot
@@ -63,8 +64,8 @@ describe("LYNIS-UX-4 — schedule rules", () => {
   });
 
   it("schedule input: cadence, hour 0-23, day 0-6 for weekly, enabled boolean", () => {
-    expect(parseScheduleInput({ cadence: "DAILY", hour: 3 })).toEqual({ cadence: "DAILY", dayOfWeek: null, hour: 3, enabled: true });
-    expect(parseScheduleInput({ cadence: "WEEKLY", dayOfWeek: 0, hour: 23, enabled: false })).toEqual({ cadence: "WEEKLY", dayOfWeek: 0, hour: 23, enabled: false });
+    expect(parseScheduleInput({ cadence: "DAILY", hour: 3 })).toEqual({ cadence: "DAILY", dayOfWeek: null, hour: 3, minute: 0, timeZone: "UTC", enabled: true });
+    expect(parseScheduleInput({ cadence: "WEEKLY", dayOfWeek: 0, hour: 23, enabled: false })).toEqual({ cadence: "WEEKLY", dayOfWeek: 0, hour: 23, minute: 0, timeZone: "UTC", enabled: false });
     expect(parseScheduleInput({ cadence: "DAILY", dayOfWeek: 4, hour: 3 })).toMatchObject({ dayOfWeek: null });
     for (const bad of [{ cadence: "HOURLY", hour: 3 }, { cadence: "DAILY", hour: 24 }, { cadence: "DAILY", hour: 2.5 }, { cadence: "WEEKLY", hour: 3 }, { cadence: "WEEKLY", dayOfWeek: 7, hour: 3 }, { cadence: "DAILY", hour: 3, enabled: "yes" }, null])
       expect(typeof parseScheduleInput(bad)).toBe("string");
@@ -109,10 +110,12 @@ describe.skipIf(!URL)("LYNIS-UX-4 — on a real PostgreSQL", () => {
   const now = new Date();
   const hourAgo2 = (now.getUTCHours() + 22) % 24; // slot two hours ago → due whatever the offset (< 1 h)
   const longAgo = new Date(now.getTime() - 3 * 86_400_000);
+  let release = () => {};
   beforeAll(async () => {
+    release = await enterExclusive("audit-schedules"); // the sweep sees every schedule: one file at a time
     prisma = (await import("../../src/services/database.js")).prisma;
     for (const id of IDS) await prisma.machine.upsert({ where: { id }, create: { id, name: id, status: "ONLINE" }, update: { status: "ONLINE" } });
-  });
+  }, EXCLUSIVE_HOOK_TIMEOUT_MS);
   beforeEach(async () => {
     m.dispatched.length = 0;
     m.fail.clear();
@@ -129,6 +132,7 @@ describe.skipIf(!URL)("LYNIS-UX-4 — on a real PostgreSQL", () => {
     await prisma.machineGroup.deleteMany({ where: { id: G } });
     await prisma.machine.deleteMany({ where: { id: { in: IDS } } });
     await prisma.$disconnect();
+    release();
   });
 
   it("a sweep starts the due audits through a MachineTask (system call), skips offline / Lynis absent / busy, never twice", async () => {

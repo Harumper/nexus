@@ -281,7 +281,10 @@ model SecurityAuditSchedule {
   group     MachineGroup?      @relation(fields: [groupId], references: [id], onDelete: Cascade)
   cadence   AuditCadence
   dayOfWeek Int? // WEEKLY: 0 = Sunday … 6 = Saturday
-  hour      Int // 0-23, UTC
+  hour      Int // 0-23, local time in timeZone
+  minute    Int                @default(0) // 0-59 (LYNIS-UX-6a; CHECK in the migration)
+  timeZone  String             @default("UTC") // IANA (LYNIS-UX-6a); "UTC" = schedules from before it
+  nextRunAt DateTime? // the sweep's cursor: the slot it works on (services/audit-scheduler.ts); null = before UX-6a
   enabled   Boolean            @default(true)
   createdBy String?
   createdAt DateTime           @default(now())
@@ -567,7 +570,10 @@ model MachineTask {
   startedAt  DateTime          @default(now())
   expiresAt  DateTime
   finishedAt DateTime?
+  // LYNIS-UX-6a — the slot a scheduled audit fulfils: one task per (machine, slot)
+  scheduledSlot DateTime?
 
+  @@unique([machineId, scheduledSlot])
   @@index([machineId, kind, startedAt])
   @@index([status, expiresAt])
 }

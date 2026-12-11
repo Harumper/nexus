@@ -17,7 +17,7 @@ import { lynisDeps } from "../services/lynis-ops-deps.js";
 import { sendTaskNotStarted } from "../services/task-http.js";
 import { normalizeAudit } from "../services/lynis-findings.js";
 import { loadFleetView } from "../services/security-fleet.js";
-import { parseScheduleInput, scheduleSummaries } from "../services/audit-scheduler.js";
+import { cursorOnSave, parseScheduleInput, scheduleSummaries } from "../services/audit-scheduler.js";
 import { activeAcceptances, createAcceptance, latestDiff, parseAcceptance, revokeAcceptance } from "../services/finding-acceptances.js";
 import { executionOf, pickComparison } from "../services/audit-baseline.js";
 
@@ -211,8 +211,9 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
       const user = getUserFromRequest(request);
       const own = await prisma.securityAuditSchedule.upsert({
         where: { machineId: id },
-        create: { scope: "MACHINE", machineId: id, ...input, createdBy: user?.username ?? user?.sub ?? null },
-        update: { ...input },
+        // LYNIS-UX-6a: saving never starts an audit for a past slot
+        create: { scope: "MACHINE", machineId: id, ...input, nextRunAt: cursorOnSave(input), createdBy: user?.username ?? user?.sub ?? null },
+        update: { ...input, nextRunAt: cursorOnSave(input) },
       });
       return reply.send({ own });
     }
@@ -253,8 +254,8 @@ export async function securityRoutes(app: FastifyInstance): Promise<void> {
       const user = getUserFromRequest(request);
       const schedule = await prisma.securityAuditSchedule.upsert({
         where: { groupId },
-        create: { scope: "GROUP", groupId, ...input, createdBy: user?.username ?? user?.sub ?? null },
-        update: { ...input },
+        create: { scope: "GROUP", groupId, ...input, nextRunAt: cursorOnSave(input), createdBy: user?.username ?? user?.sub ?? null },
+        update: { ...input, nextRunAt: cursorOnSave(input) },
       });
       return reply.send({ schedule });
     }

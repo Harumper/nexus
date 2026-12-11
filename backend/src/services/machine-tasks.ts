@@ -112,6 +112,8 @@ export class TaskBusyError extends Error {
   }
 }
 export class TaskMachineNotFoundError extends Error {}
+/** LYNIS-UX-6a — a scheduled slot already has its task on this machine (another sweep, another backend). */
+export class TaskSlotTakenError extends Error {}
 
 // ---- live state (RUNNING tasks of this backend process) ----
 interface Live {
@@ -206,6 +208,8 @@ export async function startTask(
   db: Db = prisma,
   now: Date = new Date(),
   params?: Record<string, unknown>,
+  /** a scheduled audit's slot: unique per machine (TaskSlotTakenError) */
+  scheduledSlot?: Date,
 ): Promise<TaskRow> {
   const rule = TASK_RULES[kind];
   // An overdue task must not hold the lock until the next sweep.
@@ -221,12 +225,15 @@ export async function startTask(
         ...(params && Object.keys(params).length > 0 ? { params: params as Prisma.InputJsonValue } : {}),
         expiresAt: new Date(now.getTime() + rule.maxMs),
         startedAt: now,
+        ...(scheduledSlot ? { scheduledSlot } : {}),
       },
     });
     trackLive(task);
     return task;
   } catch (err) {
     if (isFkViolation(err)) throw new TaskMachineNotFoundError("machine not found");
+    if (isUniqueViolation(err) && scheduledSlot && (await db.machineTask.findFirst({ where: { machineId, scheduledSlot }, select: { id: true } })))
+      throw new TaskSlotTakenError("this scheduled slot already has its task");
     if (isUniqueViolation(err) && rule.lockKey) {
       const running = await db.machineTask.findFirst({ where: { machineId, lockKey: rule.lockKey, status: "RUNNING" } });
       if (running) throw new TaskBusyError(running);

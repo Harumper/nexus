@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { enterExclusive, EXCLUSIVE_HOOK_TIMEOUT_MS } from "../helpers/exclusive.js";
 
 // LYNIS-UX-5 — the Security tab's header (run an audit / Schedule…, the
 // schedule's line, the Lynis detection in the footer), the audit drawer that
@@ -48,7 +49,9 @@ describe("LYNIS-UX-5 — spread within the hour for a group only", () => {
     // the same machine, the same minute, every time
     expect(nextRun(s, "machine-7", D("2026-12-20T12:00:00Z")).getTime() % 3_600_000).toBe(runs[7] % 3_600_000);
     const id = IDS.find((x) => machineOffsetMs(x) > 0)!;
-    expect(dueAt(s, id, null, new Date(D("2026-12-11T03:00:00Z").getTime() + machineOffsetMs(id) - 1))!.toISOString().slice(0, 10)).toBe("2026-12-10");
+    // just before its minute: yesterday's slot is ~24 h late, beyond CATCH_UP_MAX_MS (LYNIS-UX-6a) → nothing
+    expect(dueAt(s, id, null, new Date(D("2026-12-11T03:00:00Z").getTime() + machineOffsetMs(id) - 1))).toBeNull();
+    expect(dueAt(s, id, null, new Date(D("2026-12-11T03:00:00Z").getTime() + machineOffsetMs(id)))!.toISOString().slice(0, 10)).toBe("2026-12-11");
     expect(dueAt(s, id, D("2026-12-10T05:00:00Z"), new Date(D("2026-12-11T03:00:00Z").getTime() + machineOffsetMs(id) - 1))).toBeNull();
   });
 });
@@ -111,10 +114,12 @@ describe.skipIf(!URL)("LYNIS-UX-5 — next runs on a real PostgreSQL", () => {
   const MEMBERS = ["m-ux5-g1", "m-ux5-g2", "m-ux5-g3", "m-ux5-g4", "m-ux5-g5", "m-ux5-g6"];
   const G = "g-ux5";
   let prisma: typeof import("../../src/services/database.js").prisma;
+  let release = () => {};
   beforeAll(async () => {
+    release = await enterExclusive("audit-schedules"); // the sweep sees every schedule: one file at a time
     prisma = (await import("../../src/services/database.js")).prisma;
     for (const id of [OWN, ...MEMBERS]) await prisma.machine.upsert({ where: { id }, create: { id, name: id, status: "ONLINE" }, update: {} });
-  });
+  }, EXCLUSIVE_HOOK_TIMEOUT_MS);
   beforeEach(async () => {
     await prisma.securityAuditSchedule.deleteMany({ where: { OR: [{ machineId: { in: [OWN, ...MEMBERS] } }, { groupId: G }] } });
     await prisma.machineGroup.deleteMany({ where: { id: G } });
@@ -124,6 +129,7 @@ describe.skipIf(!URL)("LYNIS-UX-5 — next runs on a real PostgreSQL", () => {
     await prisma.machineGroup.deleteMany({ where: { id: G } });
     await prisma.machine.deleteMany({ where: { id: { in: [OWN, ...MEMBERS] } } });
     await prisma.$disconnect();
+    release();
   });
 
   it("machine → the exact minute; group → spread within the hour", async () => {
