@@ -74,7 +74,7 @@ describe("LYNIS-UX-4b — local time ↔ UTC slot", () => {
     // then exists on both sides of the change — the editor keeps the stored slot (slotToSave above)
     for (const m of misses) expect(m).toMatch(/^(Europe\/Paris 2027-03-27|Europe\/Paris 2027-10-30|Australia\/Sydney 2027-04-03)/);
     expect(misses.length).toBe(6);
-  });
+  }, 30_000); // ~5 000 conversions; shared CI runners are several times slower than a workstation
 
   it("half-hour zone (Kolkata, UTC+05:30): the options are the local times of the 24 UTC hours", () => {
     const now = T("2026-12-11T10:00:00Z");

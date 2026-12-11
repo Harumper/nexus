@@ -40,11 +40,22 @@ function fmt(tz: string): Intl.DateTimeFormat {
   return f;
 }
 
+// formatToParts is slow and the editor (and the tests) ask the same instants
+// again and again: memoized, bounded.
+const partsCache = new Map<string, { day: number; minutes: number }>();
+const PARTS_CACHE_MAX = 20_000;
+
 /** Local day of week + minutes since midnight of an instant in `tz`. */
 export function localParts(at: number, tz: string): { day: number; minutes: number } {
+  const key = `${tz}|${at}`;
+  const hit = partsCache.get(key);
+  if (hit) return hit;
   const p = fmt(tz).formatToParts(new Date(at));
   const get = (t: string) => p.find((x) => x.type === t)?.value ?? "";
-  return { day: WEEKDAYS[get("weekday")] ?? 0, minutes: (Number(get("hour")) % 24) * 60 + Number(get("minute")) };
+  const r = { day: WEEKDAYS[get("weekday")] ?? 0, minutes: (Number(get("hour")) % 24) * 60 + Number(get("minute")) };
+  if (partsCache.size >= PARTS_CACHE_MAX) partsCache.clear();
+  partsCache.set(key, r);
+  return r;
 }
 
 /** The first occurrence of a UTC slot at or after `now`. */
