@@ -252,12 +252,12 @@ func aptCheckPercent() func(string) int {
 	p := 5
 	return func(line string) int {
 		switch line {
-		case "[nexus-task] run: apt list --upgradable":
-			p = 60
 		case "[nexus-task] run: apt-get -s upgrade":
-			p = 70
+			p = 60
 		case "[nexus-task] run: apt-mark showhold":
-			p = 85
+			p = 75
+		case "[nexus-task] run: dpkg-query":
+			p = 80
 		case "[nexus-task] run: apt-cache policy":
 			p = 90
 		}

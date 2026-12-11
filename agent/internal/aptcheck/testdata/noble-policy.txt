@@ -9,3 +9,14 @@ gpgv:
         100 /var/lib/dpkg/status
      2.4.4-2ubuntu17 500
         500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+libc-bin:
+  Installed: 2.39-0ubuntu8.12
+  Candidate: 2.39-0ubuntu8.13
+  Version table:
+     2.39-0ubuntu8.13 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+ *** 2.39-0ubuntu8.12 100
+        100 /var/lib/dpkg/status
+     2.39-0ubuntu8 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages

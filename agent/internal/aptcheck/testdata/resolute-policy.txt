@@ -31,3 +31,14 @@ libapt-pkg7.0:
         100 /var/lib/dpkg/status
      3.2.0 500
         500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+tar:
+  Installed: 1.35+dfsg-4ubuntu0.4
+  Candidate: 1.35+dfsg-4ubuntu0.5
+  Version table:
+     1.35+dfsg-4ubuntu0.5 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+ *** 1.35+dfsg-4ubuntu0.4 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+        100 /var/lib/dpkg/status
+     1.35+dfsg-4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages

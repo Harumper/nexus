@@ -129,7 +129,7 @@
     },
     "updates": {
       "label": "Mises à jour",
-      "tooltip": "apt list --upgradable + run apt upgrade (toutes ou sécu only)"
+      "tooltip": "apt-get -s upgrade + run apt-get upgrade (toutes ou sécu only)"
     },
     "packages": {
       "label": "Paquets",

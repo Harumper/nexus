@@ -507,9 +507,9 @@ func TestAptCheck_RefusesArgsAndHasFixedSteps(t *testing.T) {
 	}
 	want := [][]string{
 		{"/usr/bin/apt-get", "update", "-q"},
-		{"/usr/bin/apt", "list", "--upgradable"},
 		{"/usr/bin/apt-get", "-s", "upgrade"},
 		{"/usr/bin/apt-mark", "showhold"},
+		{"/usr/bin/dpkg-query", "-W", "-f=${Package}\\t${Version}\\t${db:Status-Status}\\n"},
 		{"/usr/bin/apt-cache", "policy"},
 	}
 	st := taskSteps(m)
@@ -540,7 +540,7 @@ func fakeApt(t *testing.T, scripts map[string]string) string {
 		return p
 	}
 	saved := aptCheckBins
-	aptCheckBins.apt, aptCheckBins.aptGet, aptCheckBins.aptMark, aptCheckBins.aptCache = mk("apt"), mk("apt-get"), mk("apt-mark"), mk("apt-cache")
+	aptCheckBins.aptGet, aptCheckBins.aptMark, aptCheckBins.aptCache, aptCheckBins.dpkgQuery = mk("apt-get"), mk("apt-mark"), mk("apt-cache"), mk("dpkg-query")
 	t.Cleanup(func() { aptCheckBins = saved })
 	return dir
 }
@@ -564,34 +564,36 @@ func runAptCheckFor(t *testing.T) (*TaskResult, aptcheck.Raw, string) {
 	return res, raw, string(lb)
 }
 
-func TestAptCheck_WritesRawOutputsAndAsksPolicyForPhasedOnly(t *testing.T) {
+func TestAptCheck_WritesRawOutputsAndAsksPolicyForDeferredOnly(t *testing.T) {
 	state, _, _ := setupTaskDirs(t)
 	os.MkdirAll(state, 0o750)
 	dir := fakeApt(t, map[string]string{
-		"apt-get": `if [ "$1" = "-s" ]; then printf 'The following upgrades have been deferred due to phasing:\n  gpgv bad;name\nInst libc6 [1] (2 x [amd64])\n'; else echo "Hit:1 x"; fi
+		"apt-get": `if [ "$1" = "-s" ]; then printf 'The following upgrades have been deferred due to phasing:\n  gpgv bad;name\nThe following packages have been kept back:\n  foo\nInst libc6 [1] (2 x/noble-security [amd64])\n'; else echo "Hit:1 x"; fi
 [ "$LC_ALL" = C.UTF-8 ] && [ "$LANG" = C.UTF-8 ] || echo "LOCALE NOT C" >&2`,
-		"apt":       `echo Listing...; echo "gpgv/noble-updates 2 amd64 [upgradable from: 1]"`,
-		"apt-mark":  `echo libc-bin`,
-		"apt-cache": `echo "$@" > "$(dirname "$0")/policy-args"; echo "gpgv:"`,
+		"apt-mark":   `echo libc-bin`,
+		"dpkg-query": `echo "$@" > "$(dirname "$0")/dpkg-args"; printf 'libc6\t1\tinstalled\ngpgv\t1\tinstalled\nfoo\t1\tinstalled\n'`,
+		"apt-cache":  `echo "$@" > "$(dirname "$0")/policy-args"; printf 'gpgv:\n  Installed: 1\n  Candidate: 2\n  Version table:\n     2 500 (phased 30%%)\n *** 1 100\n'`,
 	})
 	res, raw, log := runAptCheckFor(t)
-	if !res.Success || raw.SimulationError != "" || raw.Holds != "libc-bin\n" || raw.Policy != "gpgv:\n" {
+	if !res.Success || raw.SimulationError != "" || raw.Holds != "libc-bin\n" || !strings.Contains(raw.Policy, "phased 30%") || !strings.Contains(raw.Installed, "gpgv\t1") {
 		t.Fatalf("%+v %+v", res, raw)
 	}
-	if !strings.Contains(raw.Upgradable, "gpgv/noble-updates") || !strings.Contains(raw.Simulation, "Inst libc6") {
+	if !strings.Contains(raw.Simulation, "Inst libc6") {
 		t.Fatalf("raw: %+v", raw)
 	}
-	// only the VALID phased names reach apt-cache (as separate argv entries)
-	args, _ := os.ReadFile(filepath.Join(dir, "policy-args"))
-	if string(args) != "policy gpgv\n" {
+	// only the VALID deferred + held names reach apt-cache (separate argv entries, sorted)
+	if args, _ := os.ReadFile(filepath.Join(dir, "policy-args")); string(args) != "policy foo gpgv libc-bin\n" {
 		t.Fatalf("apt-cache args = %q", args)
 	}
-	if strings.Contains(log, "LOCALE NOT C") {
-		t.Fatal("apt ran without LC_ALL=C")
+	if args, _ := os.ReadFile(filepath.Join(dir, "dpkg-args")); string(args) != "-W -f=${Package}\\t${Version}\\t${db:Status-Status}\\n\n" {
+		t.Fatalf("dpkg-query args = %q", args)
 	}
-	for _, step := range []string{"run: apt-get update", "run: apt list --upgradable", "run: apt-get -s upgrade", "run: apt-mark showhold", "run: apt-cache policy"} {
+	if strings.Contains(log, "LOCALE NOT C") {
+		t.Fatal("apt ran without LC_ALL=C.UTF-8")
+	}
+	for _, step := range []string{"run: apt-get update", "run: apt-get -s upgrade", "run: apt-mark showhold", "run: dpkg-query", "run: apt-cache policy", "3 upgradable"} {
 		if !strings.Contains(log, "[nexus-task] "+step) {
-			t.Errorf("log lacks the marker %q", step)
+			t.Errorf("log lacks the marker %q:\n%s", step, log)
 		}
 	}
 }
@@ -599,23 +601,36 @@ func TestAptCheck_WritesRawOutputsAndAsksPolicyForPhasedOnly(t *testing.T) {
 func TestAptCheck_SimulationFailureIsRecordedNotSilent(t *testing.T) {
 	state, _, _ := setupTaskDirs(t)
 	os.MkdirAll(state, 0o750)
-	fakeApt(t, map[string]string{
-		"apt-get": `if [ "$1" = "-s" ]; then echo "E: Could not get lock" >&2; exit 100; fi`,
-		"apt":     `echo "gpgv/noble-updates 2 amd64 [upgradable from: 1]"`,
+	dir := fakeApt(t, map[string]string{
+		"apt-get":    `if [ "$1" = "-s" ]; then echo "Inst gpgv [1] (2 x [amd64])"; echo "E: Could not get lock" >&2; exit 100; fi`,
+		"dpkg-query": `printf 'zz\t1\tinstalled\nyy\t1\tconfig-files\nBad\t1\tinstalled\n'`,
+		"apt-cache":  `echo "$@" > "$(dirname "$0")/policy-args"; printf 'zz:\n  Installed: 1\n  Candidate: 2\n'`,
 	})
 	res, raw, log := runAptCheckFor(t)
 	if !res.Success || !strings.Contains(raw.SimulationError, "exit status 100") {
 		t.Fatalf("the list stays usable, the simulation failure is recorded: %+v %+v", res, raw)
+	}
+	// the list then comes from apt-cache policy of every installed package (valid names), never from the failed simulation
+	if args, _ := os.ReadFile(filepath.Join(dir, "policy-args")); string(args) != "policy zz\n" {
+		t.Fatalf("apt-cache args = %q", args)
+	}
+	if b := aptcheck.Build(raw); len(b.Packages) != 1 || b.Packages[0].Name != "zz" || b.SimulationOK {
+		t.Fatalf("%+v", b)
 	}
 	if !strings.Contains(log, "simulation failed") {
 		t.Fatal("the log must say the simulation failed")
 	}
 }
 
-func TestAptCheck_UpdateOrListFailureFailsTheTask(t *testing.T) {
+func TestAptCheck_FailuresThatLeaveNoListFailTheTask(t *testing.T) {
 	for name, scripts := range map[string]map[string]string{
-		"update": {"apt-get": `[ "$1" = update ] && exit 100; exit 0`},
-		"list":   {"apt": `exit 1`},
+		"update":     {"apt-get": `[ "$1" = update ] && exit 100; exit 0`},
+		"dpkg-query": {"dpkg-query": `exit 2`},
+		"simulation and policy": {
+			"apt-get":    `[ "$1" = -s ] && exit 100; exit 0`,
+			"dpkg-query": `printf 'zz\t1\tinstalled\n'`,
+			"apt-cache":  `exit 1`,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			state, _, _ := setupTaskDirs(t)
@@ -629,6 +644,28 @@ func TestAptCheck_UpdateOrListFailureFailsTheTask(t *testing.T) {
 				t.Fatal("no output on failure")
 			}
 		})
+	}
+	// a policy failure with a good simulation: recorded, the list stays
+	state, _, _ := setupTaskDirs(t)
+	os.MkdirAll(state, 0o750)
+	fakeApt(t, map[string]string{"apt-get": `[ "$1" = -s ] && printf 'The following packages have been kept back:\n  foo\n'; exit 0`, "apt-cache": `exit 1`})
+	if res, raw, _ := runAptCheckFor(t); !res.Success || raw.PolicyError == "" {
+		t.Fatalf("%+v %+v", res, raw)
+	}
+}
+
+// APT-STABLE — `apt` (unstable CLI for scripts) is never run by the update check.
+func TestAptCheck_NeverRunsApt(t *testing.T) {
+	for _, f := range []string{"task.go", "../collector/packages.go", "../aptcheck/aptcheck.go"} {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, bad := range []string{`"/usr/bin/apt"`, `"list", "--upgradable"`} {
+			if strings.Contains(string(b), bad) {
+				t.Errorf("%s still runs %s", f, bad)
+			}
+		}
 	}
 }
 

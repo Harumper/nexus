@@ -112,8 +112,9 @@ var (
 const maxSsOutput = 4 << 20
 
 // UPD-2c — apt-check's fixed binaries (a variable for the tests only).
-var aptCheckBins = struct{ apt, aptGet, aptMark, aptCache string }{
-	"/usr/bin/apt", "/usr/bin/apt-get", "/usr/bin/apt-mark", "/usr/bin/apt-cache",
+// Never `apt` (APT-STABLE: its CLI is not stable for scripts).
+var aptCheckBins = struct{ aptGet, aptMark, aptCache, dpkgQuery string }{
+	"/usr/bin/apt-get", "/usr/bin/apt-mark", "/usr/bin/apt-cache", "/usr/bin/dpkg-query",
 }
 
 func firstPresent(paths []string) string {
@@ -484,13 +485,15 @@ func taskSteps(m *TaskMeta) []taskStep {
 	case "apt-diagnose", "apt-repair":
 		return aptRepairSteps(m)
 	case "apt-check":
-		// UPD-2c — fixed argv; apt-cache policy gets the phased packages' names
-		// (from the simulation, validated with pkgNameRe, capped) appended.
+		// UPD-2c / APT-STABLE — fixed argv; apt-cache policy gets package
+		// names appended (aptcheck.PolicyNames: from the simulation and the
+		// holds, or every installed package when the simulation failed —
+		// validated with pkgNameRe, capped).
 		return []taskStep{
 			{name: "apt-get update", argv: []string{aptCheckBins.aptGet, "update", "-q"}},
-			{name: "apt list --upgradable", argv: []string{aptCheckBins.apt, "list", "--upgradable"}},
 			{name: "apt-get -s upgrade", argv: []string{aptCheckBins.aptGet, "-s", "upgrade"}},
 			{name: "apt-mark showhold", argv: []string{aptCheckBins.aptMark, "showhold"}},
+			{name: "dpkg-query", argv: []string{aptCheckBins.dpkgQuery, "-W", aptcheck.InstalledFormat}},
 			{name: "apt-cache policy", argv: []string{aptCheckBins.aptCache, "policy"}},
 		}
 	}
@@ -618,7 +621,8 @@ func runReadOnlyTask(m *TaskMeta, logf *os.File) *TaskResult {
 
 const (
 	maxAptOutput     = 8 << 20
-	maxPolicyPackage = 200
+	maxPolicyPackage = 1000  // deferred + held
+	maxPolicyAll     = 20000 // every installed package (the simulation failed)
 )
 
 // runAptCheck — UPD-2c: apt-get update (its failure fails the task), then the
@@ -661,29 +665,38 @@ func runAptCheck(m *TaskMeta, logf *os.File) *TaskResult {
 	if _, code, err := run(steps[0], nil, false); err != nil {
 		return fail(steps[0], code, fmt.Sprintf("apt-get update failed: %v", err))
 	}
-	out, code, err := run(steps[1], nil, true)
+	out, _, err := run(steps[1], nil, false)
 	if err != nil {
-		return fail(steps[1], code, fmt.Sprintf("apt list failed: %v", err))
-	}
-	raw.Upgradable = string(out)
-	fmt.Fprintf(logf, "[nexus-task] %d upgradable\n", len(aptcheck.ParseUpgradable(raw.Upgradable)))
-	if out, _, err = run(steps[2], nil, false); err != nil {
 		raw.SimulationError = fmt.Sprintf("apt-get -s upgrade failed: %v", err)
-		fmt.Fprintf(logf, "[nexus-task] simulation failed: %v — deferred updates cannot be told apart\n", err)
+		fmt.Fprintf(logf, "[nexus-task] simulation failed: %v — deferred updates cannot be told apart; the list comes from apt-cache policy\n", err)
 	}
 	raw.Simulation = string(out)
-	if out, _, err = run(steps[3], nil, false); err != nil {
+	if out, _, err = run(steps[2], nil, false); err != nil {
 		raw.HoldsError = fmt.Sprintf("apt-mark showhold failed: %v", err)
 		fmt.Fprintf(logf, "[nexus-task] holds unknown: %v\n", err)
 	}
 	raw.Holds = string(out)
-	if names := aptcheck.PhasedNames(raw.Simulation, pkgNameRe.MatchString, maxPolicyPackage); len(names) > 0 {
-		if out, _, err = run(steps[4], names, true); err != nil {
+	out, code, err := run(steps[3], nil, true)
+	if err != nil {
+		return fail(steps[3], code, fmt.Sprintf("dpkg-query failed: %v", err))
+	}
+	raw.Installed = string(out)
+	max := maxPolicyPackage
+	if raw.SimulationError != "" {
+		max = maxPolicyAll
+	}
+	if names := aptcheck.PolicyNames(raw, pkgNameRe.MatchString, max); len(names) > 0 {
+		if out, code, err = run(steps[4], names, true); err != nil {
+			if raw.SimulationError != "" {
+				// neither the simulation nor apt-cache: no list at all
+				return fail(steps[4], code, fmt.Sprintf("apt-cache policy failed after the simulation failed: %v", err))
+			}
 			raw.PolicyError = fmt.Sprintf("apt-cache policy failed: %v", err)
-			fmt.Fprintf(logf, "[nexus-task] phasing percentages unknown: %v\n", err)
+			fmt.Fprintf(logf, "[nexus-task] versions of the deferred updates unknown: %v\n", err)
 		}
 		raw.Policy = string(out)
 	}
+	fmt.Fprintf(logf, "[nexus-task] %d upgradable\n", len(aptcheck.Build(raw).Packages))
 	b, _ := json.Marshal(raw)
 	if err := writeExclusive(TaskOutPath(m.RequestID), b, 0o640); err != nil {
 		return fail(steps[1], 1, "output: "+err.Error())

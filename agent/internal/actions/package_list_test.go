@@ -16,10 +16,10 @@ import (
 func TestAptCheckTaskAnswer_ReasonsAndSimulationState(t *testing.T) {
 	dir := withTaskState(t)
 	raw := aptcheck.Raw{
-		Upgradable: "Listing...\ngpgv/noble-updates 2 amd64 [upgradable from: 1]\nlibc-bin/noble-security 2 amd64 [upgradable from: 1]\ntar/noble-security 2 amd64 [upgradable from: 1]\n",
-		Simulation: "The following upgrades have been deferred due to phasing:\n  gpgv\nThe following packages have been kept back:\n  libc-bin\nInst tar [1] (2 x [amd64])\n",
+		Simulation: "The following upgrades have been deferred due to phasing:\n  gpgv\nThe following packages have been kept back:\n  libc-bin\nInst tar [1] (2 x/noble-security [amd64])\n",
 		Holds:      "libc-bin\n",
-		Policy:     "gpgv:\n  Installed: 1\n  Candidate: 2\n  Version table:\n     2 500 (phased 30%)\n *** 1 100\n",
+		Installed:  "gpgv\t1\tinstalled\nlibc-bin\t1\tinstalled\ntar\t1\tinstalled\n",
+		Policy:     "gpgv:\n  Installed: 1\n  Candidate: 2\n  Version table:\n     2 500 (phased 30%)\n *** 1 100\nlibc-bin:\n  Installed: 1\n  Candidate: 2\n  Version table:\n     2 500\n        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages\n *** 1 100\n",
 	}
 	b, _ := json.Marshal(raw)
 	os.WriteFile(filepath.Join(dir, auditRID+".out"), b, 0o600)
@@ -52,7 +52,7 @@ func TestAptCheckTaskAnswer_FailuresAreErrors(t *testing.T) {
 	if _, err := aptCheckTaskAnswer(&TaskOutcome{TaskResult: TaskResult{Success: true}}, auditRID); err == nil {
 		t.Fatal("missing output must be an error")
 	}
-	b, _ := json.Marshal(aptcheck.Raw{Upgradable: "x/y 2 amd64 [upgradable from: 1]\n", SimulationError: "apt-get -s upgrade failed: exit status 100"})
+	b, _ := json.Marshal(aptcheck.Raw{Installed: "x\t1\tinstalled\n", Policy: "x:\n  Installed: 1\n  Candidate: 2\n", SimulationError: "apt-get -s upgrade failed: exit status 100"})
 	os.WriteFile(filepath.Join(dir, auditRID+".out"), b, 0o600)
 	d, err := aptCheckTaskAnswer(&TaskOutcome{TaskResult: TaskResult{Success: true}}, auditRID)
 	if err != nil {
@@ -73,7 +73,7 @@ func TestAptCheck_TaskWiring(t *testing.T) {
 		t.Fatal("the check's lines go to its task journal")
 	}
 	p := aptCheckPercent()
-	if p("Hit:1 http://x") != 5 || p("[nexus-task] run: apt-get -s upgrade") != 70 || p("Inst foo") != 70 {
+	if p("Hit:1 http://x") != 5 || p("[nexus-task] run: apt-get -s upgrade") != 60 || p("Inst foo") != 60 || p("[nexus-task] run: dpkg-query") != 80 || p("[nexus-task] run: apt-cache policy") != 90 {
 		t.Fatal("percent from the step markers")
 	}
 }
@@ -89,7 +89,7 @@ func TestPackageList_UnitFallbackIsMarked(t *testing.T) {
 	}
 	detectPM = func() collector.PackageManager { return collector.PMApt }
 	aptCheckInUnit = func() (aptcheck.Raw, error) {
-		return aptcheck.Raw{Upgradable: "gpgv/noble-updates 2 amd64 [upgradable from: 1]\n", Simulation: "Inst gpgv [1] (2 x [amd64])\n"}, nil
+		return aptcheck.Raw{Simulation: "Inst gpgv [1] (2 x [amd64])\n", Installed: "gpgv\t1\tinstalled\n"}, nil
 	}
 	d, err := (&PackageListAction{}).ExecuteRequest(auditRID, nil)
 	if err != nil {

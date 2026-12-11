@@ -10,6 +10,24 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Updates — the list check no longer runs `apt` (APT-STABLE, agent)
+
+- `apt list --upgradable` is gone: apt itself warns its CLI is not stable for
+  scripts. The list now comes from `apt-get -s upgrade` (new versions and
+  origins in the `Inst` lines), `dpkg-query -W` (installed versions) and
+  `apt-cache policy` (candidate, origin and phasing of the deferred and held
+  packages). Same list as before — proven on the real outputs of Ubuntu 24.04,
+  Ubuntu 26.04 (apt 3.2) and Debian 12, compared with `apt list` on the same
+  machines.
+- When the simulation fails (e.g. broken dependencies), the list is still
+  complete: `apt-cache policy` of every installed package; nothing is marked
+  deferred but the held packages, and the panel says the simulation failed.
+- Limit: where the list comes from `apt-cache policy` (that fallback, and a
+  held package apt does not name), "an update" means a candidate version
+  different from the installed one — there is no Debian version comparison,
+  so a candidate OLDER than the installed version (unusual pinning) would be
+  shown as an update.
+
 ### Updates — apt diagnosis and repair from the Updates panel (UPD-2d, agent)
 
 - **Diagnose** (read-only, any role): held apt/dpkg locks with the process

@@ -129,7 +129,7 @@
     },
     "updates": {
       "label": "Updates",
-      "tooltip": "apt list --upgradable + run apt upgrade (all or security only)"
+      "tooltip": "apt-get -s upgrade + run apt-get upgrade (all or security only)"
     },
     "packages": {
       "label": "Packages",

@@ -112,18 +112,26 @@ func AptCheckInUnit() (aptcheck.Raw, error) {
 		}
 		return string(out), err
 	}
+	// the same commands as privhelper's apt-check (never `apt`: APT-STABLE)
 	var err error
-	if raw.Upgradable, err = run("/usr/bin/apt", "list", "--upgradable"); err != nil {
-		return raw, fmt.Errorf("apt list failed: %w", err)
-	}
 	if raw.Simulation, err = run("/usr/bin/apt-get", "-s", "upgrade"); err != nil {
 		raw.SimulationError = err.Error()
 	}
 	if raw.Holds, err = run("/usr/bin/apt-mark", "showhold"); err != nil {
 		raw.HoldsError = err.Error()
 	}
-	if names := aptcheck.PhasedNames(raw.Simulation, aptNameRe.MatchString, 200); len(names) > 0 {
+	if raw.Installed, err = run("/usr/bin/dpkg-query", "-W", aptcheck.InstalledFormat); err != nil {
+		return raw, fmt.Errorf("dpkg-query failed: %w", err)
+	}
+	max := 1000
+	if raw.SimulationError != "" {
+		max = 20000
+	}
+	if names := aptcheck.PolicyNames(raw, aptNameRe.MatchString, max); len(names) > 0 {
 		if raw.Policy, err = run(append([]string{"/usr/bin/apt-cache", "policy"}, names...)...); err != nil {
+			if raw.SimulationError != "" {
+				return raw, fmt.Errorf("apt-cache policy failed after the simulation failed: %w", err)
+			}
 			raw.PolicyError = err.Error()
 		}
 	}

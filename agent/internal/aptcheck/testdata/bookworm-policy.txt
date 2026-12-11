@@ -1,0 +1,9 @@
+bsdutils:
+  Installed: 1:2.38.1-5+deb12u3
+  Candidate: 1:2.38.1-5+deb12u4
+  Version table:
+     1:2.38.1-5+deb12u4 500
+        500 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages
+ *** 1:2.38.1-5+deb12u3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+        100 /var/lib/dpkg/status
