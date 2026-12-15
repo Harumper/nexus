@@ -43,7 +43,7 @@ describe("TASKLOG-MODAL — the step from the markers", () => {
   });
 
   it("every step has a label, in both languages", () => {
-    const keys = ["starting", "refreshIndex", "installPackages", "removePackages", "configureService", "applySettings", "runScript", "lynisAudit", "listeningPorts", "running", "done", "failed"];
+    const keys = ["starting", "refreshIndex", "installPackages", "removePackages", "checkPlan", "configureService", "applySettings", "runScript", "lynisAudit", "listeningPorts", "running", "done", "failed"];
     for (const l of ["fr", "en"]) {
       const steps = JSON.parse(read(`frontend/src/i18n/locales/${l}/common.json`)).taskLog.steps;
       expect(Object.keys(steps).sort(), l).toEqual([...keys].sort());

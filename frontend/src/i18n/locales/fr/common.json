@@ -162,6 +162,7 @@
       "refreshIndex": "Mise à jour de l'index…",
       "installPackages": "Installation des paquets…",
       "removePackages": "Suppression des paquets…",
+      "checkPlan": "Vérification du plan d'apt…",
       "configureService": "Configuration du service…",
       "applySettings": "Application des réglages…",
       "runScript": "Exécution du script…",

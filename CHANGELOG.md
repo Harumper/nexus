@@ -10,6 +10,17 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Task journals — progress rewritten in place shown as a terminal shows it (JOURNAL-CR)
+- dpkg rewrites "(Reading database ... N%" in place with carriage returns; the
+  journal window showed all twenty intermediate states run together on one
+  line. It now shows what a terminal shows — the text after the last carriage
+  return: "(Reading database ... 11875 files and directories currently
+  installed.)". Display only: the stored log, the line count and the line
+  offsets do not change, and journals recorded before benefit too.
+- The simulation of apt's plan before an install, a removal or a repair
+  (SAFE-APT, UPD-2d) has its own heading, "Checking apt's plan…", instead of
+  the generic "Running…".
+
 ## [0.5.0] - 2026-12-11
 
 Agent release: the Lynis audit and the update list run as transient tasks,

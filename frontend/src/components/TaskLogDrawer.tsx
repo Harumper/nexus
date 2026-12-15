@@ -3,6 +3,7 @@ import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Dialog, Button } from "./ui";
 import { taskStep } from "../services/task-step";
+import { terminalLine } from "../services/journal-line";
 
 export type TaskLogStatus = "working" | "success" | "failed";
 
@@ -123,10 +124,10 @@ export default function TaskLogDrawer({
             numbered ? (
               <div key={i} className="flex gap-3">
                 <span className="select-none text-emerald-700 tabular-nums">{String(i + 1).padStart(3, "0")}</span>
-                <span className="text-emerald-200 min-w-0">{line}</span>
+                <span className="text-emerald-200 min-w-0">{terminalLine(line)}</span>
               </div>
             ) : (
-              <div key={i}>{line}</div>
+              <div key={i}>{terminalLine(line)}</div>
             ),
           )}
           <div ref={endRef} />

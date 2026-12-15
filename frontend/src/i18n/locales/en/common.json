@@ -162,6 +162,7 @@
       "refreshIndex": "Updating the package index…",
       "installPackages": "Installing packages…",
       "removePackages": "Removing packages…",
+      "checkPlan": "Checking apt's plan…",
       "configureService": "Configuring the service…",
       "applySettings": "Applying settings…",
       "runScript": "Running the script…",

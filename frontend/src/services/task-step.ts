@@ -12,6 +12,7 @@ export type TaskStepKey =
   | "refreshIndex"
   | "installPackages"
   | "removePackages"
+  | "checkPlan"
   | "configureService"
   | "applySettings"
   | "runScript"
@@ -27,6 +28,8 @@ export const RUN_MARKER = "[nexus-task] run: ";
 export function stepOfName(name: string): TaskStepKey {
   const n = name.trim();
   if (n === "apt-get update") return "refreshIndex";
+  // SAFE-APT / UPD-2d: apt's plan simulated before an install, a removal or a repair
+  if (n.startsWith("apt-get -s ")) return "checkPlan";
   if (n === "apt-get upgrade" || n === "unattended-upgrades" || n.startsWith("apt-get install")) return "installPackages";
   if (n.startsWith("apt-get remove")) return "removePackages";
   if (n === "enable" || n === "start" || n === "restart") return "configureService";
