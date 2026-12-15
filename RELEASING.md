@@ -241,7 +241,21 @@ mirror and production; use this manual guide otherwise.
    (`backend:<sha>`, labelled `X.Y.Z-dev+<sha7>`): the master and tag pipelines of
    one commit never overwrite each other. On `master`, `assemble-backend` runs
    automatically with the agent of the last release (what production served).
-7. **`deploy-prod`** (tag pipeline) deploys `backend-signed:vX.Y.Z` and checks the
+   **ASSEMBLE-PENDING**: the `master` pipeline of the version commit already
+   targets the NEW agent once the tag exists, but that agent is published and
+   signed only later (tag pipeline's `release-build`, then this script). When
+   **neither** `.minisig` of `nexus-agent/X.Y.Z/` is in the Package Registry
+   (binaries already published by `release-build` or not: the normal state until
+   this script signs), the job exits **3** — orange
+   (`allow_failure: exit_codes: [3]`), pipeline green — with "agent X.Y.Z is not
+   signed yet … the assembly will be done through nexus-release.sh".
+   Every other case stays red: a tag pipeline, one `.minisig` only, a bad
+   signature, `SHA256SUMS` missing next to the signatures, a refused or
+   unreachable registry. That
+   pipeline then has no `backend-signed:<sha>`: deploy the TAG pipeline.
+7. **`deploy-prod`** (tag pipeline) first refuses, before touching the server,
+   when `backend-signed:<key>` is not in the registry (`check_deploy_image`,
+   with the job's registry credentials); it then deploys `backend-signed:vX.Y.Z` and checks the
    running backend embeds the expected agent for both architectures, with no
    `/release` override.
 8. **Publication — two manual buttons on `master`**, one way to publish each

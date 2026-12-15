@@ -18,6 +18,11 @@ ships as a signed release (see [RELEASING.md](RELEASING.md)).
   by hand once `nexus-release.sh` has signed. No signed agent yet (before the
   first release with R4) = no `backend-signed` = no deployment: release first
   ([RELEASING.md](RELEASING.md), "Switching production to the embedded binaries").
+  ASSEMBLE-PENDING: on a branch, when neither signature (`.minisig`) of that agent
+  version is in the Package Registry yet (the version commit, before `nexus-release.sh` signs), the
+  job exits 3 — allowed (orange), no `backend-signed:<sha>`; any other failure is red.
+- `deploy-prod` first checks that `backend-signed:<key>` exists in the registry
+  (`check_deploy_image`) and refuses, without touching the server, when it does not.
 - `deploy-prod` copies `docker-compose.yml` to the server (`DEPLOY_PATH`,
   default `/docker_server/nexus`), then — as before CI-HARDEN, but with the
   images of **this commit**, never `:latest`:

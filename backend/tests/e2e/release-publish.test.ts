@@ -108,6 +108,8 @@ const reg = {
   seen: [] as Array<{ auth: string; accept: string; path: string }>,
 };
 
+const ciReg = { images: new Set<string>(), seen: [] as Array<{ auth: string; accept: string }> };
+
 beforeAll(async () => {
   server = createServer((req, res) => {
     const url = new URL(req.url!, "http://x");
@@ -129,6 +131,22 @@ beforeAll(async () => {
     if (p === "/token" && !req.headers.authorization && url.searchParams.get("service") === "reg") {
       const repo = /^repository:(.+):pull$/.exec(url.searchParams.get("scope") ?? "")?.[1] ?? "";
       return reg.public.has(repo) ? send(200, { token: `anon:${repo}` }) : send(403, { errors: [{ code: "DENIED" }] });
+    }
+    // ASSEMBLE-PENDING — the GitLab registry, with the job's registry credentials
+    if (p === "/cijwt") {
+      const ok = req.headers.authorization === `Basic ${Buffer.from("gitlab-ci-token:cipass").toString("base64")}`
+        && url.searchParams.get("service") === "container_registry";
+      const repo = /^repository:(.+):pull$/.exec(url.searchParams.get("scope") ?? "")?.[1] ?? "";
+      return ok ? send(200, { token: `ci:${repo}` }) : send(401, {});
+    }
+    const cm = /^\/v2\/(grp\/.+)\/manifests\/([^/]+)$/.exec(p);
+    if (cm) {
+      ciReg.seen.push({ auth: String(req.headers.authorization ?? ""), accept: String(req.headers.accept ?? "") });
+      if (req.headers.authorization !== `Bearer ci:${cm[1]}`) {
+        res.setHeader("www-authenticate", `Bearer realm="${base}/cijwt",service="container_registry",scope="repository:${cm[1]}:pull"`);
+        return send(401, { errors: [{ code: "UNAUTHORIZED" }] });
+      }
+      return ciReg.images.has(`${cm[1]}:${cm[2]}`) ? send(200, { schemaVersion: 2 }) : send(404, { errors: [{ code: "MANIFEST_UNKNOWN" }] });
     }
     const mf = /^\/v2\/(.+)\/manifests\/([^/]+)$/.exec(p);
     if (mf) {
@@ -668,3 +686,133 @@ describe("GHCR-CHECK — the release images answer an anonymous pull", () => {
   });
 });
 
+
+// ASSEMBLE-PENDING — the master pipeline of a version commit computes the new
+// agent version as soon as its tag exists, but that agent is published and signed
+// only later (tag pipeline's release-build, then nexus-release.sh). v0.5.0:
+// assemble-backend red with "SHA256SUMS not in the Package Registry (HTTP 404)".
+// Now: exit 3 (allowed) only on a branch when NOTHING of that agent exists yet;
+// deploy-prod refuses when backend-signed:<key> is missing.
+describe("ASSEMBLE-PENDING — a branch pipeline ahead of its agent's signature", () => {
+  const SCRIPT = (() => {
+    const j = job("assemble-backend");
+    const m = /script:\n\s+- \|\n([\s\S]*?)\n  needs:/.exec(j);
+    expect(m).not.toBeNull();
+    return m![1].split("\n").map((l) => l.replace(/^ {6}/, "")).join("\n");
+  })();
+  let bin = "";
+  beforeAll(() => {
+    bin = mkd("assemble-bin-");
+    // apk does nothing; docker fails loudly (assemble_backend must never be reached when pending)
+    writeFileSync(join(bin, "apk"), "#!/bin/sh\nexit 0\n");
+    writeFileSync(join(bin, "docker"), "#!/bin/sh\necho \"DOCKER CALLED: $*\" >&2\nexit 3\n");
+    chmodSync(join(bin, "apk"), 0o755); chmodSync(join(bin, "docker"), 0o755);
+  });
+  // the job's REAL script (from .gitlab-ci.yml), run with sh in the repo
+  const job_ = async (env: Record<string, string>) => {
+    try {
+      const r = await run("sh", ["-c", SCRIPT], {
+        cwd: ROOT,
+        env: { PATH: `${bin}:${process.env.PATH}`, CI_API_V4_URL: `${base}/api/v4`, CI_PROJECT_ID: "7", CI_JOB_TOKEN: "job",
+          CI_REGISTRY_IMAGE: "reg/grp/nexus", IMAGE_KEY: "abc", CI_PROJECT_DIR: mkd("assemble-dir-"), ...env },
+      });
+      return { rc: 0, out: r.stdout + r.stderr };
+    } catch (e: any) {
+      return { rc: e.code as number, out: String(e.stdout) + String(e.stderr) };
+    }
+  };
+
+  it("branch pipeline, no .minisig of agent X.Y.Z → exit 3 with the message, docker never called — binaries published (release-build) or not", async () => {
+    publishAgent("4.1.0", { unsigned: true }); // release-build ran, nexus-release.sh not yet
+    pkgs.set("nexus-agent/4.2.0/VERSION", Buffer.from("4.2.0\n"));
+    for (const v of ["4.0.0", "4.1.0", "4.2.0"]) {
+      const r = await job_({ SERVED_AGENT_VERSION: v });
+      expect(r.rc, v + r.out).toBe(3);
+      expect(r.out).toContain(`PENDING: agent ${v} is not signed yet (no .minisig under nexus-agent/${v}/ in the Package Registry) — the assembly will be done through nexus-release.sh (tag pipeline v${v}'s assemble-backend).`);
+      expect(r.out).not.toContain("DOCKER CALLED");
+    }
+  });
+
+  it("every other case stays red (exit 1): tag pipeline, one .minisig only, bad signature, SHA256SUMS missing, auth refused, registry down", async () => {
+    publishAgent("4.1.0", { unsigned: true });
+    pkgs.set("nexus-agent/4.3.0/nexus-agent-linux-arm64.minisig", Buffer.from("SIG:x"));
+    publishAgent("4.5.0", { badSig: "amd64" });
+    publishAgent("4.6.0"); pkgs.delete("nexus-agent/4.6.0/SHA256SUMS");
+    publishAgent("4.7.0", { unsigned: true }); pkgs.set("nexus-agent/4.7.0/nexus-agent-linux-amd64.minisig", Buffer.from("SIG:x"));
+    const cases: Array<[Record<string, string>, string]> = [
+      [{ SERVED_AGENT_VERSION: "4.0.0", CI_COMMIT_TAG: "v4.0.0" }, "not in the Package Registry (HTTP 404)"],
+      [{ SERVED_AGENT_VERSION: "4.1.0", CI_COMMIT_TAG: "v4.1.0" }, "agent 4.1.0 is not signed yet"],
+      [{ SERVED_AGENT_VERSION: "4.3.0" }, "nexus-agent/4.3.0/SHA256SUMS not in the Package Registry (HTTP 404)"],
+      [{ SERVED_AGENT_VERSION: "4.7.0" }, "agent 4.7.0 is not signed yet (nexus-agent-linux-arm64.minisig: HTTP 404)"],
+      [{ SERVED_AGENT_VERSION: "4.5.0" }, "the amd64 signature does not verify with the project key"],
+      [{ SERVED_AGENT_VERSION: "4.6.0" }, "nexus-agent/4.6.0/SHA256SUMS not in the Package Registry (HTTP 404)"],
+      [{ SERVED_AGENT_VERSION: "4.0.0", CI_JOB_TOKEN: "wrong" }, "(HTTP 401)"],
+      [{ SERVED_AGENT_VERSION: "4.0.0", CI_API_V4_URL: "http://127.0.0.1:9/api/v4" }, "nexus-agent/4.0.0/SHA256SUMS not in the Package Registry (HTTP 000) —"],
+      [{ SERVED_AGENT_VERSION: "" }, "REFUSED: no released agent yet"],
+      [{ SERVED_AGENT_VERSION: "4.0.0+agent.abc1234" }, "is not a released version"],
+    ];
+    const sb = stubBin(); // minisign that checks the fake signatures
+    for (const [env, msg] of cases) {
+      const r = await job_({ PATH: `${bin}:${sb}:${process.env.PATH}`, ...env });
+      expect(r.rc, JSON.stringify(env) + r.out).toBe(1);
+      expect(r.out, JSON.stringify(env)).toContain(msg);
+      expect(r.out).not.toContain("PENDING:");
+    }
+  });
+
+  it("a signed agent → assembled (reaches docker); a failure there is exit 1 even when the command returns 3", async () => {
+    publishAgent("4.4.0");
+    // stub minisign (checks the fake signatures); the docker stub exits 3 on `pull`
+    const r = await job_({ SERVED_AGENT_VERSION: "4.4.0", PATH: `${bin}:${stubBin()}:${process.env.PATH}` });
+    expect(r.rc, r.out).toBe(1);
+    expect(r.out).toContain("Agent 4.4.0: sha256 (SHA256SUMS) and minisign signatures (project key) verified");
+    expect(r.out).toContain("DOCKER CALLED: pull");
+    expect(r.out).not.toContain("PENDING:");
+  });
+
+  it("CI: exit 3 allowed on the branch only; the tag rule stays blocking; 3 = ASSEMBLE_PENDING_EXIT, its only use", () => {
+    const j = job("assemble-backend");
+    expect(j).toMatch(/\n  allow_failure:\n    exit_codes: \[3\]\n/);
+    expect(j).toMatch(/- if: '\$CI_COMMIT_TAG'\n\s+when: manual\n\s+allow_failure: false/);
+    expect(read("scripts/ci-release-lib.sh")).toContain("\nASSEMBLE_PENDING_EXIT=3\n");
+    expect(SCRIPT).toContain('if agent_release_pending "$SERVED_AGENT_VERSION"; then exit "$ASSEMBLE_PENDING_EXIT"; fi');
+    expect(SCRIPT.match(/exit "\$ASSEMBLE_PENDING_EXIT"|exit 3\b/g)).toHaveLength(1);
+    expect(SCRIPT).toContain('"$CI_PROJECT_DIR/assemble" || exit 1');
+    expect(SCRIPT).toContain("apk add --no-cache curl minisign >/dev/null || exit 1");
+    const lib = read("scripts/ci-release-lib.sh");
+    const fn = lib.slice(lib.indexOf("agent_release_pending() ("), lib.indexOf("\n)\n", lib.indexOf("agent_release_pending() (")));
+    expect(fn).toContain('[ -z "${CI_COMMIT_TAG:-}" ] || exit 1');
+    expect(fn).not.toMatch(/\|\s*(head|tail)\b/);
+  });
+
+  it("check_deploy_image: present → OK; missing → REFUSED with what to do; credentials only on stdin", async () => {
+    ciReg.images.add("grp/nexus/backend-signed:abc");
+    const env = { CI_REGISTRY_API_URL: base, CI_REGISTRY_USER: "gitlab-ci-token", CI_REGISTRY_PASSWORD: "cipass" };
+    const ok = await sh(`check_deploy_image reg/grp/nexus/backend-signed:abc`, env);
+    expect(ok.rc, ok.out).toBe(0);
+    expect(ok.out).toContain("image present: reg/grp/nexus/backend-signed:abc");
+    expect(ciReg.seen.at(-1)!.accept).toContain("application/vnd.oci.image.index.v1+json");
+    const miss = await sh(`check_deploy_image reg/grp/nexus/backend-signed:def`, env);
+    expect(miss.rc).toBe(1);
+    expect(miss.out).toContain("REFUSED: reg/grp/nexus/backend-signed:def does not exist — assemble-backend did not produce it for this pipeline");
+    expect(miss.out).toContain("Nothing was changed on the server.");
+    const bad = await sh(`check_deploy_image reg/grp/nexus/backend-signed:abc`, { ...env, CI_REGISTRY_PASSWORD: "wrong" });
+    expect(bad.rc).toBe(1);
+    expect(bad.out).toContain("cannot check that reg/grp/nexus/backend-signed:abc exists (registry HTTP 401)");
+    const down = await sh(`check_deploy_image reg/grp/nexus/backend-signed:abc`, { ...env, CI_REGISTRY_API_URL: "http://127.0.0.1:9" });
+    expect(down.out).toContain("(registry HTTP 000)");
+    const lib = read("scripts/ci-release-lib.sh");
+    const fn = lib.slice(lib.indexOf("ci_manifest_code() ("), lib.indexOf("\n)\n", lib.indexOf("check_deploy_image() (")));
+    expect(fn).toContain(`printf 'user = "%s:%s"\\n' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD"`); // curl -K -: stdin, not argv
+    expect(fn).not.toMatch(/-u "\$CI_REGISTRY|\|\s*(head|tail)\b/);
+  });
+
+  it("deploy-prod checks backend-signed:<key> before anything reaches the server", () => {
+    const j = job("deploy-prod");
+    const at = (x: string) => { const i = j.indexOf(x); expect(i, x).toBeGreaterThan(-1); return i; };
+    const check = at('check_deploy_image "$CI_REGISTRY_IMAGE/backend-signed:${CI_COMMIT_TAG:-$CI_COMMIT_SHA}" || exit 1');
+    expect(check).toBeLessThan(at("ssh-agent"));
+    expect(check).toBeLessThan(at("scp docker-compose.yml"));
+    expect(j).toContain("apk add --no-cache openssh-client curl jq");
+  });
+});

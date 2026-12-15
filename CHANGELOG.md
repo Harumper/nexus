@@ -10,6 +10,24 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### CI — the version commit's master pipeline no longer turns red (ASSEMBLE-PENDING)
+- On `master`, the pipeline of a version commit wants the new agent as soon as
+  its tag exists, but that agent is published and signed only later
+  (`nexus-release.sh`): `assemble-backend` failed with "nexus-agent/0.5.0/SHA256SUMS
+  not in the Package Registry (HTTP 404)". On a branch pipeline, when neither
+  signature (`.minisig`) of that agent version is in the Package Registry — the
+  binaries published meanwhile by the tag pipeline's `release-build` or not —
+  the job now exits with the reserved code 3 — allowed: orange job, green
+  pipeline — and says the assembly will be done through `nexus-release.sh`. Any
+  other case stays a red failure (tag pipeline, one signature only, bad
+  signature, `SHA256SUMS` missing next to the signatures, registry refused or
+  unreachable); every other failure of the job is exit 1.
+- `deploy-prod` refuses, before anything reaches the server, when
+  `backend-signed:<key>` is not in the registry (none when `assemble-backend`
+  exited 3).
+- `fetch_signed_agent` reported an unreachable Package Registry as "HTTP 000000":
+  now "HTTP 000".
+
 ### Release — the published images must be pullable without credentials (GHCR-CHECK)
 - `publish-ghcr` now pulls each release image the way an install does,
   anonymously: `GET /v2/<image>/manifests/<version>` (OCI manifest, OCI index,

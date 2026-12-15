@@ -61,7 +61,7 @@ fetch_signed_agent() (
   dl="$out/.download"; mkdir -p "$dl"
   for f in SHA256SUMS VERSION nexus-agent-linux-amd64 nexus-agent-linux-arm64 \
            nexus-agent-linux-amd64.minisig nexus-agent-linux-arm64.minisig; do
-    code="$(curl -sS -o "$dl/$f" -w '%{http_code}' -H "JOB-TOKEN: $CI_JOB_TOKEN" "$pkg/$f" || echo 000)"
+    code="$(curl -sS -o "$dl/$f" -w '%{http_code}' -H "JOB-TOKEN: $CI_JOB_TOKEN" "$pkg/$f")" || code=000
     if [ "$code" != 200 ]; then
       case "$f" in
         *.minisig) echo "REFUSED: agent $av is not signed yet ($f: HTTP $code) — run scripts/nexus-release.sh approve on the signing machine first." ;;
@@ -128,6 +128,75 @@ EOF
   docker build --pull=false -t "$outimg" "$w/ctx" || exit 1
   verify_embedded_agent "$outimg" "$av" "$w/ctx/agent" || exit 1
   push_verified "$outimg"
+)
+
+# --- ASSEMBLE-PENDING: a branch pipeline ahead of its release's signature ---
+# The master pipeline of a version commit computes SERVED_AGENT_VERSION = the new
+# agent as soon as its tag exists, but that agent is published and signed only
+# later (release-build of the tag pipeline, then nexus-release.sh — which starts
+# the tag pipeline's assemble-backend itself). Nothing to assemble yet: the job
+# exits with ASSEMBLE_PENDING_EXIT, the only code allowed to fail (orange job,
+# green pipeline). Any other case stays a red failure.
+ASSEMBLE_PENDING_EXIT=3
+
+# agent_release_pending <agent version> → 0 (and says so) ONLY on a branch
+# pipeline (no CI_COMMIT_TAG) when BOTH signatures of nexus-agent/<version>/
+# (.minisig, written by nexus-release.sh) answer 404 — whatever the rest: the tag
+# pipeline's release-build publishes the unsigned binaries in parallel, the
+# normal state of a release until nexus-release.sh signs. One .minisig there
+# (then any problem: bad signature, missing SHA256SUMS…), another HTTP code (auth,
+# unreachable) or a tag pipeline → 1: assemble, and fail red with the precise reason.
+agent_release_pending() (
+  av="$1"
+  [ -z "${CI_COMMIT_TAG:-}" ] || exit 1
+  is_final_version "$av" || exit 1
+  pkg="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/nexus-agent/${av}"
+  for f in nexus-agent-linux-amd64.minisig nexus-agent-linux-arm64.minisig; do
+    code="$(curl -q -sS -o /dev/null -w '%{http_code}' -H "JOB-TOKEN: $CI_JOB_TOKEN" "$pkg/$f" 2>/dev/null)" || code=000
+    [ "$code" = 404 ] || exit 1
+  done
+  echo "PENDING: agent $av is not signed yet (no .minisig under nexus-agent/$av/ in the Package Registry) — the assembly will be done through nexus-release.sh (tag pipeline v$av's assemble-backend). Nothing to deploy from this pipeline."
+)
+
+# --- deploy-prod: the image must exist before anything changes on the server --
+# ci_manifest_code <image ref host/path> <tag> → HTTP code of GET
+# /v2/<path>/manifests/<tag> on the GitLab registry, with the job's registry
+# credentials (CI_REGISTRY_USER / CI_REGISTRY_PASSWORD, through curl -K - on stdin,
+# never on a command line). 000 = unreachable.
+ci_manifest_code() (
+  ref="$1"; tag="$2"; host="${ref%%/*}"; repo="${ref#*/}"
+  api="${CI_REGISTRY_API_URL:-https://$host}/v2/$repo/manifests/$tag"
+  hdr="$(mktemp)"
+  code="$(curl -q -sS -o /dev/null -D "$hdr" -w '%{http_code}' -H "$REGISTRY_MANIFEST_ACCEPT" "$api")" || code=000
+  if [ "$code" = 401 ]; then
+    ch="$(tr -d '\r' < "$hdr" | sed -n '/^[Ww][Ww][Ww]-[Aa]uthenticate: *Bearer /{s/^[^:]*: *Bearer *//p;q;}')"
+    realm="$(printf '%s' "$ch" | sed -n 's/.*realm="\([^"]*\)".*/\1/p')"
+    service="$(printf '%s' "$ch" | sed -n 's/.*service="\([^"]*\)".*/\1/p')"
+    tok=""
+    if [ -n "$realm" ]; then
+      tok="$(printf 'user = "%s:%s"\n' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" \
+        | curl -q -sS -K - -G --data-urlencode "service=$service" --data-urlencode "scope=repository:$repo:pull" "$realm" 2>/dev/null \
+        | jq -r '.token // .access_token // empty' 2>/dev/null)" || tok=""
+    fi
+    if [ -n "$tok" ]; then
+      code="$(printf 'header = "Authorization: Bearer %s"\n' "$tok" \
+        | curl -q -sS -K - -o /dev/null -w '%{http_code}' -H "$REGISTRY_MANIFEST_ACCEPT" "$api")" || code=000
+    fi
+  fi
+  rm -f "$hdr"
+  printf '%s\n' "$code"
+)
+
+# check_deploy_image <image ref host/path:tag> — REFUSED (exit 1) unless the
+# registry has it: deploy-prod checks backend-signed:<key> BEFORE touching the server.
+check_deploy_image() (
+  img="$1"; ref="${img%:*}"; tag="${img##*:}"
+  c="$(ci_manifest_code "$ref" "$tag")"
+  case "$c" in
+    200) echo "image present: $img" ;;
+    404) echo "REFUSED: $img does not exist — assemble-backend did not produce it for this pipeline (agent not signed yet: deploy the tag pipeline of the release once nexus-release.sh has run; else re-run assemble-backend). Nothing was changed on the server."; exit 1 ;;
+    *) echo "REFUSED: cannot check that $img exists (registry HTTP $c). Nothing was changed on the server."; exit 1 ;;
+  esac
 )
 
 # --- publication: ghcr.io ---------------------------------------------------
