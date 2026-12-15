@@ -91,7 +91,7 @@ services:
       retries: 5
 
   backend:
-    image: ${NEXUS_REGISTRY:-ghcr.io/harumper}/nexus-backend:${NEXUS_VERSION:?Set NEXUS_VERSION in .env (the release to run, e.g. 0.3.0)}
+    image: ${NEXUS_REGISTRY:-ghcr.io/harumper}/nexus-backend:${NEXUS_VERSION:?Set NEXUS_VERSION in .env (the release to run, X.Y.Z: the version of the GitHub Release this file comes from)}
     container_name: nexus-backend
     restart: unless-stopped
     environment:
@@ -151,7 +151,7 @@ services:
       start_period: 60s
 
   frontend:
-    image: ${NEXUS_REGISTRY:-ghcr.io/harumper}/nexus-frontend:${NEXUS_VERSION:?Set NEXUS_VERSION in .env (the release to run, e.g. 0.3.0)}
+    image: ${NEXUS_REGISTRY:-ghcr.io/harumper}/nexus-frontend:${NEXUS_VERSION:?Set NEXUS_VERSION in .env (the release to run, X.Y.Z: the version of the GitHub Release this file comes from)}
     container_name: nexus-frontend
     restart: unless-stopped
     ports:

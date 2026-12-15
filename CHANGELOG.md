@@ -10,6 +10,21 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Release — the published images must be pullable without credentials (GHCR-CHECK)
+- `publish-ghcr` now pulls each release image the way an install does,
+  anonymously: `GET /v2/<image>/manifests/<version>` (OCI manifest, OCI index,
+  Docker v2) must answer 200 for every image of `docker-compose.release.yml`,
+  after the pushes and before the GitHub Release. Otherwise the job fails:
+  "private or missing image: make the package public on GitHub" — re-run once
+  it is public (images kept, the Release completed). Found with v0.5.0: the
+  frontend package on ghcr.io was private (UNAUTHORIZED for an anonymous
+  pull), the backend public.
+- The job also refuses, before any push, a `docker-compose.release.yml` whose
+  default images are not the ones it publishes.
+- `docker-compose.release.yml`: the `NEXUS_VERSION` hint no longer cites a stale
+  example version ("e.g. 0.3.0"): it is the version of the GitHub Release the
+  file comes from.
+
 ### Interface — one version shown: the server's (VERSION-BADGE)
 - The "V2" badge next to the logo is gone: a leftover of the "Nexus v2"
   rework, hard-coded since the first commit, it was neither the Nexus version

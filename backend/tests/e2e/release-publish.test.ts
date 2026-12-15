@@ -102,6 +102,11 @@ const gh = {
   nextId: 100, created: [] as any[], patched: [] as any[], seenAuth: [] as string[],
 };
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+const reg = {
+  public: new Set<string>(),
+  tags: new Map<string, string[]>([["h/nexus-backend", ["0.5.0"]], ["h/nexus-frontend", ["0.5.0"]]]),
+  seen: [] as Array<{ auth: string; accept: string; path: string }>,
+};
 
 beforeAll(async () => {
   server = createServer((req, res) => {
@@ -118,6 +123,21 @@ beforeAll(async () => {
       if (req.headers["job-token"] !== "job") return send(401, {});
       const b = pkgs.get(m[1]);
       return b ? send(200, b) : send(404, { message: "404 Not Found" });
+    }
+    // GHCR-CHECK — anonymous pulls: a token asked WITHOUT credentials is granted
+    // for a public package only (ghcr.io answers 403 for a private one)
+    if (p === "/token" && !req.headers.authorization && url.searchParams.get("service") === "reg") {
+      const repo = /^repository:(.+):pull$/.exec(url.searchParams.get("scope") ?? "")?.[1] ?? "";
+      return reg.public.has(repo) ? send(200, { token: `anon:${repo}` }) : send(403, { errors: [{ code: "DENIED" }] });
+    }
+    const mf = /^\/v2\/(.+)\/manifests\/([^/]+)$/.exec(p);
+    if (mf) {
+      reg.seen.push({ auth: String(req.headers.authorization ?? ""), accept: String(req.headers.accept ?? ""), path: p });
+      if (req.headers.authorization !== `Bearer anon:${mf[1]}`) {
+        res.setHeader("www-authenticate", `Bearer realm="${base}/token",service="reg",scope="repository:${mf[1]}:pull"`);
+        return send(401, { errors: [{ code: "UNAUTHORIZED" }] });
+      }
+      return (reg.tags.get(mf[1]) ?? []).includes(mf[2]) ? send(200, { schemaVersion: 2 }) : send(404, { errors: [{ code: "MANIFEST_UNKNOWN" }] });
     }
     // A registry with the standard Bearer challenge (like ghcr.io)
     if (p === "/token") {
@@ -556,3 +576,95 @@ describe("CI wiring", () => {
     expect(read("scripts/nexus-release.sh")).not.toMatch(/\brsync\b/);
   });
 });
+
+// GHCR-CHECK — publish-ghcr ends by pulling the release images the way an
+// install does: anonymously. A new ghcr.io package is private (pushed with our
+// token, UNAUTHORIZED for everyone else) — the job fails before the Release.
+describe("GHCR-CHECK — the release images answer an anonymous pull", () => {
+  const COMPOSE = "services:\n  db:\n    image: postgres:16-alpine\n  backend:\n    image: ${NEXUS_REGISTRY:-reg/h}/nexus-backend:${NEXUS_VERSION:?Set NEXUS_VERSION}\n  frontend:\n    image: ${NEXUS_REGISTRY:-reg/h}/nexus-frontend:${NEXUS_VERSION:?Set NEXUS_VERSION}\n";
+  const compose = () => { const d = mkd("ghcr-check-"); writeFileSync(join(d, "c.yml"), COMPOSE); return join(d, "c.yml"); };
+  // credentials in the environment must NOT be used
+  const env = () => ({ GHCR_API_URL: base, GHCR_USER: "harumper", GHCR_TOKEN: "ghcrtok", GITHUB_RELEASE_TOKEN: "ghtok" });
+
+  it("the release compose's images: ours, at the release version (postgres is not)", async () => {
+    const r = await sh(`compose_release_images`);
+    expect(r.rc, r.out).toBe(0);
+    expect(r.out.trim().split("\n")).toEqual(["ghcr.io/harumper/nexus-backend", "ghcr.io/harumper/nexus-frontend"]);
+    expect((await sh(`compose_release_images ${compose()}`)).out.trim().split("\n")).toEqual(["reg/h/nexus-backend", "reg/h/nexus-frontend"]);
+  });
+
+  it("both public → OK; every request anonymous, with the OCI manifest + OCI index + Docker v2 Accept", async () => {
+    reg.public = new Set(["h/nexus-backend", "h/nexus-frontend"]); reg.seen = [];
+    const r = await sh(`check_release_images_public 0.5.0 ${compose()}`, env());
+    expect(r.rc, r.out).toBe(0);
+    expect(r.out).toContain("anonymous pull OK: reg/h/nexus-backend:0.5.0");
+    expect(r.out).toContain("anonymous pull OK: reg/h/nexus-frontend:0.5.0");
+    expect(reg.seen.map((s) => s.path)).toEqual(["/v2/h/nexus-backend/manifests/0.5.0", "/v2/h/nexus-backend/manifests/0.5.0", "/v2/h/nexus-frontend/manifests/0.5.0", "/v2/h/nexus-frontend/manifests/0.5.0"]);
+    for (const s of reg.seen) {
+      expect(s.auth === "" || s.auth.startsWith("Bearer anon:"), s.auth).toBe(true);
+      for (const t of ["application/vnd.oci.image.manifest.v1+json", "application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.v2+json"]) expect(s.accept).toContain(t);
+    }
+  });
+
+  it("a private package → REFUSED with what to do, the other one still checked", async () => {
+    reg.public = new Set(["h/nexus-backend"]);
+    const r = await sh(`check_release_images_public 0.5.0 ${compose()}`, env());
+    expect(r.rc).toBe(1);
+    expect(r.out).toContain("anonymous pull OK: reg/h/nexus-backend:0.5.0");
+    expect(r.out).toContain("REFUSED: reg/h/nexus-frontend:0.5.0 answers HTTP 401 without credentials — private or missing image: make the package public on GitHub (Packages → nexus-frontend → Package settings → Change visibility → Public), then re-run this job.");
+    expect(r.out).not.toContain("ghcrtok");
+  });
+
+  it("the first image private → the second one still checked (every problem in one run)", async () => {
+    reg.public = new Set(["h/nexus-frontend"]);
+    const r = await sh(`check_release_images_public 0.5.0 ${compose()}`, env());
+    expect(r.rc).toBe(1);
+    expect(r.out).toContain("REFUSED: reg/h/nexus-backend:0.5.0 answers HTTP 401");
+    expect(r.out).toContain("anonymous pull OK: reg/h/nexus-frontend:0.5.0");
+  });
+
+  it("check_compose_pulls: the compose must pull what the job publishes (case-insensitive), else REFUSED", async () => {
+    const f = compose();
+    expect((await sh(`check_compose_pulls reg/H/nexus-backend reg/h/nexus-frontend ${f}`)).rc).toBe(0);
+    const r = await sh(`check_compose_pulls reg/fork/nexus-backend reg/fork/nexus-frontend ${f}`);
+    expect(r.rc).toBe(1);
+    expect(r.out).toContain(`REFUSED: ${f} pulls reg/h/nexus-backend reg/h/nexus-frontend by default, this job publishes reg/fork/nexus-backend reg/fork/nexus-frontend.`);
+    expect((await sh(`check_compose_pulls ghcr.io/harumper/nexus-backend ghcr.io/harumper/nexus-frontend`)).rc).toBe(0); // the real file
+  });
+
+  it("a missing version → REFUSED (404); an unreachable registry → REFUSED (000)", async () => {
+    reg.public = new Set(["h/nexus-backend", "h/nexus-frontend"]);
+    const r = await sh(`check_release_images_public 9.9.9 ${compose()}`, env());
+    expect(r.rc).toBe(1);
+    expect(r.out).toContain("reg/h/nexus-backend:9.9.9 answers HTTP 404 without credentials");
+    const off = await sh(`check_release_images_public 0.5.0 ${compose()}`, { ...env(), GHCR_API_URL: "http://127.0.0.1:9" });
+    expect(off.rc).toBe(1);
+    expect(off.out).toContain("answers HTTP 000 without credentials");
+  });
+
+  it("a compose without release images → REFUSED, never a silent pass", async () => {
+    const d = mkd("ghcr-check-"); writeFileSync(join(d, "c.yml"), "services:\n  db:\n    image: postgres:16-alpine\n");
+    const r = await sh(`check_release_images_public 0.5.0 ${join(d, "c.yml")}`, env());
+    expect(r.rc).toBe(1);
+    expect(r.out).toContain("REFUSED: no release image");
+  });
+
+  it("publish_ghcr: compose = what it publishes (before any push); anonymous check after the pushes, logged out, before the Release", () => {
+    const lib = read("scripts/ci-release-lib.sh");
+    const body = lib.slice(lib.indexOf("\npublish_ghcr() ("), lib.indexOf("\n)\n", lib.indexOf("\npublish_ghcr() (")));
+    const i = (s: string) => { const k = body.indexOf(s); expect(k, s).toBeGreaterThan(-1); return k; };
+    expect(i('check_compose_pulls "$rb" "$rf" docker-compose.release.yml || exit 1')).toBeLessThan(i("docker login"));
+    expect(i('publish_image "$src_f"')).toBeLessThan(i('docker logout "$GHCR_REGISTRY" >/dev/null 2>&1 || true\n  check_release_images_public'));
+    expect(i('check_release_images_public "$rv" docker-compose.release.yml || exit 1')).toBeLessThan(i('github_release "$tag"'));
+    const fns = lib.slice(lib.indexOf("compose_release_images() ("), lib.indexOf("# publish_image <local image>"));
+    expect(fns).not.toMatch(/\|\s*(head|tail)\b/); // no SIGPIPE under pipefail
+    expect(fns).not.toMatch(/GHCR_TOKEN|GHCR_USER|GITHUB_RELEASE_TOKEN/); // anonymous
+  });
+
+  it("docker-compose.release.yml: no stale version example", () => {
+    const c = read("docker-compose.release.yml");
+    expect(c).not.toMatch(/e\.g\. \d+\.\d+\.\d+/);
+    expect(c.match(/the release to run, X\.Y\.Z: the version of the GitHub Release this file comes from/g)).toHaveLength(2);
+  });
+});
+

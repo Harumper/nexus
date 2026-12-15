@@ -283,7 +283,15 @@ the tag pipeline, in the `master` pipeline **of the release commit**:
      checked **before** anything is pushed;
    - **ghcr.io**: the version tag is never rewritten; `X.Y` if it is the highest
      `X.Y.*` final (a backport moves its `X.Y`), `latest` if it is the highest final
-     version; an rc gets `X.Y.Z-rc.N` only. Every push is verified by digest;
+     version; an rc gets `X.Y.Z-rc.N` only. Every push is verified by digest.
+     `docker-compose.release.yml` must pull exactly these two images by default
+     (checked before any push);
+   - **anonymous pull check** (GHCR-CHECK): after the pushes and before the
+     Release, each release image of `docker-compose.release.yml` must answer
+     `200` to `GET /v2/<image>/manifests/<version>` **without credentials**
+     (OCI manifest / OCI index / Docker v2). A private package answers 401 →
+     the job fails ("private or missing image: make the package public on
+     GitHub"); make it public, re-run: the images are kept, the Release follows;
    - **GitHub Release**: created as a draft, assets uploaded or checked identical,
      then published — `latest` per the same rule, an rc is a **prerelease**.
      Assets: `nexus-agent-linux-{amd64,arm64}`, their `.minisig`, `SHA256SUMS`,
@@ -375,7 +383,9 @@ switch below — then revoke, on GitHub, the token the mirror used.
 Defaults in `.gitlab-ci.yml`, overridable as CI/CD variables: `GHCR_NAMESPACE`
 (`harumper`), `GITHUB_REPO` (`Harumper/nexus`), `PUBLIC_SOURCE_URL`.
 GitHub, once, after the first publication: ghcr.io creates the two packages
-**private**; make them public (Package settings → Change visibility). The images
+**private**; make them public (Package settings → Change visibility) —
+`publish-ghcr` refuses to publish the Release until both answer an anonymous
+pull (GHCR-CHECK). The images
 carry `org.opencontainers.image.source`, which links them to the repository.
 
 ### Switching production to the embedded binaries (once)

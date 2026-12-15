@@ -168,6 +168,74 @@ ghcr_tags() (
   esac
 )
 
+# --- GHCR-CHECK: the release images, as an anonymous user pulls them --------
+# A new ghcr.io package is PRIVATE: pushed with our token, it looks published,
+# but `docker compose pull` (anonymous) fails with UNAUTHORIZED. The check uses
+# NO credentials at all.
+REGISTRY_MANIFEST_ACCEPT="Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.docker.distribution.manifest.list.v2+json"
+
+# compose_release_images [compose file] → "<registry>/<ns>/<name>" of every image
+# the release compose pulls at the release version (image: ${NEXUS_REGISTRY:-<default>}/<name>:${NEXUS_VERSION…}),
+# with the registry an install uses by default. postgres (Docker Hub, its own tag) is not ours.
+compose_release_images() (
+  sed -n 's|^[[:space:]]*image:[[:space:]]*\${NEXUS_REGISTRY:-\([^}]*\)}/\([a-z0-9._-]*\):\${NEXUS_VERSION[:?}].*$|\1/\2|p' "${1:-docker-compose.release.yml}"
+)
+
+# anon_manifest_code <registry/ns/name> <tag> → the HTTP code of an ANONYMOUS
+# GET /v2/<ns/name>/manifests/<tag>: a 401 Bearer challenge is answered with a
+# token asked WITHOUT credentials (refused for a private package). 000 = unreachable.
+anon_manifest_code() (
+  ref="$1"; tag="$2"; host="${ref%%/*}"; repo="${ref#*/}"
+  api="${GHCR_API_URL:-https://$host}/v2/$repo/manifests/$tag"
+  hdr="$(mktemp)"
+  code="$(curl -q -sS -o /dev/null -D "$hdr" -w '%{http_code}' -H "$REGISTRY_MANIFEST_ACCEPT" "$api")" || code=000
+  if [ "$code" = 401 ]; then
+    ch="$(tr -d '\r' < "$hdr" | sed -n '/^[Ww][Ww][Ww]-[Aa]uthenticate: *Bearer /{s/^[^:]*: *Bearer *//p;q;}')"
+    realm="$(printf '%s' "$ch" | sed -n 's/.*realm="\([^"]*\)".*/\1/p')"
+    service="$(printf '%s' "$ch" | sed -n 's/.*service="\([^"]*\)".*/\1/p')"
+    tok=""
+    if [ -n "$realm" ]; then
+      tok="$(curl -q -sS -G --data-urlencode "service=$service" --data-urlencode "scope=repository:$repo:pull" "$realm" 2>/dev/null \
+        | jq -r '.token // .access_token // empty' 2>/dev/null)" || tok=""
+    fi
+    if [ -n "$tok" ]; then
+      code="$(printf 'header = "Authorization: Bearer %s"\n' "$tok" \
+        | curl -q -sS -K - -o /dev/null -w '%{http_code}' -H "$REGISTRY_MANIFEST_ACCEPT" "$api")" || code=000
+    fi
+  fi
+  rm -f "$hdr"
+  printf '%s\n' "$code"
+)
+
+# check_compose_pulls <image> <image> [compose file] — the release compose pulls,
+# by default, exactly the images this job publishes (else an install would pull
+# from elsewhere). Checked before any push.
+check_compose_pulls() (
+  want="$(printf '%s\n%s\n' "$1" "$2" | tr 'A-Z' 'a-z' | sort)"
+  have="$(compose_release_images "${3:-docker-compose.release.yml}" | tr 'A-Z' 'a-z' | sort)"
+  [ "$have" = "$want" ] || { echo "REFUSED: ${3:-docker-compose.release.yml} pulls $(echo $have) by default, this job publishes $(echo $want)."; exit 1; }
+)
+
+# check_release_images_public <version> [compose file] — every release image of
+# the compose answers 200 to an anonymous manifest request at <version>; else
+# REFUSED (exit 1), with what to do.
+check_release_images_public() (
+  v="$1"; f="${2:-docker-compose.release.yml}"
+  imgs="$(compose_release_images "$f")"
+  [ -n "$imgs" ] || { echo "REFUSED: no release image (\${NEXUS_REGISTRY…}/<name>:\${NEXUS_VERSION…}) found in $f."; exit 1; }
+  bad=0
+  for i in $imgs; do
+    c="$(anon_manifest_code "$i" "$v")"
+    if [ "$c" = 200 ]; then
+      echo "anonymous pull OK: $i:$v"
+    else
+      echo "REFUSED: $i:$v answers HTTP $c without credentials — private or missing image: make the package public on GitHub (Packages → ${i##*/} → Package settings → Change visibility → Public), then re-run this job."
+      bad=1
+    fi
+  done
+  exit "$bad"
+)
+
 # publish_image <local image> <ghcr.io/ns/repo> <version> <tag>...
 # The version tag is IMMUTABLE: if it already exists it must be this very image
 # (same image ID — a re-run after a partial failure), otherwise refused. The
@@ -350,6 +418,7 @@ publish_ghcr() (
   state="$(gh_release_state "$tag")" || exit 1
 
   ns="$GHCR_NAMESPACE"; rb="$GHCR_REGISTRY/$ns/nexus-backend"; rf="$GHCR_REGISTRY/$ns/nexus-frontend"
+  check_compose_pulls "$rb" "$rf" docker-compose.release.yml || exit 1   # GHCR-CHECK
   printf '%s\n' "$GHCR_TOKEN" | docker login "$GHCR_REGISTRY" -u "$GHCR_USER" --password-stdin >/dev/null || exit 1
   trap 'docker logout "$GHCR_REGISTRY" >/dev/null 2>&1 || true' EXIT
   ex_b="$(ghcr_tags "$ns/nexus-backend")" || exit 1
@@ -371,6 +440,11 @@ publish_ghcr() (
 "
   done
   printf '%s' "$images"
+  # GHCR-CHECK: before the Release, the images must be pullable WITHOUT credentials
+  # (a new ghcr.io package is private). Re-run after making them public: the
+  # images are kept (same image), the Release is completed.
+  docker logout "$GHCR_REGISTRY" >/dev/null 2>&1 || true
+  check_release_images_public "$rv" docker-compose.release.yml || exit 1
 
   # the GitHub Release
   a="$w/assets"; mkdir -p "$a"
