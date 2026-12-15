@@ -146,7 +146,7 @@
   },
   "about": {
     "version": "Nexus {{version}}",
-    "versionTitle": "Serveur {{version}} · agent servi {{agent}} · agent minimum {{min}} · protocole v{{protocol}}",
+    "versionTitle": "Serveur {{version}} · agent servi {{agent}} · agent minimum {{min}}",
     "noAgent": "aucun"
   },
   "tasks": {

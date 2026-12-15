@@ -152,6 +152,7 @@
       "architecture": "Architecture",
       "hostname": "Hostname",
       "agent": "Agent",
+      "protocol": "protocol v{{protocol}}",
       "uptime": "Uptime",
       "ip": "IP",
       "lastSignal": "Last activity",

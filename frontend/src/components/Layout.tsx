@@ -21,6 +21,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useLanguage } from "../contexts/LanguageContext";
 import { SUPPORTED_LANGUAGES } from "../i18n";
 import { api } from "../services/api";
+import { getBuildInfo, type BuildInfo } from "../services/build-info";
 
 type TFunc = (key: string) => string;
 
@@ -66,13 +67,14 @@ export default function Layout() {
   const { language, setLanguage } = useLanguage();
   const navigate = useNavigate();
   const [nautilusEnabled, setNautilusEnabled] = useState(false);
-  const [build, setBuild] = useState<Awaited<ReturnType<typeof api.getVersion>> | null>(null);
+  const [build, setBuild] = useState<BuildInfo | null>(null);
 
   useEffect(() => {
     // Load integrations config once for menu visibility
     api.getNautilusConfig().then((c) => setNautilusEnabled(c.enabled)).catch((err) => console.warn("[Layout] nautilus config failed:", err));
     // RELEASE-R1: server version (authenticated route — never on /health).
-    api.getVersion().then(setBuild).catch((err) => console.warn("[Layout] version failed:", err));
+    // VERSION-BADGE: the ONE version shown in the UI (no other badge near the logo).
+    getBuildInfo().then(setBuild).catch((err) => console.warn("[Layout] version failed:", err));
   }, []);
 
   const navSections = buildNavSections({ nautilusEnabled }, t);
@@ -103,12 +105,6 @@ export default function Layout() {
             className="w-8 h-8 object-contain shrink-0"
           />
           <span className="text-[0.9375rem] font-bold text-foreground tracking-tight">Nexus</span>
-          <span
-            className="text-[0.5625rem] font-bold px-1.5 py-0.5 rounded ml-auto uppercase tracking-wider"
-            style={{ background: "var(--nx-primary-subtle)", color: "var(--nx-primary)" }}
-          >
-            v2
-          </span>
         </div>
 
         {/* Navigation */}
@@ -232,7 +228,6 @@ export default function Layout() {
                 version: build.version,
                 agent: build.agentVersion ?? t("about.noAgent"),
                 min: build.minAgentVersion,
-                protocol: build.protocolVersion,
               })}
             >
               {t("about.version", { version: build.version })}

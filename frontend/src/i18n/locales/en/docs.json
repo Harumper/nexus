@@ -233,6 +233,7 @@
     "cryptoEcdsa": "<b>ECDSA P-256</b> — Signs every agent ↔ server message",
     "cryptoAes": "<b>AES-256-GCM</b> — Encrypts the message payloads",
     "cryptoEcdh": "<b>ECDHE X25519</b> — Ephemeral handshake (forward secrecy) that establishes the session secret at runtime; enrollment establishes identity only (sealed against the pinned server key), no session secret is derived there.",
+    "cryptoProtocol": "<b>Protocol v2</b> — Version of the agent ↔ server channel (envelope and handshake), bound into every message's signature: an agent speaking another protocol is refused at connection and must be re-enrolled. The machine page shows it next to the agent version.",
     "antiReplayTitle": "Anti-replay",
     "antiReplayText": "Every message carries a unique nonce and a timestamp. Nonces are kept in an LRU cache (5-min TTL) to detect replay attempts.",
     "authTitle": "Authentication",

@@ -10,6 +10,16 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Interface — one version shown: the server's (VERSION-BADGE)
+- The "V2" badge next to the logo is gone: a leftover of the "Nexus v2"
+  rework, hard-coded since the first commit, it was neither the Nexus version
+  nor the agent protocol. The one version the interface shows is the
+  server's (`/api/version`, NEXUS_VERSION), at the bottom of the sidebar.
+- The agent protocol appears only where it means something, labelled
+  "protocol v2": on the machine page next to the agent version (connected
+  agent — the server refuses any other protocol) and in the documentation's
+  security section. It leaves the sidebar version's tooltip.
+
 ### Task journals — progress rewritten in place shown as a terminal shows it (JOURNAL-CR)
 - dpkg rewrites "(Reading database ... N%" in place with carriage returns; the
   journal window showed all twenty intermediate states run together on one

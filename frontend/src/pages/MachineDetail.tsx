@@ -39,6 +39,7 @@ import { useConfirm, PageLoader, Tooltip } from "../components/ui";
 import { toast } from "sonner";
 import type { Machine, Metric, WSDashboardMessage } from "../types";
 import { getErrorMessage } from "../services/errors";
+import { getBuildInfo, agentLabel, type BuildInfo } from "../services/build-info";
 
 type Tab = "overview" | "metrics" | "updates" | "processes" | "network" | "netplan" | "services" | "firewall" | "packages" | "storage" | "scheduling" | "users" | "files" | "security" | "exporter" | "logs";
 
@@ -738,6 +739,11 @@ function OverviewTab({ machine, latestMetric, isAdmin, onUpdated, onTabChange, o
 }) {
   const { t } = useTranslation("machineDetail");
   const isOnlineAgent = machine.status === "ONLINE";
+  // VERSION-BADGE — the agent protocol shown next to the agent version (shared fetch)
+  const [build, setBuild] = useState<BuildInfo | null>(null);
+  useEffect(() => {
+    getBuildInfo().then(setBuild).catch(() => setBuild(null));
+  }, []);
 
   return (
     <div className="space-y-4">
@@ -782,7 +788,7 @@ function OverviewTab({ machine, latestMetric, isAdmin, onUpdated, onTabChange, o
             <InfoRow label={t("overview.info.os")} value={`${machine.os || "?"} ${machine.osVersion || ""}`} />
             <InfoRow label={t("overview.info.architecture")} value={machine.arch || "?"} />
             <InfoRow label={t("overview.info.hostname")} value={machine.hostname || "?"} />
-            <InfoRow label={t("overview.info.agent")} value={machine.agentVersion || "?"} />
+            <InfoRow label={t("overview.info.agent")} value={agentLabel(machine.agentVersion, machine.isConnected === true, build?.protocolVersion, (protocol) => t("overview.info.protocol", { protocol }))} />
             <InfoRow label={t("overview.info.uptime")} value={latestMetric?.uptime ? formatUptime(latestMetric.uptime) : "?"} />
           </div>
         </div>

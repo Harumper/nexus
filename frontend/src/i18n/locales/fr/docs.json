@@ -233,6 +233,7 @@
     "cryptoEcdsa": "<b>ECDSA P-256</b> — Signature de chaque message agent ↔ serveur",
     "cryptoAes": "<b>AES-256-GCM</b> — Chiffrement du payload des messages",
     "cryptoEcdh": "<b>ECDHE X25519</b> — Handshake éphémère (forward secrecy) qui établit le secret de session au runtime ; l'enrôlement n'établit que l'identité (scellée contre la clé serveur pinnée), aucun secret de session n'y est dérivé.",
+    "cryptoProtocol": "<b>Protocole v2</b> — Version du canal agent ↔ serveur (enveloppe et handshake), liée à la signature de chaque message : un agent d'un autre protocole est refusé à la connexion et doit être ré-enrôlé. La fiche machine l'affiche à côté de la version de l'agent.",
     "antiReplayTitle": "Anti-replay",
     "antiReplayText": "Chaque message contient un nonce unique et un timestamp. Les nonces sont stockés dans un cache LRU (TTL 5 min) pour détecter les tentatives de replay.",
     "authTitle": "Authentification",

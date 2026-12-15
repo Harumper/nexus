@@ -505,6 +505,7 @@ function SecurityDoc() {
       <li><Trans t={t} i18nKey="security.cryptoEcdsa" components={{ b: <strong className="text-foreground" /> }} /></li>
       <li><Trans t={t} i18nKey="security.cryptoAes" components={{ b: <strong className="text-foreground" /> }} /></li>
       <li><Trans t={t} i18nKey="security.cryptoEcdh" components={{ b: <strong className="text-foreground" /> }} /></li>
+      <li><Trans t={t} i18nKey="security.cryptoProtocol" components={{ b: <strong className="text-foreground" /> }} /></li>
     </ul>
 
     <H2>{t("security.antiReplayTitle")}</H2>
