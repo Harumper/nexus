@@ -494,7 +494,7 @@ The agent's power is root (claim A), but its *surface* is narrow and verified.
 
 > **For the auditor.** `backend/src/services/net-guard.ts:28-166`. Call-sites all guarded:
 > webhook (`webhook.ts:30,47,71`), notifications (`notifications.ts:353,357`), nautilus
-> (`nautilus-integration.ts:148,159`), apt-catalog (`apt-catalog.ts:89,90`). **Outside
+> (`nautilus-integration.ts:148,159`). **Outside
 > the guard's scope (cf. §6): `keycloak.ts` (JWKS, URL from the admin env
 > `KEYCLOAK_URL`) and `email.ts` (SMTP, non-HTTP, host from an admin-only setting).**
 > *Finding WEB-AUTHZ-001.*

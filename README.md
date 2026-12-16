@@ -23,7 +23,7 @@ Self-hosted infrastructure management platform. Agent-based, multi-machine, with
 ### Administration
 - System updates (apt) with progress WebSocket streaming
 - Package install/remove/hold (apt-mark pinning)
-- Package catalog search (Ubuntu noble) with Postgres FTS
+- Package search in the machine's own apt (its distribution, repositories and dpkg state), apt's plan before install / remove
 - Service start/stop/restart
 - Journalctl log viewer
 - User management + SSH keys

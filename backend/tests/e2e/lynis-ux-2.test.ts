@@ -85,7 +85,6 @@ describe("LYNIS-UX-2 — comparison and acceptance rules", () => {
     expect(read("frontend/src/components/SecurityTab.tsx")).toContain('const canAccept = user?.role === "ADMIN" || user?.role === "OPERATOR";');
     const sql = read("backend/prisma/migrations/20261211010000_lynis_findings_acceptances/migration.sql");
     expect(sql).toContain(`ALTER TYPE "AuditAction" ADD VALUE 'FINDING_ACCEPTED';`);
-    expect(sql).not.toContain("AptPackage"); // never touch the generated tsvector column
   });
 });
 

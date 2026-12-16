@@ -129,7 +129,7 @@
     "tabMonitoring": "<b>Monitoring</b> — Metrics (CPU/RAM/Disk/Load history), Processes, Storage (LVM/FS/block)",
     "tabSystem": "<b>System</b> — systemd services (list + logs + start/stop/restart), Scheduled tasks (timers + cron + toggle), Users (CRUD + SSH keys)",
     "tabNetwork": "<b>Network</b> — Interfaces, Netplan (YAML editor + 120s watchdog), ufw firewall (allow/deny + 60s watchdog)",
-    "tabSoftware": "<b>Software</b> — Updates (apt upgrade + package hold/unhold), Packages (FTS search + install/remove)",
+    "tabSoftware": "<b>Software</b> — Updates (apt upgrade + package hold/unhold), Packages (search in the machine's own apt, apt's plan, then install/remove)",
     "bulkTitle": "Bulk actions",
     "bulkText": "On the Machines page, check several machines to reveal the <b>Bulk action (N)</b> button. You can run in parallel across up to 100 machines:",
     "bulkItem1": "System / security update",

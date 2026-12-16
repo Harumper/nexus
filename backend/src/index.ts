@@ -44,9 +44,7 @@ import { expireOverdue, onTaskExpired } from "./services/machine-tasks.js";
 import { runAuditSchedules, SWEEP_MS as AUDIT_SWEEP_MS } from "./services/audit-scheduler.js";
 import { bulkRoutes } from "./routes/bulk.js";
 import { integrationsRoutes } from "./routes/integrations.js";
-import { packagesRoutes } from "./routes/packages.js";
 import { versionRoutes } from "./routes/version.js";
-import { refreshAptCatalog, initAptCatalogIfEmpty } from "./services/apt-catalog.js";
 import { initSudoersVersion } from "./services/sudoers-version.js";
 import { requireStrongSecret, requireStrongSecretIfSet } from "./services/boot-secrets.js";
 import { agentInstallUrlProblem, describeAgentUrlProblem } from "./services/agent-install-url.js";
@@ -295,7 +293,6 @@ async function main() {
   await app.register(packageSearchRoutes); // PKG-SEARCH
   await app.register(bulkRoutes);
   await app.register(integrationsRoutes);
-  await app.register(packagesRoutes);
   await app.register(versionRoutes);
 
   // ===================== Database =====================
@@ -411,14 +408,6 @@ async function main() {
     24 * 60 * 60 * 1000
   );
 
-  // Apt catalog: initial ingestion if empty, then daily refresh
-  initAptCatalogIfEmpty().catch((err) => console.error("[AptCatalog] Init error:", err));
-  const stopAptRefresh = jitteredInterval(
-    "apt-refresh",
-    () => refreshAptCatalog().catch((err) => console.error("[AptCatalog] Refresh error:", err)),
-    24 * 60 * 60 * 1000
-  );
-
   // LYNIS-UX-4 — scheduled Lynis audits (spread, ONLINE only, lynis lock)
   const stopAuditSchedules = jitteredInterval("audit-schedules", () => runAuditSchedules(), AUDIT_SWEEP_MS);
 
@@ -448,7 +437,6 @@ async function main() {
     stopFleetMetrics();
     stopMetricsCleanup();
     stopBootstrapCleanup();
-    stopAptRefresh();
     stopAuditSchedules();
     // INSTALL-1: shutdown is async and runs from a signal handler — a rejection
     // here (app.close / DB disconnect) would be unhandled. Log it, exit non-zero.

@@ -129,7 +129,7 @@
     "tabMonitoring": "<b>Monitoring</b> — Métriques (CPU/RAM/Disk/Load historique), Processus, Stockage (LVM/FS/block)",
     "tabSystem": "<b>Système</b> — Services systemd (list + logs + start/stop/restart), Tâches (timers + cron + toggle), Utilisateurs (CRUD + clés SSH)",
     "tabNetwork": "<b>Réseau</b> — Interfaces, Netplan (éditeur YAML + watchdog 120s), Pare-feu ufw (allow/deny + watchdog 60s)",
-    "tabSoftware": "<b>Logiciels</b> — Mises à jour (apt upgrade + package hold/unhold), Paquets (recherche FTS + install/remove)",
+    "tabSoftware": "<b>Logiciels</b> — Mises à jour (apt upgrade + package hold/unhold), Paquets (recherche dans l'apt de la machine, plan d'apt, puis install/remove)",
     "bulkTitle": "Actions groupées (bulk)",
     "bulkText": "Sur la page Machines, cochez plusieurs machines pour faire apparaître le bouton <b>Action groupée (N)</b>. Vous pouvez lancer en parallèle sur jusqu'à 100 machines :",
     "bulkItem1": "Mise à jour système / sécurité",

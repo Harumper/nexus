@@ -78,7 +78,6 @@ describe("LYNIS-UX-4 — schedule rules", () => {
     const sql = read("backend/prisma/migrations/20261211020000_lynis_audit_schedules/migration.sql");
     expect(sql).toContain(`ALTER TYPE "AlertConditionType" ADD VALUE 'HARDENING_INDEX_DROP';`);
     expect(sql).toContain(`ALTER TYPE "AlertConditionType" ADD VALUE 'NEW_LYNIS_WARNING';`);
-    expect(sql).not.toContain("AptPackage");
     const engine = read("backend/src/services/alert-engine.ts");
     expect(engine).toContain('const HARDENING_CHECK_CONDITIONS: AlertConditionType[] = ["HARDENING_INDEX_BELOW", "HARDENING_INDEX_DROP", "NEW_LYNIS_WARNING"];');
     expect(read("backend/src/routes/alerts.ts")).toContain('"HARDENING_INDEX_BELOW", "HARDENING_INDEX_DROP", "NEW_LYNIS_WARNING", "AGENT_IP_BINDING_VIOLATION",');

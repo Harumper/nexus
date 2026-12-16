@@ -165,55 +165,7 @@ describe("Admin Features — Firewall ufw with watchdog", () => {
   });
 });
 
-describe("Admin Features — Package search (Postgres FTS)", () => {
-  it("should have AptPackage model in schema", () => {
-    const schema = readFileSync(resolve(backendRoot, "prisma/schema.prisma"), "utf8");
-    expect(schema).toContain("model AptPackage");
-    expect(schema).toContain("searchVector Unsupported(\"tsvector\")");
-    expect(schema).toContain("@@unique([suite, component, arch, name])");
-  });
-
-  it("should have migration with tsvector and GIN index", () => {
-    const migration = resolve(
-      backendRoot,
-      "prisma/migrations/20260424120000_add_apt_package/migration.sql"
-    );
-    expect(existsSync(migration)).toBe(true);
-    const sql = readFileSync(migration, "utf8");
-    expect(sql).toContain("CREATE TABLE \"AptPackage\"");
-    expect(sql).toContain("GENERATED ALWAYS AS");
-    expect(sql).toContain("tsvector");
-    expect(sql).toContain("USING GIN");
-  });
-
-  it("should have apt-catalog service with parser and ingestion", () => {
-    const p = resolve(backendSrc, "services/apt-catalog.ts");
-    expect(existsSync(p)).toBe(true);
-    const content = readFileSync(p, "utf8");
-    expect(content).toContain("refreshAptCatalog");
-    expect(content).toContain("initAptCatalogIfEmpty");
-    expect(content).toContain("Packages.gz");
-    expect(content).toContain("parseParagraph");
-    expect(content).toContain("createMany");
-  });
-
-  it("should have packages search route with FTS", () => {
-    const p = resolve(backendSrc, "routes/packages.ts");
-    expect(existsSync(p)).toBe(true);
-    const content = readFileSync(p, "utf8");
-    expect(content).toContain("/api/packages/search");
-    expect(content).toContain("to_tsquery");
-    expect(content).toContain("ts_rank_cd");
-    expect(content).toContain("rateLimit");
-  });
-
-  it("should register route and init catalog in index.ts", () => {
-    const content = readFileSync(resolve(backendSrc, "index.ts"), "utf8");
-    expect(content).toContain("packagesRoutes");
-    expect(content).toContain("initAptCatalogIfEmpty");
-    expect(content).toContain("refreshAptCatalog");
-  });
-
+describe("Admin Features — Package search (the machine's own apt, PKG-SEARCH)", () => {
   it("should have PackagesTab frontend component", () => {
     const p = resolve(frontendSrc, "components/PackagesTab.tsx");
     expect(existsSync(p)).toBe(true);
@@ -221,15 +173,5 @@ describe("Admin Features — Package search (Postgres FTS)", () => {
     expect(content).toContain("machinePackageSearch"); // PKG-SEARCH-2: the machine's own apt
     expect(content).toContain("installPackage");
     expect(content).toContain("removePackage");
-  });
-});
-
-describe("Admin Features — Functional assertions", () => {
-  it("should parse a valid Debian Packages paragraph", async () => {
-    // Dynamic import so it only loads if the file compiles
-    const mod = await import("../../src/services/apt-catalog.js");
-    // no direct export of parseParagraph, we just make sure the module loads
-    expect(typeof mod.refreshAptCatalog).toBe("function");
-    expect(typeof mod.initAptCatalogIfEmpty).toBe("function");
   });
 });

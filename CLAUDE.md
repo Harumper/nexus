@@ -65,7 +65,7 @@ apt/dpkg (system update, `package.install`/`remove`, the 4 specialized installer
 ## Coding conventions
 
 - **Go actions**: one file per feature group (`firewall.go`, `users.go`). Each action = struct with `ID()/Capability()/Validate()/Execute()` methods. Register in `init()`.
-- **Prisma migrations**: never use `prisma db push --accept-data-loss` in production CI — it breaks `GENERATED` columns (tsvector). Use `prisma migrate deploy`.
+- **Prisma migrations**: never use `prisma db push --accept-data-loss` in production CI — it can drop what Prisma cannot express (e.g. the partial unique index `MachineTask_running_lock_key`). Use `prisma migrate deploy`.
 - **Frontend components**: one file per tab in `frontend/src/components/*Tab.tsx`. CSS variables (`var(--nx-*)`) for colors, not Tailwind color classes directly. Check existing tabs for patterns.
 - **API helpers**: all in `frontend/src/services/api.ts`. Group by feature (firewall, network, etc.).
 - **Tests**: `backend/tests/e2e/*.test.ts` use Vitest with file-presence + content-pattern assertions. They don't actually execute actions — they verify structural cohesion. 317 tests currently. Add tests when adding new features. Never wait for an async write or an event with a fixed delay: use `waitFor(what, check)` (`backend/tests/helpers/wait-for.ts`, re-read every 15 ms, 5 s limit, message = what was awaited + the last failure; Vitest's `testTimeout` stays above it) — fixed delays only for simulated latency, a TTL under test or distinct timestamps (allow-list in `wait-for.test.ts`). The DB test files share ONE database and run in parallel (`MachineTask.requestId` is unique): a request id written to the database comes ONLY from `tests/helpers/request-id.ts` `requestIds()` (random prefix per file; same `k` = same id) — never a hard-coded counter or constant (guard `request-id.test.ts`).
@@ -132,7 +132,7 @@ When adding a new alert condition type, update:
 
 ## Tier references
 
-- **Tier 0** (shipped): reboot, services, journalctl, firewall+watchdog, apt search FTS
+- **Tier 0** (shipped): reboot, services, journalctl, firewall+watchdog, package search (the machine's own apt — PKG-SEARCH; the backend's apt catalog was removed in PKG-SEARCH-3)
 - **Tier 1** (shipped): storage LVM, cron/timers, users+SSH keys, netplan+watchdog
 - **Phase B** (shipped): package hold, bulk actions, SSL tracking, extended alerting, self-monitoring docs, isCritical
 - **Future**: Phase A real-VM e2e tests, compliance Lynis (only if user has fleet >5 machines), CMD+K palette

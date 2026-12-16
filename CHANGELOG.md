@@ -10,6 +10,17 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### The backend's apt catalog is removed (PKG-SEARCH-3)
+- Gone: the `AptPackage` table (migration `20261216120000_drop_apt_package_catalog`:
+  `DROP TABLE`, its full-text index goes with it), its ingestion at start-up
+  and daily refresh (the backend no longer downloads Ubuntu noble's
+  `Packages.gz` from archive.ubuntu.com — one outbound connection less), and
+  the routes `GET /api/packages/search`, `GET /api/packages/suites`,
+  `POST /api/packages/refresh`. The Packages tab searches the machine's own
+  apt (PKG-SEARCH-1/2), whatever its distribution.
+- Upgrading: the migration only drops the catalog, a copy of public data with
+  no other use; nothing to back up. Clients of the removed routes get 404.
+
 ### Packages tab — the machine's own apt, one window from plan to log (PKG-SEARCH-2, frontend)
 - The search is the machine's (`package.search`): its distribution, its
   repositories, its dpkg state — launched on submit only (each search is an
