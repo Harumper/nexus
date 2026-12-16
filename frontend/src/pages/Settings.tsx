@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useRole } from "../hooks/useRole";
 import {
   Settings as SettingsIcon,
   Mail,
@@ -23,6 +24,9 @@ import TagsManagementCard from "../components/TagsManagementCard";
 import { PageLoader } from "../components/ui";
 
 type Section = "smtp" | "webhook" | "health" | "lifecycle" | "tags" | "nautilus";
+
+/** RO-BUTTONS — the sections only an ADMIN can read and change (GET/PUT /api/settings = requireAdmin). */
+const ADMIN_SECTIONS: Section[] = ["smtp", "webhook", "health", "lifecycle"];
 
 const SECTIONS: { id: Section; icon: typeof Mail }[] = [
   { id: "smtp", icon: Mail },
@@ -55,6 +59,10 @@ interface LifecycleConfig {
 
 export default function Settings() {
   const { t } = useTranslation(["settings", "common"]);
+  // RO-BUTTONS — SMTP, webhook, thresholds and lifecycle are read and written by
+  // ADMIN only (requireAdmin): another role gets a note, never default values
+  // with a Save button the backend would refuse.
+  const { isAdmin } = useRole();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -197,7 +205,7 @@ export default function Settings() {
       </div>
 
       <div className="space-y-6">
-        {activeSection === "smtp" && (
+        {isAdmin && activeSection === "smtp" && (
         /* SMTP Configuration */
         <section className="rounded-xl border border-border bg-card p-6">
           <div className="flex items-center gap-2 mb-5">
@@ -316,7 +324,7 @@ export default function Settings() {
         </section>
         )}
 
-        {activeSection === "webhook" && (
+        {isAdmin && activeSection === "webhook" && (
         /* Webhook */
         <section className="rounded-xl border border-border bg-card p-6">
           <div className="flex items-center gap-2 mb-5">
@@ -354,7 +362,7 @@ export default function Settings() {
         </section>
         )}
 
-        {activeSection === "health" && (
+        {isAdmin && activeSection === "health" && (
         /* Health Thresholds */
         <section className="rounded-xl border border-border bg-card p-6">
           <div className="flex items-center gap-2 mb-5">
@@ -440,7 +448,7 @@ export default function Settings() {
         </section>
         )}
 
-        {activeSection === "lifecycle" && (
+        {isAdmin && activeSection === "lifecycle" && (
         /* Machine Lifecycle */
         <section className="rounded-xl border border-border bg-card p-6">
           <div className="flex items-center gap-2 mb-5">
@@ -521,6 +529,12 @@ export default function Settings() {
             </button>
           </div>
         </section>
+        )}
+
+        {!isAdmin && ADMIN_SECTIONS.includes(activeSection) && (
+          <p className="rounded-lg border border-border bg-elevated px-4 py-3 text-sm text-muted-foreground" data-testid="settings-admin-only">
+            {t("adminOnly")}
+          </p>
         )}
 
         {activeSection === "tags" && <TagsManagementCard />}

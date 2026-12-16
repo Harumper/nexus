@@ -7,6 +7,7 @@ import {
 import { toast } from "sonner";
 import { Trans, useTranslation } from "react-i18next";
 import { api } from "../services/api";
+import { useRole } from "../hooks/useRole";
 import { getErrorMessage } from "../services/errors";
 import { Button } from "./ui";
 import type { FsEntry, Machine } from "../types";
@@ -134,6 +135,8 @@ function shellQuote(s: string): string {
 
 export default function FilesTab({ machine }: FilesTabProps) {
   const { t } = useTranslation(["files", "common"]);
+  // RO-BUTTONS — uploading to the inbox is OPERATOR+ (READONLY lists, reads, downloads)
+  const { canOperate } = useRole();
   const [cwd, setCwd] = useState<string>("/");
   const [entries, setEntries] = useState<FsEntry[]>([]);
   const [inbox, setInbox] = useState<string>("/var/lib/nexus-agent/inbox");
@@ -171,7 +174,7 @@ export default function FilesTab({ machine }: FilesTabProps) {
   useEffect(() => { load("/"); }, [load]);
 
   const isInbox = cwd === inbox || cwd === inbox.replace(/\/$/, "");
-  const showUpload = isInbox;
+  const showUpload = isInbox && canOperate;
 
   // Local filtering + sort: directories first, then alphabetical.
   const filtered = useMemo(() => {

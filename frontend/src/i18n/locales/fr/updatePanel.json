@@ -13,6 +13,7 @@
   "showRemaining": "Afficher les {{count}} restants",
   "holdTitle": "Hold (empêcher l'upgrade)",
   "unholdTitle": "Retirer le hold (autoriser l'upgrade)",
+  "heldLabel": "Retenu par un hold",
   "updateAll": "Tout mettre à jour ({{count}})",
   "securityButton": "Sécurité ({{count}})",
   "allUpdateTitle": "{{count}} mise(s) à jour différée(s) ne sera/seront pas installée(s) maintenant par apt",

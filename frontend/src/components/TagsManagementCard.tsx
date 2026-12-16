@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Trans, useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
+import { hasAdminRights } from "../services/roles";
 import {
   Button,
   Card,
@@ -80,7 +81,7 @@ export default function TagsManagementCard() {
         <CardTitle className="normal-case tracking-normal text-sm">
           {t("tags.count", { count: tags.length })}
         </CardTitle>
-        {user?.role === "ADMIN" && (
+        {hasAdminRights(user?.role) && (
           <div className="ml-auto">
             <Button size="sm" variant="primary" icon={<Plus />} onClick={() => setShowCreate(true)}>
               {t("tags.create")}
@@ -120,7 +121,7 @@ export default function TagsManagementCard() {
                   </p>
                 </div>
               </div>
-              {user?.role === "ADMIN" && (
+              {hasAdminRights(user?.role) && (
                 <div className="flex items-center gap-1 shrink-0">
                   <Button
                     size="xs"

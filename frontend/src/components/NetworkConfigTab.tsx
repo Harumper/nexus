@@ -3,6 +3,7 @@ import { Network, Save, RefreshCw, Loader2, AlertTriangle, CheckCircle2, FileTex
 import { toast } from "sonner";
 import { Trans, useTranslation } from "react-i18next";
 import { api } from "../services/api";
+import { useRole } from "../hooks/useRole";
 import { useConfirm } from "./ui";
 import { getErrorMessage } from "../services/errors";
 
@@ -17,6 +18,8 @@ interface NetplanFile {
 
 export default function NetworkConfigTab({ machineId }: Props) {
   const { t } = useTranslation(["network", "common"]);
+  // RO-BUTTONS — applying netplan is OPERATOR+: READONLY reads the files, no editor, no Apply
+  const { canOperate } = useRole();
   const [files, setFiles] = useState<NetplanFile[]>([]);
   const [targetFile, setTargetFile] = useState("99-nexus.yaml");
   const [selectedFile, setSelectedFile] = useState("99-nexus.yaml");
@@ -206,7 +209,7 @@ export default function NetworkConfigTab({ machineId }: Props) {
           <textarea
             value={editorContent}
             onChange={(e) => setEditorContent(e.target.value)}
-            disabled={!isEditable || !!pending}
+            disabled={!canOperate || !isEditable || !!pending}
             spellCheck={false}
             rows={18}
             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs font-mono resize-y disabled:opacity-90"
@@ -222,7 +225,7 @@ export default function NetworkConfigTab({ machineId }: Props) {
             </div>
           )}
 
-          {isEditable && (
+          {canOperate && isEditable && (
             <div className="flex items-center justify-between">
               <div className="text-xs" style={{ color: "var(--nx-text-weak)" }}>
                 {isDirty ? t("dirty") : t("synced")}

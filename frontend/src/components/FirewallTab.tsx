@@ -5,6 +5,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useConfirm } from "./ui";
+import { useRole } from "../hooks/useRole";
 
 interface FirewallTabProps {
   machineId: string;
@@ -46,6 +47,8 @@ interface PendingChange {
 
 export default function FirewallTab({ machineId }: FirewallTabProps) {
   const { t } = useTranslation(["firewall", "common"]);
+  // RO-BUTTONS — enable / disable / add / remove are OPERATOR+ (READONLY reads the rules)
+  const { canOperate } = useRole();
   const [enabled, setEnabled] = useState(false);
   const [rules, setRules] = useState<ParsedRule[]>([]);
   const [loading, setLoading] = useState(true);
@@ -195,7 +198,7 @@ export default function FirewallTab({ machineId }: FirewallTabProps) {
               {enabled ? t("enabled") : t("disabled")}
             </span>
           </div>
-          {!pending && enabled && (
+          {canOperate && !pending && enabled && (
             <button
               onClick={() => applyAction(() => api.firewallDisable(machineId), t("descDisable"))}
               className="text-xs text-muted-foreground hover:text-foreground"
@@ -203,7 +206,7 @@ export default function FirewallTab({ machineId }: FirewallTabProps) {
               {t("common:actions.disable")}
             </button>
           )}
-          {!pending && !enabled && (
+          {canOperate && !pending && !enabled && (
             <button
               onClick={() => applyAction(() => api.firewallEnable(machineId), t("descEnable"))}
               className="text-xs text-muted-foreground hover:text-foreground"
@@ -220,7 +223,7 @@ export default function FirewallTab({ machineId }: FirewallTabProps) {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> {t("common:actions.refresh")}
           </button>
-          {!pending && (
+          {canOperate && !pending && (
             <button
               onClick={() => setAdding(true)}
               className="inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-xs hover:bg-primary/90"
@@ -313,7 +316,7 @@ export default function FirewallTab({ machineId }: FirewallTabProps) {
                   </td>
                   <td className="px-4 py-2 text-xs">{r.from}</td>
                   <td className="px-4 py-2 text-right">
-                    {!pending && (
+                    {canOperate && !pending && (
                       <button
                         onClick={() => handleRemove(r.number, r.raw)}
                         className="p-1.5 rounded hover:bg-muted"

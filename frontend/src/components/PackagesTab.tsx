@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useAuth } from "../hooks/useAuth";
+import { hasOperatorRights } from "../services/roles";
 import { useWebSocket } from "../hooks/useWebSocket";
 import type { WSDashboardMessage } from "../types";
 import { formatDateTime, NO_SECONDS } from "../lib/format";
@@ -50,7 +51,7 @@ type Op = "install" | "remove";
 export default function PackagesTab({ machineId, onDiagnose }: PackagesTabProps) {
   const { t } = useTranslation(["packages", "common"]);
   const { user } = useAuth();
-  const canOperate = user?.role === "ADMIN" || user?.role === "OPERATOR";
+  const canOperate = hasOperatorRights(user?.role);
 
   // ---- search ----
   const [query, setQuery] = useState("");

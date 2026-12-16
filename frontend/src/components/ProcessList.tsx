@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
+import { hasAdminRights } from "../services/roles";
 import { useConfirm } from "./ui";
 import { getErrorMessage } from "../services/errors";
 
@@ -126,7 +127,7 @@ export default function ProcessList({ machineId }: ProcessListProps) {
                   <th className="text-right py-2 px-2">CPU%</th>
                   <th className="text-right py-2 px-2">MEM%</th>
                   <th className="text-left py-2 px-2">{t("headers.user")}</th>
-                  {user?.role === "ADMIN" && <th className="text-center py-2 px-2">{t("headers.action")}</th>}
+                  {hasAdminRights(user?.role) && <th className="text-center py-2 px-2">{t("headers.action")}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -145,7 +146,7 @@ export default function ProcessList({ machineId }: ProcessListProps) {
                       </span>
                     </td>
                     <td className="py-1.5 px-2 text-muted-foreground">{p.user}</td>
-                    {user?.role === "ADMIN" && (
+                    {hasAdminRights(user?.role) && (
                       <td className="py-1.5 px-2 text-center">
                         <button
                           onClick={() => killProcess(p.pid)}

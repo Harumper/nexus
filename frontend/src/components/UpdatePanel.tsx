@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
-import { useAuth } from "../hooks/useAuth";
+import { useRole } from "../hooks/useRole";
 import TaskLogDrawer from "./TaskLogDrawer";
 import AptMaintenance from "./AptMaintenance";
 import NeedRestartPanel from "./NeedRestartPanel";
@@ -93,9 +93,9 @@ export default function UpdatePanel({
   aptFocus,
 }: UpdatePanelProps) {
   const { t } = useTranslation(["updatePanel", "common"]);
-  // the list check runs apt-get update as root: OPERATOR+ (the backend refuses READONLY)
-  const { user } = useAuth();
-  const canCheck = user?.role === "ADMIN" || user?.role === "OPERATOR";
+  // RO-BUTTONS — every action of this panel is OPERATOR+ (the list check runs
+  // apt-get update as root; hold / unhold; the updates): hidden for READONLY.
+  const { canOperate } = useRole();
   const [packageData, setPackageData] = useState<PackageListResult | null>(null);
   const [loadingList, setLoadingList] = useState(false);
   const [updating, setUpdating] = useState(false);
@@ -420,7 +420,7 @@ export default function UpdatePanel({
             {t("title")}
           </h3>
         </div>
-        {canCheck && <button
+        {canOperate && <button
           onClick={checkUpdates}
           disabled={loadingList || updating}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50 transition-colors"
@@ -641,7 +641,7 @@ export default function UpdatePanel({
                           )}
                         </td>
                         <td className="px-3 py-1.5 text-center">
-                          <button
+                          {canOperate ? <button
                             onClick={() => toggleHold(pkg.name)}
                             disabled={togglingHold === pkg.name}
                             title={isHeld ? t("unholdTitle") : t("holdTitle")}
@@ -654,7 +654,9 @@ export default function UpdatePanel({
                             ) : (
                               <Unlock className="w-3 h-3" style={{ color: "var(--nx-text-weak)" }} />
                             )}
-                          </button>
+                          </button> : isHeld && (
+                            <Lock className="w-3 h-3 mx-auto" style={{ color: "var(--nx-warning)" }} aria-label={t("heldLabel")} data-testid="held-indicator" />
+                          )}
                         </td>
                       </tr>
                     );
@@ -742,7 +744,7 @@ export default function UpdatePanel({
       />
 
       {/* Action buttons */}
-      {!updating && packageData && packageData.total_updates > 0 && (
+      {canOperate && !updating && packageData && packageData.total_updates > 0 && (
         <div className="flex gap-3">
           <button
             onClick={() => startUpdate(false)}

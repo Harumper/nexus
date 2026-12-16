@@ -10,6 +10,26 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Each screen shows only the actions your role may start (RO-BUTTONS, frontend)
+- A read-only account no longer sees buttons the backend would refuse:
+  Updates (Update all, Security only, hold / unhold — a held package keeps
+  its lock icon), Services (start / restart / stop), Scheduling (enable /
+  disable a timer), Firewall (enable / disable, add / remove a rule), Network
+  (the netplan editor is read-only, no Apply), Files (upload), Users (create /
+  delete an account), Security (the remediations — their preview is the action
+  with `dry_run`, refused too — and the firewall policy), node exporter
+  (install / uninstall), Alerts (acknowledge / resolve). Repair, Restart the
+  services, Install Lynis and the audit schedule were already hidden.
+- ADMIN-only actions are hidden from the other roles: the fleet update
+  (Dashboard), adding a machine and the bulk actions with their selection
+  (Machines), the SMTP / webhook / thresholds / lifecycle settings (a note
+  instead of default values with a Save button the backend refused) and the
+  Nautilus integration's Save / Test.
+- ONE definition of the rights in the frontend (`services/roles.ts`,
+  `hooks/useRole.ts`), tested against the backend's `checkRoleForAction`; no
+  screen compares the role itself any more. Display only — the backend stays
+  the authority.
+
 ### The backend's apt catalog is removed (PKG-SEARCH-3)
 - Gone: the `AptPackage` table (migration `20261216120000_drop_apt_package_catalog`:
   `DROP TABLE`, its full-text index goes with it), its ingestion at start-up

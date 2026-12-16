@@ -3,11 +3,14 @@ import { Container, Save, Check, Zap, ChevronDown, ChevronRight } from "lucide-r
 import { toast } from "sonner";
 import { Trans, useTranslation } from "react-i18next";
 import { api } from "../services/api";
+import { useRole } from "../hooks/useRole";
 import { Card, CardHeader, CardTitle, Button, Input } from "./ui";
 import { getErrorMessage } from "../services/errors";
 
 export default function NautilusIntegrationCard() {
   const { t } = useTranslation(["settings", "common"]);
+  // RO-BUTTONS — saving and testing the integration are ADMIN (requireAdmin)
+  const { isAdmin } = useRole();
   const [enabled, setEnabled] = useState(false);
   const [url, setUrl] = useState("http://localhost:26020/metrics");
   const [token, setToken] = useState("");
@@ -165,7 +168,7 @@ export default function NautilusIntegrationCard() {
         )}
       </div>
 
-      <div className="flex items-center gap-2">
+      {isAdmin && <div className="flex items-center gap-2">
         <Button
           variant="primary"
           size="md"
@@ -186,7 +189,7 @@ export default function NautilusIntegrationCard() {
         >
           {t("nautilus.testButton")}
         </Button>
-      </div>
+      </div>}
     </Card>
   );
 }

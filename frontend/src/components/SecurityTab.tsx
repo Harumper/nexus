@@ -15,7 +15,7 @@ import type { ReplayMeta } from "../services/task-replay";
 import LynisControl from "./LynisControl";
 import LynisFindings from "./LynisFindings";
 import { lynisVersionNote, SSH_OPTIONS_DEFAULT, MAX_SESSIONS_RANGE, type FindingsResponse, type RemedyId, type SshOptions } from "../services/lynis-remediation";
-import { useAuth } from "../hooks/useAuth";
+import { useRole } from "../hooks/useRole";
 import AuditScheduleControl from "./AuditScheduleCard";
 import { offersAudit, type LynisView } from "../services/lynis-state";
 import type { SecurityAuditResult, ListeningService, SecurityScanPoint, MachineTaskView, ComparisonStatusView } from "../types";
@@ -79,9 +79,10 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
   // LYNIS-UX-1 — the last audit's findings, normalized by the backend
   const [findingsResp, setFindingsResp] = useState<FindingsResponse | null>(null);
   const findings = findingsResp?.audit ?? null;
-  // LYNIS-UX-2: accepting a finding is a write (OPERATOR / ADMIN), like the backend route
-  const { user } = useAuth();
-  const canAccept = user?.role === "ADMIN" || user?.role === "OPERATOR";
+  // LYNIS-UX-2: accepting a finding is a write (OPERATOR / ADMIN), like the backend route;
+  // RO-BUTTONS: so are the remediations and the firewall policy (READONLY audits and reads)
+  const { canOperate } = useRole();
+  const canAccept = canOperate;
   const [highlight, setHighlight] = useState<RemedyId | null>(null);
   const loadFindings = () =>
     api
@@ -892,7 +893,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
                   <p className="text-xs text-muted-foreground">
                     {t("firewallWizard.applyHint")}
                   </p>
-                  <button
+                  {canOperate && <button
                     onClick={applyFirewallPolicy}
                     disabled={pending !== null || applying === "firewall"}
                     className="shrink-0 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50"
@@ -900,7 +901,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
                   >
                     {applying === "firewall" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Flame className="w-3.5 h-3.5" />}
                     {t("firewallWizard.applyPolicy")}
-                  </button>
+                  </button>}
                 </div>
               </>
             )}
@@ -1103,6 +1104,9 @@ function RemediationRow({
   highlighted?: boolean;
 }) {
   const { t } = useTranslation("security");
+  // RO-BUTTONS — the preview is the action itself with dry_run (refused to READONLY too):
+  // a read-only account sees the row's state only
+  const { canOperate } = useRole();
   return (
     <div
       id={anchorId}
@@ -1122,7 +1126,7 @@ function RemediationRow({
             <Check className="w-4 h-4" /> {activeLabel}
           </span>
         )}
-        {onPreview ? (
+        {!canOperate ? null : onPreview ? (
           <button
             onClick={onPreview}
             disabled={disabled || busy}

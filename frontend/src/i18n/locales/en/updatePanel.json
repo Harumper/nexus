@@ -13,6 +13,7 @@
   "showRemaining": "Show {{count}} more",
   "holdTitle": "Hold (prevent upgrade)",
   "unholdTitle": "Remove hold (allow upgrade)",
+  "heldLabel": "Held",
   "updateAll": "Update all ({{count}})",
   "securityButton": "Security ({{count}})",
   "allUpdateTitle": "{{count}} deferred update(s) won't be installed now by apt",

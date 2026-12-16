@@ -5,6 +5,7 @@ import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { useAuth } from "../hooks/useAuth";
+import { hasOperatorRights } from "../services/roles";
 import { useConfirm } from "./ui/useConfirm";
 import { formatDateTime, NO_SECONDS } from "../lib/format";
 import { runningAptTaskFrom } from "../services/update-result";
@@ -36,7 +37,7 @@ export default function NeedRestartPanel({
 }) {
   const { t } = useTranslation(["updatePanel", "common"]);
   const { user } = useAuth();
-  const canRestart = user?.role === "ADMIN" || user?.role === "OPERATOR";
+  const canRestart = hasOperatorRights(user?.role);
   const { confirm, ConfirmDialogElement } = useConfirm();
   const [view, setView] = useState<NeedRestartView | null>(null);
   const [rid, setRid] = useState<string | null>(null);

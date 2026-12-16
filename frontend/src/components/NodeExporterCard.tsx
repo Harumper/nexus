@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Gauge, RefreshCw, Download, Trash2, CheckCircle2, XCircle, Copy, Check } from "lucide-react";
 import { api } from "../services/api";
+import { useRole } from "../hooks/useRole";
 import { getErrorMessage } from "../services/errors";
 import { Dialog, Spinner } from "./ui";
 import { toolStartError, useToolTask } from "../hooks/useToolTask";
@@ -34,6 +35,8 @@ const PROM_TOKEN_FILE = "/etc/prometheus/secrets/nexus_metrics_token";
 // Prometheus (via the http_sd targets endpoint) — not stored by Nexus.
 export default function NodeExporterCard({ machineId, ip, hostname }: Props) {
   const { t } = useTranslation(["machineDetail", "common", "packages"]);
+  // RO-BUTTONS — install / uninstall are OPERATOR+ (READONLY sees the status)
+  const { canOperate } = useRole();
   const [status, setStatus] = useState<NodeExporterStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [track, setTrack] = useState<Track | null>(null);
@@ -135,7 +138,7 @@ export default function NodeExporterCard({ machineId, ip, hostname }: Props) {
             </span>
           </div>
           <div className="flex gap-2">
-            {!healthy && (
+            {canOperate && !healthy && (
               <button
                 disabled={busy !== null}
                 onClick={() => run("install")}
@@ -145,7 +148,7 @@ export default function NodeExporterCard({ machineId, ip, hostname }: Props) {
                 {busy === "install" ? t("nodeExporter.installing") : t("nodeExporter.install")}
               </button>
             )}
-            {status?.installed && (
+            {canOperate && status?.installed && (
               <button
                 disabled={busy !== null}
                 onClick={() => run("uninstall")}

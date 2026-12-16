@@ -82,5 +82,6 @@
       "connectionFailed": "Connection failed",
       "connectionError": "Connection error"
     }
-  }
+  },
+  "adminOnly": "These settings are reserved to administrators."
 }

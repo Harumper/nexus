@@ -82,5 +82,6 @@
       "connectionFailed": "Connexion impossible",
       "connectionError": "Erreur de connexion"
     }
-  }
+  },
+  "adminOnly": "Ces réglages sont réservés aux administrateurs."
 }

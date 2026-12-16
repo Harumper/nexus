@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useAuth } from "../hooks/useAuth";
+import { hasAdminRights, hasOperatorRights } from "../services/roles";
 import { useConfirm, Button, Input } from "./ui";
 import type { LogShippingStatus } from "../types";
 import { toolStartError, useToolTask } from "../hooks/useToolTask";
@@ -38,8 +39,8 @@ function StatePill({ ok, label }: { ok: boolean; label: string }) {
 export default function LogShippingTab({ machineId }: LogShippingTabProps) {
   const { t } = useTranslation(["logShipping", "common", "packages"]);
   const { user } = useAuth();
-  const isAdmin = user?.role === "ADMIN";
-  const canDisable = user?.role === "ADMIN" || user?.role === "OPERATOR";
+  const isAdmin = hasAdminRights(user?.role);
+  const canDisable = hasOperatorRights(user?.role);
   const { confirm, ConfirmDialogElement } = useConfirm();
 
   const [status, setStatus] = useState<LogShippingStatus | null>(null);

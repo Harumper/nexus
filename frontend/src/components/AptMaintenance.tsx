@@ -5,6 +5,7 @@ import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { useAuth } from "../hooks/useAuth";
+import { hasOperatorRights } from "../services/roles";
 import { useConfirm } from "./ui/useConfirm";
 import { formatDateTime, NO_SECONDS } from "../lib/format";
 import { runningAptTaskFrom } from "../services/update-result";
@@ -44,7 +45,7 @@ export default function AptMaintenance({
 }) {
   const { t } = useTranslation(["updatePanel", "common"]);
   const { user } = useAuth();
-  const canRepair = user?.role === "ADMIN" || user?.role === "OPERATOR";
+  const canRepair = hasOperatorRights(user?.role);
   const { confirm, ConfirmDialogElement } = useConfirm();
   const [diag, setDiag] = useState<AptDiagnosis | null>(null);
   const [diagAt, setDiagAt] = useState<string | null>(null);

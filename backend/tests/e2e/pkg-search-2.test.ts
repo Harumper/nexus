@@ -188,8 +188,8 @@ describe("the list check (apt-get update as root) is started by hand by OPERATOR
 
   it('"Check" / "Re-check" and "Refresh the index" are not shown to a read-only account', () => {
     const panel = read("frontend/src/components/UpdatePanel.tsx");
-    expect(panel).toContain('const canCheck = user?.role === "ADMIN" || user?.role === "OPERATOR";');
-    expect(panel).toMatch(/\{canCheck && <button\s+onClick=\{checkUpdates\}/);
+    expect(panel).toContain("const { canOperate } = useRole();");
+    expect(panel).toMatch(/\{canOperate && <button\s+onClick=\{checkUpdates\}/);
     expect(read("frontend/src/components/PackagesTab.tsx")).toMatch(/\{canOperate && <button\s+type="button"\s+onClick=\{refreshIndex\}/);
   });
 });

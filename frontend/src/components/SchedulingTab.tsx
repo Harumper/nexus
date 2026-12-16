@@ -3,6 +3,7 @@ import { Clock, CalendarClock, RefreshCw, Loader2, Power, PowerOff } from "lucid
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { api } from "../services/api";
+import { useRole } from "../hooks/useRole";
 import { useConfirm } from "./ui";
 import { getErrorMessage } from "../services/errors";
 
@@ -12,6 +13,8 @@ interface Props {
 
 export default function SchedulingTab({ machineId }: Props) {
   const { t } = useTranslation(["scheduling", "common"]);
+  // RO-BUTTONS — enabling / disabling a timer is OPERATOR+
+  const { canOperate } = useRole();
   const [cronJobs, setCronJobs] = useState<any[]>([]);
   const [timers, setTimers] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -130,7 +133,7 @@ export default function SchedulingTab({ machineId }: Props) {
                         </span>
                       </Td>
                       <Td>
-                        <button
+                        {canOperate && <button
                           onClick={() => toggle(unit, enabled)}
                           disabled={acting === unit}
                           className="inline-flex items-center gap-1 rounded px-2 py-1 text-[10px]"
@@ -138,7 +141,7 @@ export default function SchedulingTab({ machineId }: Props) {
                         >
                           {acting === unit ? <Loader2 className="w-3 h-3 animate-spin" /> : enabled ? <PowerOff className="w-3 h-3" /> : <Power className="w-3 h-3" />}
                           {enabled ? t("common:actions.disable") : t("common:actions.enable")}
-                        </button>
+                        </button>}
                       </Td>
                     </tr>
                   );

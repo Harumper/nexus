@@ -9,6 +9,7 @@ import {
 import { Trans, useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
+import { hasAdminRights } from "../services/roles";
 import { useWebSocket } from "../hooks/useWebSocket";
 import {
   statusColor, statusKey,
@@ -235,7 +236,7 @@ export default function MachineDetail() {
   }
 
   const status = statusColor(machine.status);
-  const isAdmin = user?.role === "ADMIN";
+  const isAdmin = hasAdminRights(user?.role);
   const isOnline = machine.status === "ONLINE";
   // SSH key / sudo management: enabled by backend flag AND ADMIN-only.
   // Cosmetic — the real check is applied in dispatchAction() on the backend.

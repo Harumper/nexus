@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Server, Plus, Search, Zap, CheckSquare, Square } from "lucide-react";
 import { useMachines } from "../hooks/useMachines";
 import { useWebSocket } from "../hooks/useWebSocket";
+import { useRole } from "../hooks/useRole";
 import { checkEventCounts } from "../services/update-counts";
 import MachineCard from "../components/MachineCard";
 import BulkActionDialog from "../components/BulkActionDialog";
@@ -11,6 +12,9 @@ import { PageLoader } from "../components/ui";
 
 export default function Machines() {
   const { t } = useTranslation(["machines", "common"]);
+  // RO-BUTTONS — adding a machine and bulk actions are ADMIN (requireAdmin): no
+  // selection, no "Add" for another role
+  const { isAdmin } = useRole();
   const navigate = useNavigate();
   const { machines, loading, refresh, updateMachineStatus } = useMachines();
   // UPD-2b — a list check that ends updates that machine's count at once (no reload)
@@ -81,7 +85,7 @@ export default function Machines() {
           </p>
         </div>
         <div className="flex gap-2">
-          {selected.size > 0 && (
+          {isAdmin && selected.size > 0 && (
             <button
               onClick={() => setShowBulk(true)}
               className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"
@@ -91,13 +95,13 @@ export default function Machines() {
               {t("bulkAction", { count: selected.size })}
             </button>
           )}
-          <button
+          {isAdmin && <button
             onClick={() => navigate("/machines/new")}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
           >
             <Plus className="w-4 h-4" />
             {t("common:actions.add")}
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -128,7 +132,7 @@ export default function Machines() {
             </button>
           ))}
         </div>
-        {filtered.length > 0 && (
+        {isAdmin && filtered.length > 0 && (
           <button
             onClick={toggleAll}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
@@ -150,7 +154,7 @@ export default function Machines() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filtered.map((machine) => (
             <div key={machine.id} className="relative group h-full">
-              <button
+              {isAdmin && <button
                 onClick={(e) => { e.stopPropagation(); toggle(machine.id); }}
                 className={`absolute top-3 left-3 z-10 p-1 rounded transition-opacity hover:bg-background ${
                   selected.has(machine.id) ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
@@ -166,7 +170,7 @@ export default function Machines() {
                 ) : (
                   <Square className="w-3.5 h-3.5" style={{ color: "var(--nx-text-weak)" }} />
                 )}
-              </button>
+              </button>}
               <MachineCard machine={machine} onDeleted={refresh} />
             </div>
           ))}

@@ -15,6 +15,7 @@ import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "rec
 import { buildTimeGrid, formatAxisTick, formatAxisLabel } from "../lib/chartTime";
 import { useMachines } from "../hooks/useMachines";
 import { useWebSocket } from "../hooks/useWebSocket";
+import { useRole } from "../hooks/useRole";
 import { api } from "../services/api";
 import MachineCard from "../components/MachineCard";
 import { useNavigate } from "react-router-dom";
@@ -37,6 +38,8 @@ interface FleetSummary {
 }
 
 export default function Dashboard() {
+  // RO-BUTTONS — the fleet update goes through /api/bulk/dispatch (ADMIN)
+  const { isAdmin } = useRole();
   const { t } = useTranslation(["dashboard", "common"]);
   const navigate = useNavigate();
   const { machines, loading, refresh, updateMachineStatus } = useMachines();
@@ -191,7 +194,7 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="flex gap-3">
-          {stats.online > 0 && (
+          {isAdmin && stats.online > 0 && (
             <button
               onClick={() => setShowBatchUpdate(true)}
               className="inline-flex items-center gap-2 rounded-lg border border-primary/30 px-4 py-2.5 text-sm font-medium text-primary hover:bg-primary/10 transition-colors"

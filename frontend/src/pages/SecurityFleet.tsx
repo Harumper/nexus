@@ -10,6 +10,7 @@ import { getErrorMessage } from "../services/errors";
 import { formatDateTime, timeAgo } from "../lib/format";
 import { Spinner } from "../components/ui";
 import { useAuth } from "../hooks/useAuth";
+import { hasAdminRights } from "../services/roles";
 import { ScheduleEditor, ScheduleText, UtcScheduleNote } from "../components/AuditScheduleCard";
 import { toast } from "sonner";
 import { sortFleetRows, warningsOf, type FleetSort, type FleetView, type FleetRow } from "../services/security-fleet";
@@ -20,7 +21,7 @@ export default function SecurityFleet() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
-  const isAdmin = user?.role === "ADMIN";
+  const isAdmin = hasAdminRights(user?.role);
   const [sort, setSort] = useState<{ by: FleetSort; dir: "asc" | "desc" }>({ by: "index", dir: "asc" });
 
   const load = useCallback(async () => {

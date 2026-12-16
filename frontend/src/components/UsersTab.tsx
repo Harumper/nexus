@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner";
 import { Trans, useTranslation } from "react-i18next";
 import { api } from "../services/api";
+import { useRole } from "../hooks/useRole";
 import { getErrorMessage } from "../services/errors";
 import {
   Button,
@@ -48,6 +49,8 @@ export default function UsersTab({
   canManagePrivileges,
 }: Props) {
   const { t } = useTranslation(["users", "common"]);
+  // RO-BUTTONS — creating / deleting an account is OPERATOR+ (sudo and SSH keys: canManagePrivileges, ADMIN)
+  const { canOperate } = useRole();
   const [users, setUsers] = useState<LinuxUser[]>([]);
   const [loading, setLoading] = useState(false);
   const [acting, setActing] = useState<string | null>(null);
@@ -107,7 +110,7 @@ export default function UsersTab({
           {t("count", { count: users.length })}
         </div>
         <div className="flex items-center gap-2">
-          <Button
+          {canOperate && <Button
             variant="outline"
             size="sm"
             onClick={() => setShowCreate(true)}
@@ -115,7 +118,7 @@ export default function UsersTab({
             className="!border-success !text-success hover:!bg-success-subtle"
           >
             {t("createButton")}
-          </Button>
+          </Button>}
           <Button
             variant="outline"
             size="sm"
@@ -195,7 +198,7 @@ export default function UsersTab({
                           {u.sudo ? "-sudo" : "+sudo"}
                         </Button>
                       )}
-                      {u.username !== "root" && (
+                      {canOperate && u.username !== "root" && (
                         <Button
                           size="xs"
                           variant="outline"

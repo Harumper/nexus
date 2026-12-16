@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { Trans, useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
+import { hasAdminRights, hasOperatorRights } from "../services/roles";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { timeAgo } from "../lib/format";
 import type { WSDashboardMessage } from "../types";
@@ -230,7 +231,7 @@ export default function Alerts() {
             {t("subtitle", { count: activeAlerts.filter((a) => a.status === "FIRING").length })}
           </p>
         </div>
-        {user?.role === "ADMIN" && (
+        {hasAdminRights(user?.role) && (
           <Link
             to="/alerts/new"
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -308,7 +309,7 @@ export default function Alerts() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex gap-2">
+                    {hasOperatorRights(user?.role) && <div className="flex gap-2">
                       {alert.status === "FIRING" && (
                         <button
                           onClick={() => acknowledgeAlert(alert.id)}
@@ -323,7 +324,7 @@ export default function Alerts() {
                       >
                         {t("resolve")}
                       </button>
-                    </div>
+                    </div>}
                   </div>
                 </div>
               );
@@ -374,7 +375,7 @@ export default function Alerts() {
                   )}
                 </div>
               </div>
-              {user?.role === "ADMIN" && (
+              {hasAdminRights(user?.role) && (
                 <div className="flex items-center gap-2">
                   <Link
                     to={`/alerts/${rule.id}/edit`}

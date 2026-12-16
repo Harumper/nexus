@@ -1,6 +1,7 @@
 // BUGS-R0 2b — which button the Security tab shows (pure, tested in
 // backend/tests/e2e/bugs-r0-lynis-state.test.ts).
 import type { LynisToolState } from "../types";
+import { hasOperatorRights } from "./roles";
 
 export type LynisView =
   /** Never detected: run the audit (LYNIS_NOT_INSTALLED, 2a, is the net) or check again. */
@@ -25,7 +26,7 @@ export function offersAudit(view: LynisView): boolean {
 
 /** OPERATOR and ADMIN may install (package.install is a mutation; the backend enforces it). */
 export function canInstallLynis(role: string | undefined): boolean {
-  return role === "ADMIN" || role === "OPERATOR";
+  return hasOperatorRights(role);
 }
 
 /** Error codes of the install, broadcast as security.lynis.install. */

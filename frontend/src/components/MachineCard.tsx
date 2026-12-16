@@ -7,6 +7,7 @@ import { statusColor, statusKey } from "../lib/utils";
 import { timeAgo, formatDateTime, NO_SECONDS } from "../lib/format";
 import { api } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
+import { hasAdminRights } from "../services/roles";
 import { useConfirm } from "./ui";
 import AgentMaintenanceBadge from "./AgentMaintenanceBadge";
 import type { Machine, Metric } from "../types";
@@ -25,7 +26,7 @@ function MachineCard({ machine, latestMetric, alertCount = 0, onDeleted }: Machi
   const isOnline = machine.status === "ONLINE";
   const isPending = machine.status === "ENROLLMENT_PENDING";
   const { user } = useAuth();
-  const isAdmin = user?.role === "ADMIN";
+  const isAdmin = hasAdminRights(user?.role);
   const [menuOpen, setMenuOpen] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const { confirm, ConfirmDialogElement } = useConfirm();

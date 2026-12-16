@@ -3,6 +3,7 @@ import { RefreshCw, Play, Square, RotateCcw, FileText, Loader2, Search } from "l
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { api } from "../services/api";
+import { useRole } from "../hooks/useRole";
 import { useConfirm } from "./ui";
 import { getErrorMessage } from "../services/errors";
 
@@ -31,6 +32,8 @@ type ActionKind = "start" | "stop" | "restart";
 
 export default function ServicesTab({ machineId, onViewLogs, pendingFilter, onPendingFilterConsumed }: ServicesTabProps) {
   const { t } = useTranslation(["services", "common"]);
+  // RO-BUTTONS — start / restart / stop are OPERATOR+ (READONLY reads the list and the logs)
+  const { canOperate } = useRole();
   const [services, setServices] = useState<SystemdUnit[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -197,7 +200,7 @@ export default function ServicesTab({ machineId, onViewLogs, pendingFilter, onPe
                           <FileText className="w-3.5 h-3.5" />
                         </button>
                       )}
-                      {s.active !== "active" && (
+                      {canOperate && s.active !== "active" && (
                         <button
                           onClick={() => handleAction(s.unit, "start")}
                           disabled={actingOn?.service === s.unit}
@@ -210,7 +213,7 @@ export default function ServicesTab({ machineId, onViewLogs, pendingFilter, onPe
                             <Play className="w-3.5 h-3.5" />}
                         </button>
                       )}
-                      {s.active === "active" && (
+                      {canOperate && s.active === "active" && (
                         <>
                           <button
                             onClick={() => handleAction(s.unit, "restart")}
