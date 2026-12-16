@@ -51,6 +51,15 @@ configuration is reserved to ADMIN. **New agent version (0.6.0).**
 - `MIN_AGENT_VERSION` stays `0.0.0`: agents 0.5.0 keep working with this
   server, without the package search and plan.
 
+### Security — vite updated for GHSA-p4f5-76q4-ffq7 (critical, dev server)
+- vite 6.4.3 → 6.4.6 (frontend) and 8.0.16 → 8.1.7 (backend, through
+  vitest; now a direct dev dependency, `~8.1.7`, so the lockfile cannot fall
+  back below the fix). The flaw is in vite's **dev server** exposed on the
+  network: neither image runs it (the frontend image ships static files, the
+  backend image has no vite), but `dependency-audit-*` refuses any critical
+  advisory and the fix is a patch release. Versions published before
+  2026-12-03 only (`npm install --before`), 14 days at least.
+
 ### Behaviour change — the network and SSH configuration is ADMIN only (ADMIN-NETCFG)
 - **An OPERATOR can no longer** change the firewall (enable / disable, allow /
   deny, remove a rule, the Security tab's firewall policy —
