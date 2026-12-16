@@ -10,6 +10,47 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
+Agent release: the Packages tab searches the machine's own apt and shows apt's
+plan before installing or removing, in one window from the plan to the live
+log; the backend's Ubuntu package catalog is gone. Each screen shows only the
+actions the user's role may start, and the network and SSH access
+configuration is reserved to ADMIN. **New agent version (0.6.0).**
+
+### Upgrading from 0.5.0 — read first
+- **Agents: update them to 0.6.0** ("Update the agent", or the bulk action).
+  The Packages tab needs it: an older agent cannot search or plan, and the tab
+  says "update the agent (0.6.0 or later)" instead of results.
+  `install-agent.sh` — and so the sudoers it writes — has not changed since
+  0.5.0: the plan runs as a transient task through the existing `privhelper *`
+  line, no re-run is needed. Upgrade the agents after the new server is
+  validated.
+- **Database:** one migration, applied by the backend at start:
+  `DROP TABLE "AptPackage"` — the package catalog (a copy of Ubuntu noble's
+  public index, downloaded daily). Nothing of yours is in it, but a migration is
+  never undone: back up first as usual (UPGRADING.md, "1. Back up"). The
+  backend no longer downloads from archive.ubuntu.com (an egress rule for it
+  can go), and `GET /api/packages/search`, `GET /api/packages/suites`,
+  `POST /api/packages/refresh` now answer 404.
+- **Role changes — check your accounts before upgrading:**
+  - OPERATOR → **ADMIN only**: the firewall (enable / disable, add / remove a
+    rule, the Security tab's policy), netplan Apply, "Harden SSH", fail2ban,
+    deleting a system account. An OPERATOR who needs them must become ADMIN.
+    (Before, an OPERATOR could apply a firewall / netplan / SSH change but not
+    confirm it: it was always reverted.)
+  - READONLY → **OPERATOR+**: starting the update list check by hand ("Check" /
+    "Re-check", "Refresh the index"). The automatic checks are unchanged.
+  - A package plan (the Packages tab's Install / Remove) is OPERATOR+, one at a
+    time per machine and at most 10 per minute per user (429 beyond).
+  - Buttons the role cannot use are now hidden instead of failing with 403;
+    the Settings link is shown to ADMIN only.
+- **Automatic updates:** where Nexus enabled them, the Security tab shows them
+  as not active after the agent update: apply them again to write the keys
+  that stop unattended-upgrades from removing packages or rebooting.
+- `MIN_AGENT_VERSION` stays `0.0.0`: agents 0.5.0 keep working with this
+  server, without the package search and plan.
+
 ### Behaviour change — the network and SSH configuration is ADMIN only (ADMIN-NETCFG)
 - **An OPERATOR can no longer** change the firewall (enable / disable, allow /
   deny, remove a rule, the Security tab's firewall policy —
@@ -1471,7 +1512,8 @@ Baseline for the first public release. Highlights of the current feature set:
 - RBAC (ADMIN / OPERATOR / READONLY), critical-machine protection
 - Offline-signed, reproducible agent binaries with fail-closed verification
 
-[Unreleased]: https://github.com/Harumper/nexus/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Harumper/nexus/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Harumper/nexus/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Harumper/nexus/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Harumper/nexus/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Harumper/nexus/releases/tag/v0.3.0
