@@ -20,11 +20,37 @@ the "Supply chain & agent integrity" section of the README.
   already was. Before, an OPERATOR could apply such a change but never confirm
   it: it was always reverted after 60 / 120 s. Their buttons are hidden for an
   OPERATOR; reading the firewall, netplan and listening services is unchanged.
+- **Nor** delete a system account (`user.delete`, `userdel -r` of a human
+  account — an admin's own SSH login and home included) or install fail2ban
+  (`security.harden_fail2ban`, whose ban settings are the caller's: a strict one
+  bans the admins' addresses for days): ADMIN only too (`ADMIN_ACCESS_ACTIONS`,
+  ADMIN-ACCESS). Creating an account without sudo stays OPERATOR (no password,
+  no key — adding a key is ADMIN); the other hardenings (sysctl network,
+  login.defs, banner, core dumps, automatic updates) stay OPERATOR.
 - To keep an operator's access to these actions, give the account the ADMIN
   role.
 - Settings: the menu link is shown to ADMIN only (the settings are read and
   written by ADMIN); the Nautilus integration's fields are read-only for the
   other roles, without the token field.
+
+### Automatic updates never remove a package nor reboot (ADMIN-ACCESS, agent)
+- "Enable automatic updates" (`security.enable_auto_updates`) now writes
+  `Unattended-Upgrade::Remove-Unused-Dependencies`,
+  `Remove-New-Unused-Dependencies` and `Automatic-Reboot` to `"false"` in
+  `/etc/apt/apt.conf.d/20auto-upgrades`. unattended-upgrades defaults
+  `Remove-New-Unused-Dependencies` to **true** in its code (2.9 to 2.12: Ubuntu
+  24.04, 26.04, Debian 12 — its shipped `50unattended-upgrades` leaves the key
+  commented): a machine where Nexus enabled it removed the dependencies an
+  upgrade left unused, outside any simulation Nexus showed (SAFE-APT). Checked
+  on the three: apt reads the three keys as false, and installing the package
+  after Nexus wrote the file leaves it unchanged. A host admin who sets a key in
+  `50unattended-upgrades` keeps the last word (read after).
+- Old kernels: `Remove-Unused-Kernel-Packages` keeps its default (true) —
+  unattended-upgrades never removes the running kernel, and keeping every old
+  kernel fills `/boot`.
+- A machine where an older agent enabled automatic updates shows them as **not
+  active** in the Security tab until they are applied again (the file must
+  carry the three keys).
 
 ### Each screen shows only the actions your role may start (RO-BUTTONS, frontend)
 - A read-only account no longer sees buttons the backend would refuse:

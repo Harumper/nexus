@@ -81,7 +81,8 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
   const findings = findingsResp?.audit ?? null;
   // LYNIS-UX-2: accepting a finding is a write (OPERATOR / ADMIN), like the backend route;
   // RO-BUTTONS: so are the remediations (READONLY audits and reads); ADMIN-NETCFG:
-  // the firewall policy and the SSH hardening are ADMIN (ADMIN_NETCFG_ACTIONS)
+  // the firewall policy and the SSH hardening are ADMIN (ADMIN_NETCFG_ACTIONS), fail2ban
+  // too (ADMIN_ACCESS_ACTIONS)
   const { canOperate, isAdmin } = useRole();
   const canAccept = canOperate;
   const [highlight, setHighlight] = useState<RemedyId | null>(null);
@@ -709,6 +710,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
             </h3>
             <div className="space-y-2">
               <RemediationRow
+                adminOnly
                 label={t("remediations.fail2banName")}
                 anchorId="remediation-fail2ban"
                 highlighted={highlight === "fail2ban"}
@@ -1105,7 +1107,7 @@ function RemediationRow({
   /** LYNIS-UX-1: target of a finding's "fix" button. */
   anchorId?: string;
   highlighted?: boolean;
-  /** ADMIN-NETCFG: the row's action is in ADMIN_NETCFG_ACTIONS (sshd.harden). */
+  /** The row's action is ADMIN only: ADMIN_NETCFG_ACTIONS (sshd.harden) / ADMIN_ACCESS_ACTIONS (fail2ban). */
   adminOnly?: boolean;
 }) {
   const { t } = useTranslation("security");

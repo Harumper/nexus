@@ -49,8 +49,9 @@ export default function UsersTab({
   canManagePrivileges,
 }: Props) {
   const { t } = useTranslation(["users", "common"]);
-  // RO-BUTTONS — creating / deleting an account is OPERATOR+ (sudo and SSH keys: canManagePrivileges, ADMIN)
-  const { canOperate } = useRole();
+  // RO-BUTTONS — creating an account is OPERATOR+; ADMIN-ACCESS: deleting one is
+  // ADMIN (sudo and SSH keys: canManagePrivileges, ADMIN + flag)
+  const { canOperate, isAdmin } = useRole();
   const [users, setUsers] = useState<LinuxUser[]>([]);
   const [loading, setLoading] = useState(false);
   const [acting, setActing] = useState<string | null>(null);
@@ -198,7 +199,7 @@ export default function UsersTab({
                           {u.sudo ? "-sudo" : "+sudo"}
                         </Button>
                       )}
-                      {canOperate && u.username !== "root" && (
+                      {isAdmin && u.username !== "root" && (
                         <Button
                           size="xs"
                           variant="outline"

@@ -57,12 +57,22 @@ export const ADMIN_NETCFG_ACTIONS = [
   "sshd.harden",
 ] as const;
 
+//   - ADMIN-ACCESS — who can reach the machine over SSH: user.delete (`userdel -r`
+//     of a human account: an admin's own login, home included) and
+//     security.harden_fail2ban (its bantime / findtime / maxretry are the
+//     caller's: a strict setting bans the admins' addresses for days).
+export const ADMIN_ACCESS_ACTIONS = [
+  "user.delete",
+  "security.harden_fail2ban",
+] as const;
+
 export const ADMIN_ONLY_ACTIONS = new Set<string>([
   "script.execute",
   "process.kill",
   "logs.configure_shipping",
   "logs.install_shipper",
   ...ADMIN_NETCFG_ACTIONS,
+  ...ADMIN_ACCESS_ACTIONS,
 ]);
 
 // Remote script execution = arbitrary root (kill-chain amplifier). Opt-in

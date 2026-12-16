@@ -26,7 +26,8 @@ describe("ADMIN-NETCFG", () => {
     // the reads stay open to every role
     for (const a of ["firewall.status", "netplan.get", "network.listening_services"]) expect(checkRoleForAction(a, "READONLY").allowed, a).toBe(true);
     // what stays OPERATOR (see the recon): services, packages, the other hardenings
-    for (const a of ["system.service_restart", "package.install", "security.harden_sysctl_network", "security.harden_fail2ban", "user.delete"]) {
+    // (user.delete and fail2ban: ADMIN-ACCESS, admin-access.test.ts)
+    for (const a of ["system.service_restart", "package.install", "security.harden_sysctl_network", "security.harden_login_defs", "user.create"]) {
       expect(checkRoleForAction(a, "OPERATOR").allowed, a).toBe(true);
     }
   });
