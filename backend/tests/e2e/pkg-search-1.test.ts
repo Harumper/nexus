@@ -10,6 +10,7 @@ import { join } from "node:path";
 
 const dispatch = vi.hoisted(() => ({ dispatchAction: vi.fn() }));
 const db = vi.hoisted(() => ({ isCritical: false }));
+const auth = vi.hoisted(() => ({ user: { sub: "u1", role: "READONLY" } as { sub: string; role: string } }));
 vi.mock("../../src/services/action-dispatcher.js", () => dispatch);
 vi.mock("../../src/services/database.js", () => ({
   prisma: { machine: { findUnique: async () => ({ isCritical: db.isCritical }) } },
@@ -17,12 +18,16 @@ vi.mock("../../src/services/database.js", () => ({
 vi.mock("../../src/middleware/auth.js", () => ({
   requireAuth: async () => {},
   requireAdmin: async () => {},
-  getUserFromRequest: () => ({ sub: "u1", role: "READONLY" }),
+  getUserFromRequest: () => auth.user,
 }));
 
 import { packageSearchRoutes } from "../../src/routes/package-search.js";
 import { resolveResponse } from "../../src/services/action-response.js";
-import { normalizeQuery, validPlanRequest, classifyAgentError, SEARCH_QUERY_MAX } from "../../src/services/package-search.js";
+import {
+  normalizeQuery, validPlanRequest, classifyAgentError, SEARCH_QUERY_MAX,
+  acquirePlanSlot, resetPlanLimits, PLAN_RATE_MAX, PLAN_RATE_WINDOW_MS,
+} from "../../src/services/package-search.js";
+import { waitFor } from "../helpers/wait-for.js";
 import { READ_ONLY_ACTIONS } from "../../src/services/machine-manager.js";
 import { checkRoleForAction } from "../../src/services/privileged-actions.js";
 
@@ -44,7 +49,12 @@ async function get(url: string) {
   return a.inject({ method: "GET", url });
 }
 
-beforeEach(() => { vi.clearAllMocks(); db.isCritical = false; });
+beforeEach(() => {
+  vi.clearAllMocks();
+  db.isCritical = false;
+  auth.user = { sub: "u1", role: "READONLY" };
+  resetPlanLimits();
+});
 
 describe("validation — the same rules as the agent", () => {
   it("query: trimmed, lower-cased, a package name's characters, ≤ 64", () => {
@@ -122,13 +132,14 @@ describe("GET /api/machines/:id/packages/search", () => {
 
 describe("GET /api/machines/:id/packages/plan", () => {
   const plan = { operation: "remove", package: "nginx", ok: true, install: [], remove: [{ name: "nginx", version: "1.24" }], refused: [] };
+  beforeEach(() => { auth.user = { sub: "u1", role: "OPERATOR" }; });
 
   it("relays package.plan; no critical refusal on a normal machine", async () => {
     agentAnswers({ action_id: "package.plan", success: true, data: plan });
     const r = await get("/api/machines/m1/packages/plan?operation=remove&package=nginx");
     expect(r.statusCode).toBe(200);
     expect(r.json().data).toEqual({ ...plan, critical_refusal: null });
-    expect(dispatch.dispatchAction).toHaveBeenCalledWith("m1", { action_id: "package.plan", params: { operation: "remove", package: "nginx" } }, "u1", "READONLY");
+    expect(dispatch.dispatchAction).toHaveBeenCalledWith("m1", { action_id: "package.plan", params: { operation: "remove", package: "nginx" } }, "u1", "OPERATOR");
   });
 
   it("a critical machine: the removal of a critical package is refused in the plan, with the reason (the task would refuse it too)", async () => {
@@ -143,6 +154,72 @@ describe("GET /api/machines/:id/packages/plan", () => {
     expect(i.json().data.critical_refusal).toBeNull();
   });
 
+  it("a plan starts a root task: OPERATOR or ADMIN only (the install's role) — READONLY gets 403, nothing sent, no quota used", async () => {
+    auth.user = { sub: "u1", role: "READONLY" };
+    for (let i = 0; i < PLAN_RATE_MAX + 2; i++) {
+      const r = await get("/api/machines/m1/packages/plan?operation=install&package=nginx");
+      expect(r.statusCode).toBe(403);
+      expect(r.json().code).toBe("FORBIDDEN");
+    }
+    expect(dispatch.dispatchAction).not.toHaveBeenCalled();
+    auth.user = { sub: "u1", role: "ADMIN" };
+    agentAnswers({ action_id: "package.plan", success: true, data: plan });
+    expect((await get("/api/machines/m1/packages/plan?operation=install&package=nginx")).statusCode).toBe(200);
+  });
+
+  it("one plan at a time per machine: 429 PLAN_RUNNING while one runs; another machine is free; the slot is freed by the answer", async () => {
+    let n = 0;
+    dispatch.dispatchAction.mockImplementation(async () => ({ success: true, requestId: `req_slot_${++n}` }));
+    const first = get("/api/machines/m1/packages/plan?operation=install&package=nginx");
+    await waitFor("the first plan dispatched", () => expect(dispatch.dispatchAction).toHaveBeenCalledTimes(1));
+    const busy = await get("/api/machines/m1/packages/plan?operation=install&package=htop");
+    expect(busy.statusCode).toBe(429);
+    expect(busy.json().code).toBe("PLAN_RUNNING");
+    expect(dispatch.dispatchAction).toHaveBeenCalledTimes(1);
+    const other = get("/api/machines/m2/packages/plan?operation=install&package=htop");
+    await waitFor("the other machine's plan dispatched", () => expect(dispatch.dispatchAction).toHaveBeenCalledTimes(2));
+    resolveResponse("req_slot_1", { request_id: "req_slot_1", action_id: "package.plan", success: true, data: plan });
+    resolveResponse("req_slot_2", { request_id: "req_slot_2", action_id: "package.plan", success: true, data: plan });
+    expect((await first).statusCode).toBe(200);
+    expect((await other).statusCode).toBe(200);
+    // freed: the next plan on m1 goes through — and a failed one frees it too
+    dispatch.dispatchAction.mockResolvedValue({ success: false, code: "AGENT_NOT_CONNECTED", error: "x" });
+    expect((await get("/api/machines/m1/packages/plan?operation=install&package=htop")).statusCode).toBe(503);
+    expect((await get("/api/machines/m1/packages/plan?operation=install&package=htop")).statusCode).toBe(503);
+  });
+
+  it(`at most ${PLAN_RATE_MAX} plans per minute per user: 429 PLAN_RATE_LIMITED + Retry-After, nothing sent; another user is not affected`, async () => {
+    agentAnswers({ action_id: "package.plan", success: true, data: plan });
+    for (let i = 0; i < PLAN_RATE_MAX; i++) {
+      expect((await get(`/api/machines/m${i}/packages/plan?operation=install&package=nginx`)).statusCode, `plan ${i}`).toBe(200);
+    }
+    const r = await get("/api/machines/m99/packages/plan?operation=install&package=nginx");
+    expect(r.statusCode).toBe(429);
+    expect(r.json().code).toBe("PLAN_RATE_LIMITED");
+    expect(Number(r.headers["retry-after"])).toBeGreaterThan(0);
+    expect(Number(r.headers["retry-after"])).toBeLessThanOrEqual(60);
+    expect(dispatch.dispatchAction).toHaveBeenCalledTimes(PLAN_RATE_MAX);
+    auth.user = { sub: "u2", role: "OPERATOR" };
+    expect((await get("/api/machines/m99/packages/plan?operation=install&package=nginx")).statusCode).toBe(200);
+    // the search is not counted
+    agentAnswers({ action_id: "package.search", success: true, data: { results: [] } });
+    auth.user = { sub: "u1", role: "OPERATOR" };
+    expect((await get("/api/machines/m1/packages/search?q=nginx")).statusCode).toBe(200);
+  });
+
+  it("the window slides: the quota comes back a minute after the oldest plan", () => {
+    const t0 = 1_000_000;
+    for (let i = 0; i < PLAN_RATE_MAX; i++) {
+      const s = acquirePlanSlot(`m${i}`, "u", t0 + i * 1000);
+      expect(s.ok).toBe(true);
+      if (s.ok) s.release();
+    }
+    const refused = acquirePlanSlot("mx", "u", t0 + 30_000);
+    expect(refused).toMatchObject({ ok: false, code: "PLAN_RATE_LIMITED", retryAfterSec: 30 });
+    expect(acquirePlanSlot("mx", "u", t0 + PLAN_RATE_WINDOW_MS - 1).ok).toBe(false);
+    expect(acquirePlanSlot("mx", "u", t0 + PLAN_RATE_WINDOW_MS).ok).toBe(true);
+  });
+
   it("invalid request → 400 INVALID_PLAN, nothing sent", async () => {
     for (const q of ["operation=purge&package=nginx", "operation=install&package=-oX", "operation=install"]) {
       const r = await get(`/api/machines/m1/packages/plan?${q}`);
@@ -154,10 +231,12 @@ describe("GET /api/machines/:id/packages/plan", () => {
 });
 
 describe("read-only, agent side and wiring", () => {
-  it("package.search and package.plan are read-only actions (READONLY allowed); install/remove are not", () => {
-    expect(READ_ONLY_ACTIONS).toEqual(expect.arrayContaining(["package.search", "package.plan"]));
+  it("package.search is a read-only action (READONLY allowed); package.plan (a root task) and install/remove are not", () => {
+    expect(READ_ONLY_ACTIONS).toEqual(expect.arrayContaining(["package.search"]));
+    expect([...READ_ONLY_ACTIONS]).not.toContain("package.plan");
     expect(checkRoleForAction("package.search", "READONLY").allowed).toBe(true);
-    expect(checkRoleForAction("package.plan", "READONLY").allowed).toBe(true);
+    expect(checkRoleForAction("package.plan", "READONLY").allowed).toBe(false);
+    expect(checkRoleForAction("package.plan", "OPERATOR").allowed).toBe(true);
     expect(checkRoleForAction("package.install", "READONLY").allowed).toBe(false);
   });
 

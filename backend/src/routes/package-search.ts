@@ -2,10 +2,12 @@ import type { FastifyInstance } from "fastify";
 import { requireAuth, getUserFromRequest } from "../middleware/auth.js";
 import { planPackage, searchPackages, type PackageCallResult } from "../services/package-search.js";
 
-// PKG-SEARCH — the machine's own apt, read-only (READ_ONLY_ACTIONS: every
-// role). Codes: services/package-search.ts.
+// PKG-SEARCH — the machine's own apt. Search: every role (READ_ONLY_ACTIONS).
+// Plan: OPERATOR+, one per machine at a time, rate-limited per user. Codes:
+// services/package-search.ts.
 function send(reply: any, r: PackageCallResult) {
   if (r.ok) return reply.send({ success: true, data: r.data });
+  if (r.retryAfterSec) reply.header("Retry-After", String(r.retryAfterSec));
   return reply.code(r.status).send({ success: false, code: r.code, error: r.error });
 }
 

@@ -462,6 +462,27 @@ func MarkTaskReported(rid string) {
 	}
 	_ = os.MkdirAll(taskReportedDir, 0o700)
 	_ = os.WriteFile(filepath.Join(taskReportedDir, rid), nil, 0o600)
+	pruneReported(time.Now())
+}
+
+// reportedRetention — a "reported" marker only matters while PendingTasks
+// could still pick its task up (24 h): kept twice that, then removed (a
+// package plan leaves one per click — PKG-SEARCH).
+const reportedRetention = 48 * time.Hour
+
+func pruneReported(now time.Time) {
+	ents, err := os.ReadDir(taskReportedDir)
+	if err != nil {
+		return
+	}
+	for _, e := range ents {
+		if !taskIDRe.MatchString(e.Name()) {
+			continue
+		}
+		if fi, err := e.Info(); err == nil && fi.Mode().IsRegular() && now.Sub(fi.ModTime()) > reportedRetention {
+			_ = os.Remove(filepath.Join(taskReportedDir, e.Name()))
+		}
+	}
 }
 
 // PendingTasks: tasks launched less than 24 h ago whose answer was never sent

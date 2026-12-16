@@ -77,7 +77,7 @@ export const CRITICAL_RULES: Readonly<Record<string, CriticalRule>> = {
   "security.audit": { kind: "none", why: "read-only" },
   "network.listening_services": { kind: "none", why: "read-only" },
   "apt.diagnose": { kind: "none", why: "read-only" },
-  "package.plan": { kind: "none", why: "read-only (apt-get -s); a removal plan carries the isCritical refusal (package-search.ts)" },
+  "package.plan": { kind: "none", why: "simulation only (apt-get -s); a removal plan carries the isCritical refusal (package-search.ts)" },
   "apt.repair": {
     kind: "none",
     why: "configure / refresh-index remove nothing; fix-broken is simulated first and refused by the agent (any machine) if it would remove a critical package (UPD-2d)",

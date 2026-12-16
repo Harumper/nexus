@@ -12,6 +12,11 @@
 //
 // HTTP (routes/package-search.ts):
 //   400 INVALID_QUERY / INVALID_PLAN  : refused before anything is sent
+//   403 FORBIDDEN                     : a plan needs OPERATOR or ADMIN (the
+//                                       install's role: it starts a root task)
+//   429 PLAN_RUNNING                  : a plan is already running on this machine
+//   429 PLAN_RATE_LIMITED             : > PLAN_RATE_MAX plans / minute for this
+//                                       user (Retry-After); nothing sent
 //   503 AGENT_NOT_CONNECTED           : machine offline (nothing sent)
 //   409 AGENT_UPDATE_REQUIRED         : the agent does not know the action (before 0.6.0)
 //   409 AGENT_UNSUPPORTED             : below MIN_AGENT_VERSION
@@ -22,6 +27,7 @@ import { ActionTimeoutError, AgentActionError, waitForResponse } from "./action-
 import { checkCriticalProtection } from "./machine-protection.js";
 import { PACKAGE_NAME_RE } from "./apt-repair-ops.js";
 import { prisma } from "./database.js";
+import { checkRoleForAction } from "./privileged-actions.js";
 
 /** Same rule as the agent (pkgsearch.NormalizeQuery): a package name or part of one. */
 export const SEARCH_QUERY_RE = /^[a-z0-9][a-z0-9+.-]*$/;
@@ -54,7 +60,49 @@ export function validPlanRequest(op: unknown, name: unknown): { operation: PlanO
 
 export type PackageCallResult =
   | { ok: true; data: any }
-  | { ok: false; status: number; code: string; error: string };
+  | { ok: false; status: number; code: string; error: string; retryAfterSec?: number };
+
+// ---- plan limits: each plan is a root transient task on the machine ----------
+// In this backend's memory (one backend process per deployment): one plan at a
+// time per machine, at most PLAN_RATE_MAX started per user per window.
+export const PLAN_RATE_MAX = 10;
+export const PLAN_RATE_WINDOW_MS = 60_000;
+const plansRunning = new Set<string>();
+const planStarts = new Map<string, number[]>();
+
+export type PlanSlot =
+  | { ok: true; release: () => void }
+  | { ok: false; status: 429; code: "PLAN_RUNNING" | "PLAN_RATE_LIMITED"; error: string; retryAfterSec?: number };
+
+/** Takes the machine's plan slot and counts one start for the user (pure but for the two maps). */
+export function acquirePlanSlot(machineId: string, userKey: string, now: number = Date.now()): PlanSlot {
+  if (plansRunning.has(machineId)) {
+    return { ok: false, status: 429, code: "PLAN_RUNNING", error: "A plan is already being computed on this machine: wait for it" };
+  }
+  const recent = (planStarts.get(userKey) ?? []).filter((t) => now - t < PLAN_RATE_WINDOW_MS);
+  if (recent.length >= PLAN_RATE_MAX) {
+    planStarts.set(userKey, recent);
+    const retryAfterSec = Math.max(1, Math.ceil((recent[0] + PLAN_RATE_WINDOW_MS - now) / 1000));
+    return { ok: false, status: 429, code: "PLAN_RATE_LIMITED", error: `At most ${PLAN_RATE_MAX} plans per minute: retry in ${retryAfterSec} s`, retryAfterSec };
+  }
+  recent.push(now);
+  planStarts.set(userKey, recent);
+  plansRunning.add(machineId);
+  let released = false;
+  return {
+    ok: true,
+    release: () => {
+      if (!released) plansRunning.delete(machineId);
+      released = true;
+    },
+  };
+}
+
+/** Tests only. */
+export function resetPlanLimits(): void {
+  plansRunning.clear();
+  planStarts.clear();
+}
 
 /** An agent error → the stable code the UI reads. */
 export function classifyAgentError(message: string): { status: number; code: string } {
@@ -108,7 +156,18 @@ export async function searchPackages(machineId: string, rawQuery: unknown, user:
 export async function planPackage(machineId: string, op: unknown, name: unknown, user: { sub?: string; role?: string }): Promise<PackageCallResult> {
   const req = validPlanRequest(op, name);
   if (!req) return { ok: false, status: 400, code: "INVALID_PLAN", error: "operation must be install or remove, package a valid package name" };
-  const r = await call(machineId, "package.plan", req, user, PLAN_WAIT_MS);
+  // the role first (a refused user never uses the slot nor the quota);
+  // dispatchAction checks it again
+  const role = checkRoleForAction("package.plan", user.role);
+  if (!role.allowed) return { ok: false, status: 403, code: "FORBIDDEN", error: role.reason ?? "forbidden" };
+  const slot = acquirePlanSlot(machineId, user.sub ?? "system");
+  if (!slot.ok) return slot;
+  let r: PackageCallResult;
+  try {
+    r = await call(machineId, "package.plan", req, user, PLAN_WAIT_MS);
+  } finally {
+    slot.release();
+  }
   if (!r.ok) return r;
   const machine = await prisma.machine.findUnique({ where: { id: machineId }, select: { isCritical: true } });
   const actionId = req.operation === "remove" ? "package.remove" : "package.install";

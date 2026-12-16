@@ -114,9 +114,10 @@ export const READ_ONLY_ACTIONS = [
   "apt.diagnose",
   "netplan.get",
   "package.holds_list",
-  // PKG-SEARCH: the machine's apt, read in the agent's unit (no sudo, no task)
+  // PKG-SEARCH: the machine's apt, read in the agent's unit (no sudo, no task).
+  // NOT package.plan: it starts a root transient task (pkg-plan) — OPERATOR+,
+  // the role of the install it prepares, and rate-limited (package-search.ts).
   "package.search",
-  "package.plan",
   "system.services_failed",
   "system.timers_failed",
   "system.health_summary",

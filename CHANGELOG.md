@@ -35,10 +35,18 @@ the "Supply chain & agent integrity" section of the README.
     Only when the task cannot start, the agent computes it in its unit
     (`execution: "unit-fallback"`). Cost measured on Ubuntu 26.04 (systemd
     container): +0.1 to 0.35 s over the in-unit path (`systemd-run` ≈ 50 ms);
-    the rest is apt's own simulation, identical on both paths.
-- Backend: `GET /api/machines/:id/packages/search?q=` and
-  `GET /api/machines/:id/packages/plan?operation=&package=` (every role: both
-  actions are in `READ_ONLY_ACTIONS`). A removal plan on a critical machine
+    the rest is apt's own simulation, identical on both paths. A plan's files
+    (meta, log, output, result) are pruned after 24 h, not 30 days: a
+    simulation has no audit value (the request is in the Nexus journal). The
+    agent's "answer sent" markers of every task are now removed after 48 h
+    (they were never removed).
+- Backend: `GET /api/machines/:id/packages/search?q=` (every role:
+  `package.search` is in `READ_ONLY_ACTIONS`) and
+  `GET /api/machines/:id/packages/plan?operation=&package=` — OPERATOR or ADMIN
+  only (the install's role: a plan starts a root task; READONLY → `403
+  FORBIDDEN`, checked before anything else), one plan at a time per machine
+  (`429 PLAN_RUNNING`), at most 10 plans per minute per user (`429
+  PLAN_RATE_LIMITED` + `Retry-After`), in the backend's memory. A removal plan on a critical machine
   carries the backend's own refusal (`critical_refusal`, the isCritical check the
   task makes). Codes: machine offline `503 AGENT_NOT_CONNECTED`, agent without
   the action (before 0.6.0) `409 AGENT_UPDATE_REQUIRED` ("update the agent"), no

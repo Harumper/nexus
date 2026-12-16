@@ -354,7 +354,9 @@ The agent's power is root (claim A), but its *surface* is narrow and verified.
   apt applies phasing only as root, never from the agent's unit, and the plan
   shown before an install must be the one the task will run. If the task cannot
   start, the agent runs the same read commands in its unit (`execution:
-  "unit-fallback"`).
+  "unit-fallback"`). Since each plan is a root unit, the backend reserves it to
+  OPERATOR+ (not a `READ_ONLY_ACTIONS` member), allows one per machine at a time
+  and 10 per minute per user (429); its files are pruned after 24 h.
 
 > **For the auditor.** `agent/internal/privhelper/task.go` (`validateTask`,
 > `systemdRunArgv`, `taskSteps`, `inOwnTaskUnit`, `openTaskLog`, `prepareScript`);

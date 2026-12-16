@@ -221,3 +221,25 @@ func TestToolsInventory_KeyChangesOnVersion(t *testing.T) {
 		t.Fatalf("inventory: %v", inv)
 	}
 }
+
+// The "reported" markers are removed after 48 h (PendingTasks ignores a task
+// older than 24 h): a package plan leaves one per click.
+func TestMarkTaskReported_PrunesOldMarkers(t *testing.T) {
+	state, _ := taskDirs(t)
+	os.MkdirAll(taskReportedDir, 0o700)
+	old, recent := "req_00000000000000000000000000000001", "req_00000000000000000000000000000002"
+	for _, r := range []string{old, recent} {
+		os.WriteFile(filepath.Join(taskReportedDir, r), nil, 0o600)
+	}
+	at := time.Now().Add(-49 * time.Hour)
+	os.Chtimes(filepath.Join(taskReportedDir, old), at, at)
+	at = time.Now().Add(-47 * time.Hour)
+	os.Chtimes(filepath.Join(taskReportedDir, recent), at, at)
+	writeJSON(t, filepath.Join(state, rid+".json"), TaskMeta{RequestID: rid, Type: "pkg-plan"})
+	MarkTaskReported(rid)
+	for r, want := range map[string]bool{old: false, recent: true, rid: true} {
+		if _, err := os.Stat(filepath.Join(taskReportedDir, r)); (err == nil) != want {
+			t.Errorf("%s present=%v, want %v", r, err == nil, want)
+		}
+	}
+}

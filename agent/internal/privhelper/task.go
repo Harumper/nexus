@@ -71,6 +71,7 @@ const (
 	maxSigBytes      = 4096
 	maxScriptTimeout = 300
 	taskRetention    = 30 * 24 * time.Hour
+	planRetention    = 24 * time.Hour // pkg-plan (PKG-SEARCH)
 )
 
 // taskTypes: type → systemd RuntimeMaxSec (seconds). script: its own validated timeout.
@@ -940,8 +941,43 @@ func openTaskLog(rid string) (*os.File, error) {
 	return os.NewFile(uintptr(fd), filepath.Join(taskLogParent, "tasks", rid+".log")), nil
 }
 
+// planTasks — the request ids of pkg-plan tasks launched before `cut` (their
+// meta says so; the task itself lasts 90 s at most).
+func planTasks(cut time.Time) map[string]bool {
+	res := map[string]bool{}
+	ents, err := os.ReadDir(taskStateDir)
+	if err != nil {
+		return res
+	}
+	for _, e := range ents {
+		name := e.Name()
+		rid := strings.TrimSuffix(name, ".json")
+		if e.IsDir() || rid == name || !taskIDRe.MatchString(rid) {
+			continue
+		}
+		fi, err := e.Info()
+		if err != nil || !fi.Mode().IsRegular() || !fi.ModTime().Before(cut) {
+			continue
+		}
+		b, err := readCapped(filepath.Join(taskStateDir, name), 64<<10)
+		if err != nil {
+			continue
+		}
+		var m TaskMeta
+		if json.Unmarshal(b, &m) == nil && m.RequestID == rid && m.Type == "pkg-plan" {
+			res[rid] = true
+		}
+	}
+	return res
+}
+
+// pruneOldTasks — every task's files after taskRetention; a pkg-plan's after
+// planRetention (PKG-SEARCH: a simulation, no audit value — the audit is the
+// Nexus journal), ALL its files at once (meta, .started, .out, result, log).
 func pruneOldTasks() {
-	cut := time.Now().Add(-taskRetention)
+	now := time.Now()
+	cut := now.Add(-taskRetention)
+	plans := planTasks(now.Add(-planRetention))
 	prune := func(dir string) {
 		ents, err := os.ReadDir(dir)
 		if err != nil {
@@ -951,7 +987,8 @@ func pruneOldTasks() {
 			if !strings.HasPrefix(e.Name(), "req_") || e.IsDir() {
 				continue
 			}
-			if fi, err := e.Info(); err == nil && fi.Mode().IsRegular() && fi.ModTime().Before(cut) {
+			rid, _, _ := strings.Cut(e.Name(), ".")
+			if fi, err := e.Info(); err == nil && fi.Mode().IsRegular() && (fi.ModTime().Before(cut) || plans[rid]) {
 				_ = os.Remove(filepath.Join(dir, e.Name()))
 			}
 		}
