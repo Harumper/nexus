@@ -30,6 +30,7 @@ var (
 	// taskActionOverrides are honored.
 	taskActionDir = "/var/lib/nexus-agent/tasks-action"
 	taskPoll      = 500 * time.Millisecond
+	planPoll      = 50 * time.Millisecond // pkg-plan: short, waited for by the UI
 	// A unit gone without an outcome for this long = killed (reboot, OOM…).
 	taskGoneGrace = 3 * time.Second
 	taskIDRe      = regexp.MustCompile(`^req_[0-9a-f]{32}$`)
@@ -156,6 +157,10 @@ func readTaskResult(rid string) *TaskResult {
 // followTask streams the log until the outcome exists (or the unit vanished).
 // onLine gets each line with the byte offset of its start in the log.
 func followTask(rid string, onLine func(line string, offset int64)) *TaskOutcome {
+	return followTaskEvery(rid, onLine, taskPoll)
+}
+
+func followTaskEvery(rid string, onLine func(line string, offset int64), poll time.Duration) *TaskOutcome {
 	var off int64
 	var partial string
 	tail := make([]string, 0, taskTailLines)
@@ -220,7 +225,7 @@ func followTask(rid string, onLine func(line string, offset int64)) *TaskOutcome
 				Output:     strings.Join(tail, "\n"), Lines: lines,
 			}
 		}
-		time.Sleep(taskPoll)
+		time.Sleep(poll)
 	}
 }
 
@@ -244,6 +249,7 @@ type taskRunOpts struct {
 	quiet     bool
 	heartbeat time.Duration
 	beatLine  func(elapsed time.Duration) string
+	poll      time.Duration // 0 = taskPoll
 }
 
 func optsFor(typ string) taskRunOpts {
@@ -258,6 +264,9 @@ func optsFor(typ string) taskRunOpts {
 		}
 	case "listening-ports":
 		return taskRunOpts{quiet: true}
+	case "pkg-plan":
+		// PKG-SEARCH: a fraction of a second, the operator waits for it
+		return taskRunOpts{quiet: true, poll: planPoll}
 	case "apt-check":
 		return taskRunOpts{percent: aptCheckPercent}
 	}
@@ -362,7 +371,11 @@ func runTask(rid, actionID, typ string, args []string, opt taskRunOpts) (*TaskOu
 			}
 		}()
 	}
-	o := followTask(rid, onLine)
+	poll := opt.poll
+	if poll <= 0 {
+		poll = taskPoll
+	}
+	o := followTaskEvery(rid, onLine, poll)
 	close(stop)
 	o.Attached = attached
 	if !opt.quiet {
@@ -560,6 +573,8 @@ func taskActionID(m TaskMeta) string {
 		return "apt.repair"
 	case "svc-restart":
 		return "system.restart_outdated_services"
+	case "pkg-plan":
+		return "package.plan"
 	}
 	return ""
 }
@@ -615,6 +630,11 @@ func buildTaskAnswer(m TaskMeta, o *TaskOutcome) (interface{}, error) {
 		return aptRepairAnswer(o, m.RequestID, m.Target)
 	case "svc-restart":
 		return svcRestartAnswer(o, m.RequestID)
+	case "pkg-plan":
+		if len(m.Packages) != 1 {
+			return nil, fmt.Errorf("pkg-plan: invalid meta")
+		}
+		return planTaskAnswer(o, m.RequestID, m.Target, m.Packages[0])
 	}
 	return nil, fmt.Errorf("unknown task type %q", m.Type)
 }

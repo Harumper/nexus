@@ -1,0 +1,70 @@
+exim4-daemon-heavy:
+  Installed: (none)
+  Candidate: 4.97-4ubuntu4.10
+  Version table:
+     4.97-4ubuntu4.10 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     4.97-4ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+exim4-daemon-light:
+  Installed: (none)
+  Candidate: 4.97-4ubuntu4.10
+  Version table:
+     4.97-4ubuntu4.10 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     4.97-4ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+postfix:
+  Installed: 3.8.6-1ubuntu0.1
+  Candidate: 3.8.6-1ubuntu0.1
+  Version table:
+ *** 3.8.6-1ubuntu0.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+        100 /var/lib/dpkg/status
+     3.8.6-1build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+dma:
+  Installed: (none)
+  Candidate: 0.13-1build3
+  Version table:
+     0.13-1build3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+esmtp-run:
+  Installed: (none)
+  Candidate: 1.2-18
+  Version table:
+     1.2-18 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+msmtp-mta:
+  Installed: (none)
+  Candidate: 1.8.24-1build2
+  Version table:
+     1.8.24-1build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+nullmailer:
+  Installed: (none)
+  Candidate: 1:2.2+10~g7ed88a0-2build2
+  Version table:
+     1:2.2+10~g7ed88a0-2build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+opensmtpd:
+  Installed: (none)
+  Candidate: 7.4.0p1-1build4
+  Version table:
+     7.4.0p1-1build4 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+sendmail-bin:
+  Installed: (none)
+  Candidate: 8.18.1-2
+  Version table:
+     8.18.1-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+ssmtp:
+  Installed: (none)
+  Candidate: 2.64-11build2
+  Version table:
+     2.64-11build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages

@@ -290,6 +290,8 @@ func TestTask_StepsAreFixed(t *testing.T) {
 			args = []string{"fix-broken"}
 		case "svc-restart":
 			args = []string{"cron.service"}
+		case "pkg-plan":
+			args = []string{"install", "htop"}
 		case "script":
 			args = []string{"a", "b", "5"}
 		}

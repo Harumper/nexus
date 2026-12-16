@@ -124,6 +124,7 @@ func TestMarkerOrder_EveryTaskType(t *testing.T) {
 		{"apt-repair", []string{"refresh-index"}},
 		{"svc-restart", []string{"cron.service"}},
 		{"listening-ports", nil},
+		{"pkg-plan", []string{"install", "htop"}},
 		{"lynis-audit", nil},
 		{"sysctl-apply", []string{"network"}},
 		{"harden_fail2ban", nil},

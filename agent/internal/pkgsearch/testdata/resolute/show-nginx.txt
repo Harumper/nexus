@@ -1,0 +1,50 @@
+Package: nginx-common
+Source: nginx
+Priority: optional
+Section: httpd
+Installed-Size: 229
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: all
+Version: 1.28.3-2ubuntu1.16
+Replaces: nginx (<< 1.22.1-8)
+Suggests: fcgiwrap, nginx-doc, ssl-cert
+Depends: debconf (>= 0.5) | debconf-2.0
+Breaks: nginx (<< 1.22.1-8)
+Filename: pool/main/n/nginx/nginx-common_1.28.3-2ubuntu1.16_all.deb
+Size: 39430
+MD5sum: 8b395961ad772e81722c404053af1830
+SHA1: b0bff352c84235245bfce3b763b53257f6c5e23e
+SHA256: d416e96913951c9edb1985c023ac9276bb374313e331fd3770f14c38c1c20047
+SHA512: 4b44ef47016c1800c2d015d1a369e303117ca7b5fe7747bc90d2867d49686d23834da0959e29003cc737161b87772c2708c3419f86ace40fa2c1a93fa5449ff3
+Homepage: https://nginx.org
+Description: small, powerful, scalable web/proxy server - common files
+Description-md5: 9e23931d84d07adbee5412aefdad8a90
+Multi-Arch: foreign
+Original-Maintainer: Debian Nginx Maintainers <pkg-nginx-maintainers@alioth-lists.debian.net>
+Origin: Ubuntu
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+
+Package: nginx
+Priority: optional
+Section: web
+Installed-Size: 1595
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Version: 1.28.3-2ubuntu1.16
+Replaces: nginx-core (<< 1.22.1-6~), nginx-extras (<< 1.22.1-6~), nginx-light (<< 1.22.1-6~)
+Provides: httpd, httpd-cgi, nginx-abi-1.28.3-1
+Depends: libc6 (>= 2.34), libcrypt1 (>= 1:4.1.0), libpcre2-8-0 (>= 10.22), libssl3t64 (>= 3.0.0), zlib1g (>= 1:1.1.4), nginx-common (= 1.28.3-2ubuntu1.16)
+Breaks: nginx-core (<< 1.22.1-6~), nginx-extras (<< 1.22.1-6~), nginx-light (<< 1.22.1-6~)
+Filename: pool/main/n/nginx/nginx_1.28.3-2ubuntu1.16_amd64.deb
+Size: 619110
+MD5sum: 987f460c89cc4bcbdb3a388c37908f3d
+SHA1: 0d3a4fb5828edc15fc4d3dc7ad64c4a25ef640ae
+SHA256: 2349ef2034f51ca9c85d8663358aacbaeed65de35e78c50cf876b0d6a30a713b
+SHA512: c21378e056f67b8a158535ec50cc211e04259aafdae26687c9e9aa42d88ccf87aee9fd96aec57f8eba8d0c0850879e64ba2fa46852f4c3ed739b35565e539c9b
+Homepage: https://nginx.org
+Description: small, powerful, scalable web/proxy server
+Description-md5: cb534cf82475d3e706f730549c99229f
+Original-Maintainer: Debian Nginx Maintainers <pkg-nginx-maintainers@alioth-lists.debian.net>
+Origin: Ubuntu
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+

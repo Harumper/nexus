@@ -1,0 +1,62 @@
+biosyntax-less - Syntax Highlighting for Computational Biology (less)
+bless - Full featured hexadecimal editor
+python3-blessings - simple but powerful module to manage terminal color and styling (Python 3)
+chromium-headless-shell - web browser - old headless shell
+endless-sky - space exploration and combat game
+endless-sky-data - data files for Endless Sky
+endless-sky-high-dpi - space exploration and combat game
+endlessh - SSH tarpit that slowly sends an endless connection banner
+gir1.2-endless-0 - GObject introspection data for the Endless SDK
+libendless-0-0 - Endless SDK runtime libraries
+libendless-0-common - common files for the Endless SDK runtime libraries
+libendless-bin - development tools for the Endless SDK
+libendless-dev - development files for the Endless SDK
+libendless-doc - documentation files for the Endless SDK
+fbless - terminal fiction book reader
+gitless - version control system on top of Git
+gkrellmwireless - 802.11 wireless link monitor plugin for GKrellM
+golang-github-alessio-shellescape-dev - Escape arbitrary strings for use as command line arguments
+golang-github-rootless-containers-proto-dev - Protobuf descriptions for rootless containers purposes
+libgvars3-headless0 - configuration system library - shared library for headless
+herculesstudio - Hercules GUI front-end
+default-jdk-headless - Standard Java or Java compatible Development Kit (headless)
+default-jre-headless - Standard Java or Java compatible Runtime (headless)
+less - pager program similar to more
+libjs-less - LESS CSS meta-language - Javascript library
+node-less - LESS CSS meta-language - compiler and Node module
+libcss-lessp-perl - LESS for Perl
+liblessen-java - lightweight CSS+LESS parser written in Java
+libmoosex-blessed-reconstruct-perl - Data::Visitor for creating Moose objects
+librnd3-hid-lesstif - GUI: motif/lesstif, software render
+libtest-exception-lessclever-perl - simplified Test::Exception alternative
+libtest-skip-unlessexistsexecutable-perl - module to skip tests unless executable exists
+musescore-general-soundfont-lossless - General SoundFont from MuseScore (uncompressed)
+node-caseless - get/set/check for HTTP headers in a caseless manner
+node-less-loader - Less loader for webpack which compiles Less to CSS with webpack
+node-less-plugin-clean-css - clean-css plugin for less.js
+openjdk-17-jdk-headless - OpenJDK Development Kit (JDK) (headless)
+openjdk-17-jre-headless - OpenJDK Java runtime, using Hotspot JIT (headless)
+elpa-orderless - Emacs completion style that matches multiple regexps in any order
+pcb-lesstif - printed circuit board (pcb) design program - LessTif interface
+libpgpainless-cli-java - Stateless OpenPGP Protocol with PGPainless - runtime library
+libpgpainless-cli-java-doc - Stateless OpenPGP Protocol with PGPainless - runtime library - docs
+libpgpainless-core-java - Easy to use OpenPGP library
+libpgpainless-core-java-doc - Easy to use OpenPGP library - docs
+libpgpainless-sop-java - Stateless OpenPGP Protocol with PGPainless - library
+libpgpainless-sop-java-doc - Stateless OpenPGP Protocol with PGPainless - library - docs
+pgpainless-cli - Stateless OpenPGP Protocol with PGPainless - runtime executable
+python3-blessed - Thin, practical wrapper around terminal capabilities in Python3
+python3-lesscpy - LessCss Compiler for Python 3.x
+python3-moreorless - Python difflib with simpler arguments, and enhanced "No newline at EOF" support
+python-restless-doc - lightweight REST miniframework for Python (documentation)
+python3-restless - lightweight REST miniframework for Python (Python 3)
+golang-github-rootless-containers-rootlesskit-dev - Linux-native "fake root" for rootless containers (library)
+rootlesskit - Linux-native "fake root" for rootless containers
+ruby-seamless-database-pool - support for master/slave database clusters in ActiveRecord
+librust-copyless-dev - Ways to eliminate memcpy calls when using the standard library - Rust source code
+librust-encoding-rs-dev - Gecko-oriented implementation of the Encoding Standard - Rust source code
+suckless-tools - simple commands for minimalistic window managers
+weechat-headless - Fast, light and extensible chat client - headless client
+wireless-regdb - wireless regulatory database for Linux
+wireless-tools - Tools for manipulating Linux Wireless Extensions
+xless - file browsing tool for the X Window System

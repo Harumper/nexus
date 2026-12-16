@@ -345,6 +345,16 @@ The agent's power is root (claim A), but its *surface* is narrow and verified.
   `ss` names the processes (in the unit it printed `?`). If the task cannot
   start, the agent falls back to the old in-unit path (`sudo lynis` / `sudo ss`,
   sudoers lines kept), and says so in the answer (`execution`).
+  **`pkg-plan` (PKG-SEARCH, read-only, 90 s):** exactly `install|remove` + ONE
+  package name (`pkgNameRe`; any other shape refused). It runs the SIMULATION of
+  the pkg-install / pkg-remove step (`apt-get -s`, no `-y`: no lock, nothing
+  changed), then `apt-cache show name=version` and `dpkg-query -W` for sizes, with
+  arguments taken from the simulation's own output and re-validated (package
+  name, version charset); the raw outputs go to `<id>.out` as above. Why a task:
+  apt applies phasing only as root, never from the agent's unit, and the plan
+  shown before an install must be the one the task will run. If the task cannot
+  start, the agent runs the same read commands in its unit (`execution:
+  "unit-fallback"`).
 
 > **For the auditor.** `agent/internal/privhelper/task.go` (`validateTask`,
 > `systemdRunArgv`, `taskSteps`, `inOwnTaskUnit`, `openTaskLog`, `prepareScript`);

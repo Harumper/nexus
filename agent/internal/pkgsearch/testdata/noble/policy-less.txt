@@ -1,0 +1,1363 @@
+default-jdk-headless:
+  Installed: (none)
+  Candidate: 2:1.21-75+exp1
+  Version table:
+     2:1.21-75+exp1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+default-jre-headless:
+  Installed: (none)
+  Candidate: 2:1.21-75+exp1
+  Version table:
+     2:1.21-75+exp1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+less:
+  Installed: 590-2ubuntu2.1
+  Candidate: 590-2ubuntu2.1
+  Version table:
+ *** 590-2ubuntu2.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+        100 /var/lib/dpkg/status
+     590-2ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+openjdk-17-jdk-headless:
+  Installed: (none)
+  Candidate: 17.0.21.1+2-1~24.04.1
+  Version table:
+     17.0.21.1+2-1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     17.0.11+9-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+openjdk-17-jre-headless:
+  Installed: (none)
+  Candidate: 17.0.21.1+2-1~24.04.1
+  Version table:
+     17.0.21.1+2-1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     17.0.11+9-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+openjdk-21-jdk-headless:
+  Installed: (none)
+  Candidate: 21.0.13.1+2-1~24.04.1
+  Version table:
+     21.0.13.1+2-1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     21.0.3+9-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+openjdk-21-jre-headless:
+  Installed: (none)
+  Candidate: 21.0.13.1+2-1~24.04.1
+  Version table:
+     21.0.13.1+2-1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     21.0.3+9-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+wireless-regdb:
+  Installed: (none)
+  Candidate: 2026.05.30-0ubuntu1~24.04.1
+  Version table:
+     2026.05.30-0ubuntu1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     2022.06.06-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+wireless-tools:
+  Installed: (none)
+  Candidate: 30~pre9-16.1ubuntu2
+  Version table:
+     30~pre9-16.1ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+biosyntax-less:
+  Installed: (none)
+  Candidate: 1.0.0b-6
+  Version table:
+     1.0.0b-6 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+elpa-orderless:
+  Installed: (none)
+  Candidate: 1.0-1
+  Version table:
+     1.0-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+endless-sky:
+  Installed: (none)
+  Candidate: 0.10.4-1build2
+  Version table:
+     0.10.4-1build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+endless-sky-data:
+  Installed: (none)
+  Candidate: 0.10.4-1build2
+  Version table:
+     0.10.4-1build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+endless-sky-high-dpi:
+  Installed: (none)
+  Candidate: 0.9.8-1
+  Version table:
+     0.9.8-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+endlessh:
+  Installed: (none)
+  Candidate: 1.1-5
+  Version table:
+     1.1-5 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+fbless:
+  Installed: (none)
+  Candidate: 0.2.3-5
+  Version table:
+     0.2.3-5 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+gir1.2-endless-0:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-5.1build2
+  Version table:
+     0~git20230107+ds-5.1build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+gitless:
+  Installed: (none)
+  Candidate: 0.8.8-4
+  Version table:
+     0.8.8-4 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+gkrellmwireless:
+  Installed: (none)
+  Candidate: 2.0.3-2build2
+  Version table:
+     2.0.3-2build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+golang-github-alessio-shellescape-dev:
+  Installed: (none)
+  Candidate: 1.4.2-1
+  Version table:
+     1.4.2-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+golang-github-rootless-containers-proto-dev:
+  Installed: (none)
+  Candidate: 0.1.2-2
+  Version table:
+     0.1.2-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+golang-github-rootless-containers-rootlesskit-dev:
+  Installed: (none)
+  Candidate: 1.1.1-1ubuntu0.24.04.3
+  Version table:
+     1.1.1-1ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     1.1.1-1build1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+herculesstudio:
+  Installed: (none)
+  Candidate: 1.5.0-6build2
+  Version table:
+     1.5.0-6build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+less.php:
+  Installed: (none)
+  Candidate: 4.1.0-1
+  Version table:
+     4.1.0-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libcss-lessp-perl:
+  Installed: (none)
+  Candidate: 0.86-3
+  Version table:
+     0.86-3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libendless-0-0t64:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-5.1build2
+  Version table:
+     0~git20230107+ds-5.1build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libendless-0-common:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-5.1build2
+  Version table:
+     0~git20230107+ds-5.1build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libendless-bin:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-5.1build2
+  Version table:
+     0~git20230107+ds-5.1build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libendless-dev:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-5.1build2
+  Version table:
+     0~git20230107+ds-5.1build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libendless-doc:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-5.1build2
+  Version table:
+     0~git20230107+ds-5.1build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libgvars3-headless0t64:
+  Installed: (none)
+  Candidate: 0.0~git20220105194034.62f5a78-4.1build2
+  Version table:
+     0.0~git20220105194034.62f5a78-4.1build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libjs-less:
+  Installed: (none)
+  Candidate: 3.13.0+dfsg-11
+  Version table:
+     3.13.0+dfsg-11 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+liblessen-java:
+  Installed: (none)
+  Candidate: 1.0-2
+  Version table:
+     1.0-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libmoosex-blessed-reconstruct-perl:
+  Installed: (none)
+  Candidate: 1.01-1
+  Version table:
+     1.01-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libpgpainless-cli-java:
+  Installed: (none)
+  Candidate: 1.6.6-2
+  Version table:
+     1.6.6-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libpgpainless-cli-java-doc:
+  Installed: (none)
+  Candidate: 1.6.6-2
+  Version table:
+     1.6.6-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libpgpainless-core-java:
+  Installed: (none)
+  Candidate: 1.6.6-2
+  Version table:
+     1.6.6-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libpgpainless-core-java-doc:
+  Installed: (none)
+  Candidate: 1.6.6-2
+  Version table:
+     1.6.6-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libpgpainless-sop-java:
+  Installed: (none)
+  Candidate: 1.6.6-2
+  Version table:
+     1.6.6-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libpgpainless-sop-java-doc:
+  Installed: (none)
+  Candidate: 1.6.6-2
+  Version table:
+     1.6.6-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+librnd4-hid-lesstif:
+  Installed: (none)
+  Candidate: 4.2.0-1
+  Version table:
+     4.2.0-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+librust-aead-dev:
+  Installed: (none)
+  Candidate: 0.5.2-1
+  Version table:
+     0.5.2-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+librust-aes-gcm-dev:
+  Installed: (none)
+  Candidate: 0.10.3-2
+  Version table:
+     0.10.3-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+librust-aes-siv-dev:
+  Installed: (none)
+  Candidate: 0.7.0-1
+  Version table:
+     0.7.0-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+librust-caseless-dev:
+  Installed: (none)
+  Candidate: 0.2.1-1
+  Version table:
+     0.2.1-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+librust-chacha20poly1305-dev:
+  Installed: (none)
+  Candidate: 0.10.1-1
+  Version table:
+     0.10.1-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+librust-copyless-dev:
+  Installed: (none)
+  Candidate: 0.1.5-1
+  Version table:
+     0.1.5-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+librust-deb822-lossless-dev:
+  Installed: (none)
+  Candidate: 0.1.6-1
+  Version table:
+     0.1.6-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+librust-eax-dev:
+  Installed: (none)
+  Candidate: 0.5.0-1
+  Version table:
+     0.5.0-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+librust-encoding-rs-dev:
+  Installed: (none)
+  Candidate: 0.8.33-1
+  Version table:
+     0.8.33-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+librust-heapless-dev:
+  Installed: (none)
+  Candidate: 0.7.16-1
+  Version table:
+     0.7.16-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+librust-ipnet-dev:
+  Installed: (none)
+  Candidate: 2.9.0-1
+  Version table:
+     2.9.0-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+librust-makefile-lossless-dev:
+  Installed: (none)
+  Candidate: 0.1.2-1
+  Version table:
+     0.1.2-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libtest-exception-lessclever-perl:
+  Installed: (none)
+  Candidate: 0.009-4
+  Version table:
+     0.009-4 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+libtest-skip-unlessexistsexecutable-perl:
+  Installed: (none)
+  Candidate: 0.041-2
+  Version table:
+     0.041-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+musescore-general-soundfont-lossless:
+  Installed: (none)
+  Candidate: 0.2.1-1
+  Version table:
+     0.2.1-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+node-caseless:
+  Installed: (none)
+  Candidate: 0.12.1-2
+  Version table:
+     0.12.1-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+node-emotion:
+  Installed: (none)
+  Candidate: 11.10.7+ds1+~cs8.3.3-4
+  Version table:
+     11.10.7+ds1+~cs8.3.3-4 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+node-less:
+  Installed: (none)
+  Candidate: 3.13.0+dfsg-11
+  Version table:
+     3.13.0+dfsg-11 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+node-less-loader:
+  Installed: (none)
+  Candidate: 11.1.0+~2.0.5-4
+  Version table:
+     11.1.0+~2.0.5-4 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+node-less-plugin-clean-css:
+  Installed: (none)
+  Candidate: 1.5.1-4
+  Version table:
+     1.5.1-4 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+openjdk-11-jdk-headless:
+  Installed: (none)
+  Candidate: 11.0.33.1+1-1ubuntu1~24.04.1
+  Version table:
+     11.0.33.1+1-1ubuntu1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.0.23+9-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+openjdk-11-jre-headless:
+  Installed: (none)
+  Candidate: 11.0.33.1+1-1ubuntu1~24.04.1
+  Version table:
+     11.0.33.1+1-1ubuntu1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.0.23+9-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+openjdk-8-jdk-headless:
+  Installed: (none)
+  Candidate: 8u514-b01~us1-0ubuntu1~24.04.1
+  Version table:
+     8u514-b01~us1-0ubuntu1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     8u402-ga-8build1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+openjdk-8-jre-headless:
+  Installed: (none)
+  Candidate: 8u514-b01~us1-0ubuntu1~24.04.1
+  Version table:
+     8u514-b01~us1-0ubuntu1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     8u402-ga-8build1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+pgpainless-cli:
+  Installed: (none)
+  Candidate: 1.6.6-2
+  Version table:
+     1.6.6-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+python-restless-doc:
+  Installed: (none)
+  Candidate: 2.2.0-2
+  Version table:
+     2.2.0-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+python3-blessed:
+  Installed: (none)
+  Candidate: 1.20.0-1
+  Version table:
+     1.20.0-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+python3-blessings:
+  Installed: (none)
+  Candidate: 1.7-2
+  Version table:
+     1.7-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+python3-lesscpy:
+  Installed: (none)
+  Candidate: 0.15.1-0.1
+  Version table:
+     0.15.1-0.1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+python3-moreorless:
+  Installed: (none)
+  Candidate: 0.4.0-2
+  Version table:
+     0.4.0-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+python3-restless:
+  Installed: (none)
+  Candidate: 2.2.0-2
+  Version table:
+     2.2.0-2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+rootlesskit:
+  Installed: (none)
+  Candidate: 1.1.1-1ubuntu0.24.04.3
+  Version table:
+     1.1.1-1ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     1.1.1-1build1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+ruby-seamless-database-pool:
+  Installed: (none)
+  Candidate: 1.0.20-4
+  Version table:
+     1.0.20-4 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+suckless-tools:
+  Installed: (none)
+  Candidate: 47-1
+  Version table:
+     47-1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+weechat-headless:
+  Installed: (none)
+  Candidate: 4.1.1-1build7
+  Version table:
+     4.1.1-1build7 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+xless:
+  Installed: (none)
+  Candidate: 1.7-15build2
+  Version table:
+     1.7-15build2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+nvidia-headless-460:
+  Installed: (none)
+  Candidate: 470.256.02-0ubuntu0.24.04.6
+  Version table:
+     470.256.02-0ubuntu0.24.04.6 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     470.239.06-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-460-server:
+  Installed: (none)
+  Candidate: 470.256.02-0ubuntu0.24.04.6
+  Version table:
+     470.256.02-0ubuntu0.24.04.6 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     470.239.06-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-465:
+  Installed: (none)
+  Candidate: 470.256.02-0ubuntu0.24.04.6
+  Version table:
+     470.256.02-0ubuntu0.24.04.6 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     470.239.06-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-470:
+  Installed: (none)
+  Candidate: 470.256.02-0ubuntu0.24.04.6
+  Version table:
+     470.256.02-0ubuntu0.24.04.6 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     470.239.06-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-470-server:
+  Installed: (none)
+  Candidate: 470.256.02-0ubuntu0.24.04.6
+  Version table:
+     470.256.02-0ubuntu0.24.04.6 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     470.239.06-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-530:
+  Installed: (none)
+  Candidate: 535.309.01-0ubuntu0.24.04.2
+  Version table:
+     535.309.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     535.171.04-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-530-open:
+  Installed: (none)
+  Candidate: 535.309.01-0ubuntu0.24.04.2
+  Version table:
+     535.309.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     535.171.04-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-no-dkms-460:
+  Installed: (none)
+  Candidate: 470.256.02-0ubuntu0.24.04.6
+  Version table:
+     470.256.02-0ubuntu0.24.04.6 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     470.239.06-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-no-dkms-460-server:
+  Installed: (none)
+  Candidate: 470.256.02-0ubuntu0.24.04.6
+  Version table:
+     470.256.02-0ubuntu0.24.04.6 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     470.239.06-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-no-dkms-465:
+  Installed: (none)
+  Candidate: 470.256.02-0ubuntu0.24.04.6
+  Version table:
+     470.256.02-0ubuntu0.24.04.6 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     470.239.06-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-no-dkms-470:
+  Installed: (none)
+  Candidate: 470.256.02-0ubuntu0.24.04.6
+  Version table:
+     470.256.02-0ubuntu0.24.04.6 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     470.239.06-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-no-dkms-470-server:
+  Installed: (none)
+  Candidate: 470.256.02-0ubuntu0.24.04.6
+  Version table:
+     470.256.02-0ubuntu0.24.04.6 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     470.239.06-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-no-dkms-530:
+  Installed: (none)
+  Candidate: 535.309.01-0ubuntu0.24.04.2
+  Version table:
+     535.309.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     535.171.04-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-no-dkms-530-open:
+  Installed: (none)
+  Candidate: 535.309.01-0ubuntu0.24.04.2
+  Version table:
+     535.309.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     535.171.04-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-510:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-515:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-515-open:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-515-server:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-520:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-520-open:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-525:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-525-open:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-525-server:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-no-dkms-510:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-no-dkms-515:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-no-dkms-515-open:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-no-dkms-515-server:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-no-dkms-520:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-no-dkms-520-open:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-no-dkms-525:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-no-dkms-525-open:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-no-dkms-525-server:
+  Installed: (none)
+  Candidate: 525.147.05-0ubuntu2
+  Version table:
+     525.147.05-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+linux-firmware-broadcom-wireless:
+  Installed: (none)
+  Candidate: 20240318.git3b128b60-0ubuntu3.1
+  Version table:
+     20240318.git3b128b60-0ubuntu3.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+linux-firmware-intel-wireless:
+  Installed: (none)
+  Candidate: 20240318.git3b128b60-0ubuntu3.1
+  Version table:
+     20240318.git3b128b60-0ubuntu3.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+linux-firmware-marvell-wireless:
+  Installed: (none)
+  Candidate: 20240318.git3b128b60-0ubuntu3.1
+  Version table:
+     20240318.git3b128b60-0ubuntu3.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+linux-firmware-qualcomm-wireless:
+  Installed: (none)
+  Candidate: 20240318.git3b128b60-0ubuntu3.1
+  Version table:
+     20240318.git3b128b60-0ubuntu3.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+openjdk-25-jdk-headless:
+  Installed: (none)
+  Candidate: 25.0.5.1+2-1~24.04.1
+  Version table:
+     25.0.5.1+2-1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+openjdk-25-jre-headless:
+  Installed: (none)
+  Candidate: 25.0.5.1+2-1~24.04.1
+  Version table:
+     25.0.5.1+2-1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+nvidia-headless-535:
+  Installed: (none)
+  Candidate: 535.309.01-0ubuntu0.24.04.2
+  Version table:
+     535.309.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     535.171.04-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-535-open:
+  Installed: (none)
+  Candidate: 535.309.01-0ubuntu0.24.04.2
+  Version table:
+     535.309.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     535.171.04-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-535-server:
+  Installed: (none)
+  Candidate: 535.309.01-0ubuntu0.24.04.2
+  Version table:
+     535.309.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     535.161.08-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-535-server-open:
+  Installed: (none)
+  Candidate: 535.309.01-0ubuntu0.24.04.2
+  Version table:
+     535.309.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     535.161.08-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-565-server:
+  Installed: (none)
+  Candidate: 565.57.01-0ubuntu0.24.04.4
+  Version table:
+     565.57.01-0ubuntu0.24.04.4 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-565-server-open:
+  Installed: (none)
+  Candidate: 565.57.01-0ubuntu0.24.04.4
+  Version table:
+     565.57.01-0ubuntu0.24.04.4 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-570:
+  Installed: (none)
+  Candidate: 570.211.01-0ubuntu1.24.04.1
+  Version table:
+     570.211.01-0ubuntu1.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-570-open:
+  Installed: (none)
+  Candidate: 570.211.01-0ubuntu1.24.04.1
+  Version table:
+     570.211.01-0ubuntu1.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-570-server:
+  Installed: (none)
+  Candidate: 570.211.01-0ubuntu1.24.04.1
+  Version table:
+     570.211.01-0ubuntu1.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-570-server-open:
+  Installed: (none)
+  Candidate: 570.211.01-0ubuntu1.24.04.1
+  Version table:
+     570.211.01-0ubuntu1.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-580:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.24.04.1
+  Version table:
+     580.196.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-580-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.24.04.1
+  Version table:
+     580.196.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-580-server:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.24.04.1
+  Version table:
+     580.196.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-580-server-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.24.04.1
+  Version table:
+     580.196.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-590:
+  Installed: (none)
+  Candidate: 590.48.01-0ubuntu0.24.04.5
+  Version table:
+     590.48.01-0ubuntu0.24.04.5 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-590-open:
+  Installed: (none)
+  Candidate: 590.48.01-0ubuntu0.24.04.5
+  Version table:
+     590.48.01-0ubuntu0.24.04.5 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-590-server:
+  Installed: (none)
+  Candidate: 590.48.01-0ubuntu0.24.04.5
+  Version table:
+     590.48.01-0ubuntu0.24.04.5 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-590-server-open:
+  Installed: (none)
+  Candidate: 590.48.01-0ubuntu0.24.04.5
+  Version table:
+     590.48.01-0ubuntu0.24.04.5 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-595:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.24.04.1
+  Version table:
+     595.112.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-595-open:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.24.04.1
+  Version table:
+     595.112.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-620:
+  Installed: (none)
+  Candidate: 620.73.04-0ubuntu0.24.04.1
+  Version table:
+     620.73.04-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-620-open:
+  Installed: (none)
+  Candidate: 620.73.04-0ubuntu0.24.04.1
+  Version table:
+     620.73.04-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-620-server:
+  Installed: (none)
+  Candidate: 620.70.06-0ubuntu0.24.04.1
+  Version table:
+     620.70.06-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-620-server-open:
+  Installed: (none)
+  Candidate: 620.70.06-0ubuntu0.24.04.1
+  Version table:
+     620.70.06-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-535:
+  Installed: (none)
+  Candidate: 535.309.01-0ubuntu0.24.04.2
+  Version table:
+     535.309.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     535.171.04-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-no-dkms-535-open:
+  Installed: (none)
+  Candidate: 535.309.01-0ubuntu0.24.04.2
+  Version table:
+     535.309.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     535.171.04-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-no-dkms-535-server:
+  Installed: (none)
+  Candidate: 535.309.01-0ubuntu0.24.04.2
+  Version table:
+     535.309.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     535.161.08-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-no-dkms-535-server-open:
+  Installed: (none)
+  Candidate: 535.309.01-0ubuntu0.24.04.2
+  Version table:
+     535.309.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+     535.161.08-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages
+nvidia-headless-no-dkms-565-server:
+  Installed: (none)
+  Candidate: 565.57.01-0ubuntu0.24.04.4
+  Version table:
+     565.57.01-0ubuntu0.24.04.4 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-565-server-open:
+  Installed: (none)
+  Candidate: 565.57.01-0ubuntu0.24.04.4
+  Version table:
+     565.57.01-0ubuntu0.24.04.4 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-570:
+  Installed: (none)
+  Candidate: 570.211.01-0ubuntu1.24.04.1
+  Version table:
+     570.211.01-0ubuntu1.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-570-open:
+  Installed: (none)
+  Candidate: 570.211.01-0ubuntu1.24.04.1
+  Version table:
+     570.211.01-0ubuntu1.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-570-server:
+  Installed: (none)
+  Candidate: 570.211.01-0ubuntu1.24.04.1
+  Version table:
+     570.211.01-0ubuntu1.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-570-server-open:
+  Installed: (none)
+  Candidate: 570.211.01-0ubuntu1.24.04.1
+  Version table:
+     570.211.01-0ubuntu1.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-580:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.24.04.1
+  Version table:
+     580.196.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-580-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.24.04.1
+  Version table:
+     580.196.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-580-server:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.24.04.1
+  Version table:
+     580.196.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-580-server-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.24.04.1
+  Version table:
+     580.196.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-590:
+  Installed: (none)
+  Candidate: 590.48.01-0ubuntu0.24.04.5
+  Version table:
+     590.48.01-0ubuntu0.24.04.5 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-590-open:
+  Installed: (none)
+  Candidate: 590.48.01-0ubuntu0.24.04.5
+  Version table:
+     590.48.01-0ubuntu0.24.04.5 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-590-server:
+  Installed: (none)
+  Candidate: 590.48.01-0ubuntu0.24.04.5
+  Version table:
+     590.48.01-0ubuntu0.24.04.5 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-590-server-open:
+  Installed: (none)
+  Candidate: 590.48.01-0ubuntu0.24.04.5
+  Version table:
+     590.48.01-0ubuntu0.24.04.5 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-595:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.24.04.1
+  Version table:
+     595.112.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-595-open:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.24.04.1
+  Version table:
+     595.112.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages
+nvidia-headless-no-dkms-620:
+  Installed: (none)
+  Candidate: 620.73.04-0ubuntu0.24.04.1
+  Version table:
+     620.73.04-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-620-open:
+  Installed: (none)
+  Candidate: 620.73.04-0ubuntu0.24.04.1
+  Version table:
+     620.73.04-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-620-server:
+  Installed: (none)
+  Candidate: 620.70.06-0ubuntu0.24.04.1
+  Version table:
+     620.70.06-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-620-server-open:
+  Installed: (none)
+  Candidate: 620.70.06-0ubuntu0.24.04.1
+  Version table:
+     620.70.06-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-550:
+  Installed: (none)
+  Candidate: 550.163.01-0ubuntu0.24.04.2
+  Version table:
+     550.163.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+     550.67-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-550-open:
+  Installed: (none)
+  Candidate: 550.163.01-0ubuntu0.24.04.2
+  Version table:
+     550.163.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+     550.67-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-550-server:
+  Installed: (none)
+  Candidate: 550.163.01-0ubuntu0.24.04.2
+  Version table:
+     550.163.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+     550.54.15-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-550-server-open:
+  Installed: (none)
+  Candidate: 550.163.01-0ubuntu0.24.04.2
+  Version table:
+     550.163.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+     550.54.15-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-575:
+  Installed: (none)
+  Candidate: 575.64.03-0ubuntu0.24.04.3
+  Version table:
+     575.64.03-0ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-575-open:
+  Installed: (none)
+  Candidate: 575.64.03-0ubuntu0.24.04.3
+  Version table:
+     575.64.03-0ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-575-server:
+  Installed: (none)
+  Candidate: 575.57.08-0ubuntu0.24.04.3
+  Version table:
+     575.57.08-0ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-575-server-open:
+  Installed: (none)
+  Candidate: 575.57.08-0ubuntu0.24.04.3
+  Version table:
+     575.57.08-0ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-595-server:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.24.04.1
+  Version table:
+     595.112.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-595-server-open:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.24.04.1
+  Version table:
+     595.112.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-610:
+  Installed: (none)
+  Candidate: 610.57.04-0ubuntu0.24.04.4
+  Version table:
+     610.57.04-0ubuntu0.24.04.4 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-610-open:
+  Installed: (none)
+  Candidate: 610.57.04-0ubuntu0.24.04.4
+  Version table:
+     610.57.04-0ubuntu0.24.04.4 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-615:
+  Installed: (none)
+  Candidate: 615.78.08-0ubuntu0.24.04.2
+  Version table:
+     615.78.08-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-615-open:
+  Installed: (none)
+  Candidate: 615.78.08-0ubuntu0.24.04.2
+  Version table:
+     615.78.08-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-615-server:
+  Installed: (none)
+  Candidate: 615.71.09-0ubuntu0.24.04.3
+  Version table:
+     615.71.09-0ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-615-server-open:
+  Installed: (none)
+  Candidate: 615.71.09-0ubuntu0.24.04.3
+  Version table:
+     615.71.09-0ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-550:
+  Installed: (none)
+  Candidate: 550.163.01-0ubuntu0.24.04.2
+  Version table:
+     550.163.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+     550.67-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-no-dkms-550-open:
+  Installed: (none)
+  Candidate: 550.163.01-0ubuntu0.24.04.2
+  Version table:
+     550.163.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+     550.67-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-no-dkms-550-server:
+  Installed: (none)
+  Candidate: 550.163.01-0ubuntu0.24.04.2
+  Version table:
+     550.163.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+     550.54.15-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-no-dkms-550-server-open:
+  Installed: (none)
+  Candidate: 550.163.01-0ubuntu0.24.04.2
+  Version table:
+     550.163.01-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+     550.54.15-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages
+nvidia-headless-no-dkms-575:
+  Installed: (none)
+  Candidate: 575.64.03-0ubuntu0.24.04.3
+  Version table:
+     575.64.03-0ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-575-open:
+  Installed: (none)
+  Candidate: 575.64.03-0ubuntu0.24.04.3
+  Version table:
+     575.64.03-0ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-575-server:
+  Installed: (none)
+  Candidate: 575.57.08-0ubuntu0.24.04.3
+  Version table:
+     575.57.08-0ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-575-server-open:
+  Installed: (none)
+  Candidate: 575.57.08-0ubuntu0.24.04.3
+  Version table:
+     575.57.08-0ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-595-server:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.24.04.1
+  Version table:
+     595.112.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-595-server-open:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.24.04.1
+  Version table:
+     595.112.07-0ubuntu0.24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-610:
+  Installed: (none)
+  Candidate: 610.57.04-0ubuntu0.24.04.4
+  Version table:
+     610.57.04-0ubuntu0.24.04.4 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-610-open:
+  Installed: (none)
+  Candidate: 610.57.04-0ubuntu0.24.04.4
+  Version table:
+     610.57.04-0ubuntu0.24.04.4 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-615:
+  Installed: (none)
+  Candidate: 615.78.08-0ubuntu0.24.04.2
+  Version table:
+     615.78.08-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-615-open:
+  Installed: (none)
+  Candidate: 615.78.08-0ubuntu0.24.04.2
+  Version table:
+     615.78.08-0ubuntu0.24.04.2 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-615-server:
+  Installed: (none)
+  Candidate: 615.71.09-0ubuntu0.24.04.3
+  Version table:
+     615.71.09-0ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-615-server-open:
+  Installed: (none)
+  Candidate: 615.71.09-0ubuntu0.24.04.3
+  Version table:
+     615.71.09-0ubuntu0.24.04.3 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages

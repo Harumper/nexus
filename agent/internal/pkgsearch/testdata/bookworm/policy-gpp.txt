@@ -1,0 +1,684 @@
+g++-11:
+  Installed: (none)
+  Candidate: 11.3.0-12
+  Version table:
+     11.3.0-12 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-multilib:
+  Installed: (none)
+  Candidate: 11.3.0-12
+  Version table:
+     11.3.0-12 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 11.3.0-11cross1
+  Version table:
+     11.3.0-11cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 11.3.0-11cross1
+  Version table:
+     11.3.0-11cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 11.3.0-11cross1
+  Version table:
+     11.3.0-11cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 11.3.0-11cross1
+  Version table:
+     11.3.0-11cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 11.3.0-11cross1
+  Version table:
+     11.3.0-11cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-multilib-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 11.3.0-11cross1
+  Version table:
+     11.3.0-11cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 11.3.0-11cross1
+  Version table:
+     11.3.0-11cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 11.3.0-11cross1
+  Version table:
+     11.3.0-11cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-multilib-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-multilib-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-multilib-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-multilib-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-multilib-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-multilib-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-11-multilib-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.3.0-8cross1
+  Version table:
+     11.3.0-8cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12:
+  Installed: (none)
+  Candidate: 12.2.0-14+deb12u1
+  Version table:
+     12.2.0-14+deb12u1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib:
+  Installed: (none)
+  Candidate: 12.2.0-14+deb12u1
+  Version table:
+     12.2.0-14+deb12u1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross1
+  Version table:
+     12.2.0-14cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 12.2.0-14cross1
+  Version table:
+     12.2.0-14cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 12.2.0-14cross1
+  Version table:
+     12.2.0-14cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross1
+  Version table:
+     12.2.0-14cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross1
+  Version table:
+     12.2.0-14cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross1
+  Version table:
+     12.2.0-14cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross1
+  Version table:
+     12.2.0-14cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross1
+  Version table:
+     12.2.0-14cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-mips-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-mips-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.2.0-14cross5
+  Version table:
+     12.2.0-14cross5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-arc-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-12-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 12.2.0-13cross1
+  Version table:
+     12.2.0-13cross1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++:
+  Installed: (none)
+  Candidate: 4:12.2.0-3
+  Version table:
+     4:12.2.0-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-3
+  Version table:
+     4:12.2.0-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 4:12.2.0-3
+  Version table:
+     4:12.2.0-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 4:12.2.0-3
+  Version table:
+     4:12.2.0-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-3
+  Version table:
+     4:12.2.0-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib:
+  Installed: (none)
+  Candidate: 4:12.2.0-3
+  Version table:
+     4:12.2.0-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-3
+  Version table:
+     4:12.2.0-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-3
+  Version table:
+     4:12.2.0-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-3
+  Version table:
+     4:12.2.0-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-3
+  Version table:
+     4:12.2.0-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mips-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-mips-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 4:12.2.0-4
+  Version table:
+     4:12.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-arc-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 4:12.2.0-5
+  Version table:
+     4:12.2.0-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mingw-w64:
+  Installed: (none)
+  Candidate: 12.2.0-14+25.2
+  Version table:
+     12.2.0-14+25.2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mingw-w64-i686:
+  Installed: (none)
+  Candidate: 12.2.0-14+25.2
+  Version table:
+     12.2.0-14+25.2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mingw-w64-i686-posix:
+  Installed: (none)
+  Candidate: 12.2.0-14+deb12u1+25.2+b1
+  Version table:
+     12.2.0-14+deb12u1+25.2+b1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mingw-w64-i686-win32:
+  Installed: (none)
+  Candidate: 12.2.0-14+deb12u1+25.2+b1
+  Version table:
+     12.2.0-14+deb12u1+25.2+b1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mingw-w64-x86-64:
+  Installed: (none)
+  Candidate: 12.2.0-14+25.2
+  Version table:
+     12.2.0-14+25.2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mingw-w64-x86-64-posix:
+  Installed: (none)
+  Candidate: 12.2.0-14+deb12u1+25.2+b1
+  Version table:
+     12.2.0-14+deb12u1+25.2+b1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+g++-mingw-w64-x86-64-win32:
+  Installed: (none)
+  Candidate: 12.2.0-14+deb12u1+25.2+b1
+  Version table:
+     12.2.0-14+deb12u1+25.2+b1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libconfig++-dev:
+  Installed: (none)
+  Candidate: 1.5-0.4
+  Version table:
+     1.5-0.4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libconfig++9v5:
+  Installed: (none)
+  Candidate: 1.5-0.4
+  Version table:
+     1.5-0.4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libpng++-dev:
+  Installed: (none)
+  Candidate: 0.2.10-1
+  Version table:
+     0.2.10-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages

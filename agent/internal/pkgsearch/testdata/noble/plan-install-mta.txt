@@ -1,0 +1,20 @@
+NOTE: This is only a simulation!
+      apt-get needs root privileges for real execution.
+      Keep also in mind that locking is deactivated,
+      so don't depend on the relevance to the real current situation!
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Package mail-transport-agent is a virtual package provided by:
+  postfix 3.8.6-1ubuntu0.1
+  exim4-daemon-light 4.97-4ubuntu4.10
+  exim4-daemon-heavy 4.97-4ubuntu4.10
+  ssmtp 2.64-11build2
+  sendmail-bin 8.18.1-2
+  opensmtpd 7.4.0p1-1build4
+  nullmailer 1:2.2+10~g7ed88a0-2build2
+  msmtp-mta 1.8.24-1build2
+  esmtp-run 1.2-18
+  dma 0.13-1build3
+
+E: Package 'mail-transport-agent' has no installation candidate

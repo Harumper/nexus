@@ -1,0 +1,382 @@
+biosyntax-less:
+  Installed: (none)
+  Candidate: 1.0.0b-4
+  Version table:
+     1.0.0b-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+bless:
+  Installed: (none)
+  Candidate: 0.6.3-1
+  Version table:
+     0.6.3-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+python3-blessings:
+  Installed: (none)
+  Candidate: 1.7-1
+  Version table:
+     1.7-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+chromium-headless-shell:
+  Installed: (none)
+  Candidate: 156.0.8078.149-1~deb12u1
+  Version table:
+     156.0.8078.149-1~deb12u1 500
+        500 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages
+     150.0.7871.100-1~deb12u1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+endless-sky:
+  Installed: (none)
+  Candidate: 0.9.8-1.2
+  Version table:
+     0.9.8-1.2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+endless-sky-data:
+  Installed: (none)
+  Candidate: 0.9.8-1.2
+  Version table:
+     0.9.8-1.2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+endless-sky-high-dpi:
+  Installed: (none)
+  Candidate: 0.9.8-1
+  Version table:
+     0.9.8-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+endlessh:
+  Installed: (none)
+  Candidate: 1.1-5+b1
+  Version table:
+     1.1-5+b1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+gir1.2-endless-0:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-3
+  Version table:
+     0~git20230107+ds-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libendless-0-0:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-3
+  Version table:
+     0~git20230107+ds-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libendless-0-common:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-3
+  Version table:
+     0~git20230107+ds-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libendless-bin:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-3
+  Version table:
+     0~git20230107+ds-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libendless-dev:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-3
+  Version table:
+     0~git20230107+ds-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libendless-doc:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-3
+  Version table:
+     0~git20230107+ds-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+fbless:
+  Installed: (none)
+  Candidate: 0.2.3-5
+  Version table:
+     0.2.3-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+gitless:
+  Installed: (none)
+  Candidate: 0.8.8-4
+  Version table:
+     0.8.8-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+gkrellmwireless:
+  Installed: (none)
+  Candidate: 2.0.3-2
+  Version table:
+     2.0.3-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+golang-github-alessio-shellescape-dev:
+  Installed: (none)
+  Candidate: 1.4.1-3
+  Version table:
+     1.4.1-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+golang-github-rootless-containers-proto-dev:
+  Installed: (none)
+  Candidate: 0.1.2-2
+  Version table:
+     0.1.2-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libgvars3-headless0:
+  Installed: (none)
+  Candidate: 0.0~git20220105194034.62f5a78-3
+  Version table:
+     0.0~git20220105194034.62f5a78-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+herculesstudio:
+  Installed: (none)
+  Candidate: 1.5.0-6
+  Version table:
+     1.5.0-6 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+default-jdk-headless:
+  Installed: (none)
+  Candidate: 2:1.17-74
+  Version table:
+     2:1.17-74 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+default-jre-headless:
+  Installed: (none)
+  Candidate: 2:1.17-74
+  Version table:
+     2:1.17-74 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+less:
+  Installed: 590-2.1~deb12u2
+  Candidate: 590-2.1~deb12u2
+  Version table:
+ *** 590-2.1~deb12u2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+        500 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages
+        100 /var/lib/dpkg/status
+libjs-less:
+  Installed: (none)
+  Candidate: 3.13.0+dfsg-11
+  Version table:
+     3.13.0+dfsg-11 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+node-less:
+  Installed: (none)
+  Candidate: 3.13.0+dfsg-11
+  Version table:
+     3.13.0+dfsg-11 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libcss-lessp-perl:
+  Installed: (none)
+  Candidate: 0.86-3
+  Version table:
+     0.86-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+liblessen-java:
+  Installed: (none)
+  Candidate: 1.0-2
+  Version table:
+     1.0-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libmoosex-blessed-reconstruct-perl:
+  Installed: (none)
+  Candidate: 1.01-1
+  Version table:
+     1.01-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+librnd3-hid-lesstif:
+  Installed: (none)
+  Candidate: 3.2.2-1
+  Version table:
+     3.2.2-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libtest-exception-lessclever-perl:
+  Installed: (none)
+  Candidate: 0.009-4
+  Version table:
+     0.009-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libtest-skip-unlessexistsexecutable-perl:
+  Installed: (none)
+  Candidate: 0.041-2
+  Version table:
+     0.041-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+musescore-general-soundfont-lossless:
+  Installed: (none)
+  Candidate: 0.2.1-1
+  Version table:
+     0.2.1-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+node-caseless:
+  Installed: (none)
+  Candidate: 0.12.1-2
+  Version table:
+     0.12.1-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+node-less-loader:
+  Installed: (none)
+  Candidate: 11.1.0+~2.0.5-4
+  Version table:
+     11.1.0+~2.0.5-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+node-less-plugin-clean-css:
+  Installed: (none)
+  Candidate: 1.5.1-4
+  Version table:
+     1.5.1-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+openjdk-17-jdk-headless:
+  Installed: (none)
+  Candidate: 17.0.21.1+2-1~deb12u1
+  Version table:
+     17.0.21.1+2-1~deb12u1 500
+        500 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages
+     17.0.19+10-1~deb12u2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+openjdk-17-jre-headless:
+  Installed: (none)
+  Candidate: 17.0.21.1+2-1~deb12u1
+  Version table:
+     17.0.21.1+2-1~deb12u1 500
+        500 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages
+     17.0.19+10-1~deb12u2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+elpa-orderless:
+  Installed: (none)
+  Candidate: 1.0-1
+  Version table:
+     1.0-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+pcb-lesstif:
+  Installed: (none)
+  Candidate: 1:4.2.2-1+b1
+  Version table:
+     1:4.2.2-1+b1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libpgpainless-cli-java:
+  Installed: (none)
+  Candidate: 1.3.16-1
+  Version table:
+     1.3.16-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libpgpainless-cli-java-doc:
+  Installed: (none)
+  Candidate: 1.3.16-1
+  Version table:
+     1.3.16-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libpgpainless-core-java:
+  Installed: (none)
+  Candidate: 1.3.16-1
+  Version table:
+     1.3.16-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libpgpainless-core-java-doc:
+  Installed: (none)
+  Candidate: 1.3.16-1
+  Version table:
+     1.3.16-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libpgpainless-sop-java:
+  Installed: (none)
+  Candidate: 1.3.16-1
+  Version table:
+     1.3.16-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libpgpainless-sop-java-doc:
+  Installed: (none)
+  Candidate: 1.3.16-1
+  Version table:
+     1.3.16-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+pgpainless-cli:
+  Installed: (none)
+  Candidate: 1.3.16-1
+  Version table:
+     1.3.16-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+python3-blessed:
+  Installed: (none)
+  Candidate: 1.19.1-1
+  Version table:
+     1.19.1-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+python3-lesscpy:
+  Installed: (none)
+  Candidate: 0.15.0+ds-0.1
+  Version table:
+     0.15.0+ds-0.1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+python3-moreorless:
+  Installed: (none)
+  Candidate: 0.4.0-2
+  Version table:
+     0.4.0-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+python-restless-doc:
+  Installed: (none)
+  Candidate: 2.2.0-2
+  Version table:
+     2.2.0-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+python3-restless:
+  Installed: (none)
+  Candidate: 2.2.0-2
+  Version table:
+     2.2.0-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+golang-github-rootless-containers-rootlesskit-dev:
+  Installed: (none)
+  Candidate: 1.1.0-1
+  Version table:
+     1.1.0-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+rootlesskit:
+  Installed: (none)
+  Candidate: 1.1.0-1+b4
+  Version table:
+     1.1.0-1+b4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+ruby-seamless-database-pool:
+  Installed: (none)
+  Candidate: 1.0.20-4
+  Version table:
+     1.0.20-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+librust-copyless-dev:
+  Installed: (none)
+  Candidate: 0.1.5-1
+  Version table:
+     0.1.5-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+librust-encoding-rs-dev:
+  Installed: (none)
+  Candidate: 0.8.31-2
+  Version table:
+     0.8.31-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+suckless-tools:
+  Installed: (none)
+  Candidate: 47-1
+  Version table:
+     47-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+weechat-headless:
+  Installed: (none)
+  Candidate: 3.8-1
+  Version table:
+     3.8-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+wireless-regdb:
+  Installed: (none)
+  Candidate: 2026.09.03-1~deb12u1
+  Version table:
+     2026.09.03-1~deb12u1 500
+        500 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages
+     2026.05.30-1~deb12u1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+wireless-tools:
+  Installed: (none)
+  Candidate: 30~pre9-14
+  Version table:
+     30~pre9-14 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+xless:
+  Installed: (none)
+  Candidate: 1.7-14.4
+  Version table:
+     1.7-14.4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages

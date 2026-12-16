@@ -1,0 +1,21 @@
+NOTE: This is only a simulation!
+      apt-get needs root privileges for real execution.
+      Keep also in mind that locking is deactivated,
+      so don't depend on the relevance to the real current situation!
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following packages were automatically installed and are no longer required:
+  cpio krb5-locales libexpat1 libgssapi-krb5-2 libicu74 libk5crypto3
+  libkeyutils1 libkrb5-3 libkrb5support0 libnsl2 libpython3-stdlib
+  libpython3.12-minimal libpython3.12-stdlib libreadline8t64 libsasl2-2
+  libsasl2-modules libsasl2-modules-db libsqlite3-0 libtirpc-common
+  libtirpc3t64 media-types netbase python3 python3-minimal python3.12
+  python3.12-minimal readline-common ssl-cert tzdata
+Use 'apt autoremove' to remove them.
+The following packages will be REMOVED:
+  postfix
+0 upgraded, 0 newly installed, 1 to remove and 15 not upgraded.
+1 not fully installed or removed.
+Remv postfix [3.8.6-1ubuntu0.1]
+Conf hello (2.10-3build1 Ubuntu:24.04/noble [amd64])

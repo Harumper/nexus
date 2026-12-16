@@ -1,0 +1,3 @@
+hello - example package based on GNU hello
+hello-traditional - example package not using any helper package
+ruby-mixlib-shellout - mixin library for subprocess management, output collection

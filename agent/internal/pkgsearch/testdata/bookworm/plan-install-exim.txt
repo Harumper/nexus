@@ -1,0 +1,60 @@
+NOTE: This is only a simulation!
+      apt-get needs root privileges for real execution.
+      Keep also in mind that locking is deactivated,
+      so don't depend on the relevance to the real current situation!
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following packages were automatically installed and are no longer required:
+  cpio libexpat1 libgpm2 libicu72 libncursesw6 libpython3-stdlib
+  libpython3.11-minimal libpython3.11-stdlib libreadline8 libsasl2-2
+  libsasl2-modules libsasl2-modules-db libsqlite3-0 media-types python3
+  python3-minimal python3.11 python3.11-minimal readline-common ssl-cert
+Use 'apt autoremove' to remove them.
+The following additional packages will be installed:
+  bsd-mailx cron cron-daemon-common exim4-base exim4-config libbsd0
+  libevent-2.1-7 libgnutls-dane0 libidn12 liblockfile-bin liblockfile1
+  libunbound8 psmisc sensible-utils
+Suggested packages:
+  anacron logrotate checksecurity exim4-doc-html | exim4-doc-info eximon4 file
+  spf-tools-perl swaks dns-root-data
+The following packages will be REMOVED:
+  postfix
+The following NEW packages will be installed:
+  bsd-mailx cron cron-daemon-common exim4-base exim4-config exim4-daemon-light
+  libbsd0 libevent-2.1-7 libgnutls-dane0 libidn12 liblockfile-bin liblockfile1
+  libunbound8 psmisc sensible-utils
+0 upgraded, 15 newly installed, 1 to remove and 16 not upgraded.
+1 not fully installed or removed.
+Remv postfix [3.7.11-0+deb12u1]
+Inst cron-daemon-common (3.0pl1-162 Debian:12.15/oldstable [all])
+Inst sensible-utils (0.0.17+nmu1 Debian:12.15/oldstable [all])
+Conf cron-daemon-common (3.0pl1-162 Debian:12.15/oldstable [all])
+Inst cron (3.0pl1-162 Debian:12.15/oldstable [amd64])
+Inst liblockfile-bin (1.17-1+b1 Debian:12.15/oldstable [amd64])
+Inst exim4-config (4.96-15+deb12u12 Debian-Security:12/oldstable-security [all])
+Inst exim4-base (4.96-15+deb12u12 Debian-Security:12/oldstable-security [amd64])
+Inst libevent-2.1-7 (2.1.12-stable-8+deb12u1 Debian-Security:12/oldstable-security [amd64])
+Inst libunbound8 (1.17.1-2+deb12u4 Debian:12.15/oldstable [amd64])
+Inst libgnutls-dane0 (3.7.9-2+deb12u7 Debian:12.15/oldstable, Debian-Security:12/oldstable-security [amd64])
+Inst libidn12 (1.41-1 Debian:12.15/oldstable [amd64])
+Inst exim4-daemon-light (4.96-15+deb12u12 Debian-Security:12/oldstable-security [amd64])
+Inst libbsd0 (0.11.7-2 Debian:12.15/oldstable [amd64])
+Inst liblockfile1 (1.17-1+b1 Debian:12.15/oldstable [amd64])
+Inst bsd-mailx (8.1.2-0.20220412cvs-1 Debian:12.15/oldstable [amd64])
+Inst psmisc (23.6-1 Debian:12.15/oldstable [amd64])
+Conf sensible-utils (0.0.17+nmu1 Debian:12.15/oldstable [all])
+Conf cron (3.0pl1-162 Debian:12.15/oldstable [amd64])
+Conf liblockfile-bin (1.17-1+b1 Debian:12.15/oldstable [amd64])
+Conf exim4-config (4.96-15+deb12u12 Debian-Security:12/oldstable-security [all])
+Conf exim4-base (4.96-15+deb12u12 Debian-Security:12/oldstable-security [amd64])
+Conf libevent-2.1-7 (2.1.12-stable-8+deb12u1 Debian-Security:12/oldstable-security [amd64])
+Conf libunbound8 (1.17.1-2+deb12u4 Debian:12.15/oldstable [amd64])
+Conf libgnutls-dane0 (3.7.9-2+deb12u7 Debian:12.15/oldstable, Debian-Security:12/oldstable-security [amd64])
+Conf libidn12 (1.41-1 Debian:12.15/oldstable [amd64])
+Conf exim4-daemon-light (4.96-15+deb12u12 Debian-Security:12/oldstable-security [amd64])
+Conf libbsd0 (0.11.7-2 Debian:12.15/oldstable [amd64])
+Conf liblockfile1 (1.17-1+b1 Debian:12.15/oldstable [amd64])
+Conf bsd-mailx (8.1.2-0.20220412cvs-1 Debian:12.15/oldstable [amd64])
+Conf psmisc (23.6-1 Debian:12.15/oldstable [amd64])
+Conf hello (2.10-3 Debian:12.15/oldstable [amd64])

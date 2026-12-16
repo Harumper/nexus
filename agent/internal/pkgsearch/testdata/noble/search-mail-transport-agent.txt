@@ -1,0 +1,10 @@
+exim4-daemon-heavy - Exim MTA (v4) daemon with extended features, including exiscan-acl
+exim4-daemon-light - lightweight Exim MTA (v4) daemon
+postfix - High-performance mail transport agent
+dma - lightweight mail transport agent
+esmtp-run - user configurable relay-only MTA - the regular MTA
+msmtp-mta - light SMTP client with support for server profiles - the regular MTA
+nullmailer - simple relay-only mail transport agent
+opensmtpd - secure, reliable, lean, and easy-to configure SMTP server
+sendmail-bin - powerful, efficient, and scalable Mail Transport Agent
+ssmtp - extremely simple MTA to get mail off the system to a mail hub

@@ -1,0 +1,256 @@
+Package: libelf1t64
+Source: elfutils
+Priority: important
+Section: libs
+Installed-Size: 204
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Version: 0.190-1.1ubuntu0.2
+Replaces: libelf1
+Provides: libelf1 (= 0.190-1.1ubuntu0.2)
+Depends: libc6 (>= 2.38), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.1.4)
+Breaks: libelf1 (<< 0.190-1.1ubuntu0.2)
+Filename: pool/main/e/elfutils/libelf1t64_0.190-1.1ubuntu0.2_amd64.deb
+Size: 58042
+MD5sum: d8273cf28ea711832adf1cffbd3fa8a9
+SHA1: 4146e5d6809b2c6a2d2fe433def834c7cc76d306
+SHA256: 5c801e4dcaa377b8d122f55551d9a1b846c75f126608ab053636c1472b44a008
+SHA512: 0f841242fab6c1bd1fa3354c2f70628cbfa77ea620717ec7a72aeb1ac44da80f953943bfc6bfdc93c34a6a9dd9b8f2d8cceb7be1b8e2cc5094b2aa6b86f013f3
+Homepage: https://sourceware.org/elfutils/
+Description: library to read and write ELF files
+Description-md5: 0e9f703e8803a8baa9314c41c8b7ee96
+Multi-Arch: same
+Original-Maintainer: Debian Elfutils Maintainers <debian-gcc@lists.debian.org>
+Origin: Ubuntu
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+Task: cloud-minimal, minimal, server-minimal
+
+Package: libbpf1
+Architecture: amd64
+Version: 1:1.3.0-2build2
+Multi-Arch: same
+Priority: important
+Section: libs
+Source: libbpf (1.3.0-2build2)
+Origin: Ubuntu
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Sudip Mukherjee <sudipm.mukherjee@gmail.com>
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+Installed-Size: 416
+Depends: libc6 (>= 2.38), libelf1t64 (>= 0.144), zlib1g (>= 1:1.2.3.3)
+Filename: pool/main/libb/libbpf/libbpf1_1.3.0-2build2_amd64.deb
+Size: 165734
+MD5sum: fb5ebd5287938810216c0908ec0da7c7
+SHA1: a1fc2db8d0c78ca2455c32f5bfd5c42951a3b539
+SHA256: 5654cbb145c2b299472cd208dd06c7dc09bf06cad4c4663fc42a865a51a0d96f
+SHA512: cdc16f37ff92b52844aa250c2481ea6798ca8967b21e6a051e2df7d03c61467f97282c03b1204c56301109839f318673cb445577e92727fd668f46ca37d0c8cf
+Description: eBPF helper library (shared library)
+Description-md5: 9e65db5c450ca9fddd236083a364e366
+Task: cloud-minimal, minimal, server-minimal
+
+Package: libmnl0
+Architecture: amd64
+Version: 1.0.5-2build1
+Multi-Arch: same
+Priority: important
+Section: libs
+Source: libmnl
+Origin: Ubuntu
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian Netfilter Packaging Team <pkg-netfilter-team@lists.alioth.debian.org>
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+Installed-Size: 46
+Depends: libc6 (>= 2.14)
+Filename: pool/main/libm/libmnl/libmnl0_1.0.5-2build1_amd64.deb
+Size: 12272
+MD5sum: 33e697229fc1748767cbaee984e5807f
+SHA1: c33cae2dc2850433a7e46ce6e24010862d121552
+SHA256: 5170658bf0eaf54a8c7d53061ca6b47a6cf33a83543a75fa521de7046cb7197a
+SHA512: 8a99f81eb312ea6c7baf5586e8d81acff9b5bfc08ac68c689baeaef74750bbc6017542f39a5cc96e395355e6d7c4e4b21290af42ffc6917c6944e08a133b994a
+Homepage: https://netfilter.org/projects/libmnl/
+Description: minimalistic Netlink communication library
+Description-md5: 6e8dc655315a40a8d6d0cab77a49b003
+Task: cloud-minimal, minimal, server-minimal
+
+Package: libxtables12
+Architecture: amd64
+Version: 1.8.10-3ubuntu2
+Multi-Arch: same
+Priority: important
+Section: libs
+Source: iptables
+Origin: Ubuntu
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian Netfilter Packaging Team <pkg-netfilter-team@lists.alioth.debian.org>
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+Installed-Size: 103
+Depends: libc6 (>= 2.34)
+Filename: pool/main/i/iptables/libxtables12_1.8.10-3ubuntu2_amd64.deb
+Size: 35704
+MD5sum: e31c7a510e4389d441944ea860637335
+SHA1: a8a0312dc85f72148bab713d1929e1e3501b5b38
+SHA256: c94063499d1b0b336f39607107efb7de95d52a5d4e7e6a9368a5f7308f05b714
+SHA512: b8404ec52126e31f58aa9351315191f05af0458fbd4d7fccfead7edbbc41d79d97ffda749de53a78da286343c6e36af3dc7855eb1370d63b2818746114ff64d2
+Homepage: https://www.netfilter.org/
+Description: netfilter xtables library
+Description-md5: e6f38743b8298f7d8d5062979674cafb
+Task: cloud-minimal, minimal, server-minimal
+
+Package: libcap2-bin
+Source: libcap2
+Priority: important
+Section: utils
+Installed-Size: 136
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Version: 1:2.66-5ubuntu2.4
+Recommends: libpam-cap
+Replaces: libcap-bin
+Depends: libc6 (>= 2.38), libcap2 (>= 1:2.63)
+Breaks: libcap-bin
+Filename: pool/main/libc/libcap2/libcap2-bin_2.66-5ubuntu2.4_amd64.deb
+Size: 34134
+MD5sum: bf267a637caa07de54b162c2ebb6ecb9
+SHA1: 84e3be5b8ee05d7cb79bb0e2d2b9db27f89a13f3
+SHA256: a8c875e1711a7a101e995814e6500c826cb658551660ef967ec15fbda79a3997
+SHA512: 790c5fd76b260058ca30c3ee92c365f009e9de2611e21ca4306ad7fa92757fdb94ce23bd292483a6d81db7e3953f38bfa1f5c1ab117835bad78fc0ec67727ebe
+Homepage: https://sites.google.com/site/fullycapable/
+Description: POSIX 1003.1e capabilities (utilities)
+Description-md5: f223f06c6e812dc45d4b21cbd8163d36
+Multi-Arch: foreign
+Original-Maintainer: Christian Kastner <ckk@debian.org>
+Origin: Ubuntu
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+Task: cloud-minimal, minimal, server-minimal
+
+Package: iproute2
+Priority: important
+Section: net
+Installed-Size: 3033
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Version: 6.1.0-1ubuntu6.4
+Recommends: libatm1t64 (>= 2.4.1-17~)
+Replaces: iproute
+Suggests: iproute2-doc, python3:any
+Provides: arpd
+Depends: debconf (>= 0.5) | debconf-2.0, libbpf1 (>= 1:0.6.0), libc6 (>= 2.38), libcap2 (>= 1:2.10), libdb5.3t64, libelf1t64 (>= 0.131), libmnl0 (>= 1.0.3-4~), libselinux1 (>= 3.1~), libxtables12 (>= 1.6.0+snapshot20161117), libcap2-bin
+Conflicts: arpd, iproute (<< 20130000-1)
+Filename: pool/main/i/iproute2/iproute2_6.1.0-1ubuntu6.4_amd64.deb
+Size: 1119922
+MD5sum: 370e0dfc85a3b54a8593f57847e8c952
+SHA1: c28c9962aeab96174a17eff54b5aa1accbd63e0c
+SHA256: f6c91ec6dba02f8965c88f901205c7db72bc8bf38ef1fdfaaee51030dfa145ea
+SHA512: fa6638e7a8a9bb9e292df7749cbc56d1604f8bc201e35058d4f0696f80af255b7cd9946c178f694ebc21bff3b94877e3137d71cf5c716e9c2b61bf9230ccb4c4
+Homepage: https://wiki.linuxfoundation.org/networking/iproute2
+Description: networking and traffic control tools
+Description-md5: d10cc46ca4a9e5489b7d2c879fcfba17
+Multi-Arch: foreign
+Original-Maintainer: Debian Kernel Team <debian-kernel@lists.debian.org>
+Origin: Ubuntu
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+Task: cloud-minimal, minimal, server-minimal
+
+Package: libatm1t64
+Architecture: amd64
+Version: 1:2.5.1-5.1build1
+Multi-Arch: same
+Priority: important
+Section: libs
+Source: linux-atm
+Origin: Ubuntu
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Original-Maintainer: Debian QA Group <packages@qa.debian.org>
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+Installed-Size: 113
+Provides: libatm1 (= 1:2.5.1-5.1build1)
+Depends: libc6 (>= 2.34)
+Breaks: libatm1 (<< 1:2.5.1-5.1build1)
+Replaces: libatm1
+Filename: pool/main/l/linux-atm/libatm1t64_2.5.1-5.1build1_amd64.deb
+Size: 22860
+MD5sum: 91e88776f60537dacf230b785cdbb432
+SHA1: 5e07cae7f9ea4ffa8074d5b57e5779534997870c
+SHA256: cb9efeb5bdc514b217f436aa86978908f1b3895a72fa50213f6b94f0d52e4811
+SHA512: f8ba159424cdc4a473518531f3408881fe9f0b3d1b5020b6920acc357d94132f26c9863c8b18befa12c4cc5f65109dd6257fca0beb20f3e4b569e4b4e4f699a2
+Homepage: http://linux-atm.sourceforge.net/
+Description: shared library for ATM (Asynchronous Transfer Mode)
+Description-md5: f31a6a0202925696ffa68472e483852e
+Task: minimal
+
+Package: libpam-cap
+Source: libcap2
+Priority: important
+Section: libs
+Installed-Size: 57
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Version: 1:2.66-5ubuntu2.4
+Replaces: libcap2-bin (<< 1:2.66-1)
+Depends: libpam-runtime (>= 1.1.3-2~), libc6 (>= 2.7), libcap2 (>= 1:2.63), libpam0g (>= 0.99.7.1)
+Breaks: libcap2-bin (<< 1:2.66-1)
+Filename: pool/main/libc/libcap2/libpam-cap_2.66-5ubuntu2.4_amd64.deb
+Size: 12458
+MD5sum: 7fd0443bc280e73e9f118e14381c19b2
+SHA1: 34ce484cca1807e4d34cc47e06601015dfd1996a
+SHA256: d25dfd8aca462788683f3d98b1b1867d58969f331e88608a73953254ed75d5ed
+SHA512: 03f6eb80081f97a0dc1037e1d424113d1dadff01ee6f811b6324ef22f97e042a0d31a2a26f28827430b6791e479da1e36126f767a2d21ab0755bb9870ae1a509
+Homepage: https://sites.google.com/site/fullycapable/
+Description: POSIX 1003.1e capabilities (PAM module)
+Description-md5: c481c3648554442cc6a66d0b34d0d8f6
+Multi-Arch: same
+Original-Maintainer: Christian Kastner <ckk@debian.org>
+Origin: Ubuntu
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+Task: minimal
+
+Package: nginx-common
+Source: nginx
+Priority: optional
+Section: httpd
+Installed-Size: 242
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: all
+Version: 1.24.0-2ubuntu7.23
+Replaces: nginx (<< 1.22.1-8)
+Suggests: fcgiwrap, nginx-doc, ssl-cert
+Depends: debconf (>= 0.5) | debconf-2.0
+Breaks: nginx (<< 1.22.1-8)
+Filename: pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.23_all.deb
+Size: 46434
+MD5sum: 3b28c688ce0184be0f75be361e12bff2
+SHA1: f45dba4e429c64e0114f6061ef58a28bc86f8995
+SHA256: f42c5732fd61d6e61b4b6ff6c9b5b63809a500a5cf9664f33f038f28c17cb268
+SHA512: d2e28597e2eafcd709e78d543179bf1c3e3cafaf283475e28e94ea3aa6d92f4bf2ce57436ef5e4670fb78f631296c39b99ce8d580ffbe7a026daf1cb301437a4
+Homepage: https://nginx.org
+Description: small, powerful, scalable web/proxy server - common files
+Description-md5: 9e23931d84d07adbee5412aefdad8a90
+Multi-Arch: foreign
+Original-Maintainer: Debian Nginx Maintainers <pkg-nginx-maintainers@alioth-lists.debian.net>
+Origin: Ubuntu
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+
+Package: nginx
+Priority: optional
+Section: web
+Installed-Size: 1324
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Version: 1.24.0-2ubuntu7.23
+Replaces: nginx-core (<< 1.22.1-6~), nginx-extras (<< 1.22.1-6~), nginx-light (<< 1.22.1-6~)
+Provides: httpd, httpd-cgi, nginx-abi-1.24.0-1
+Depends: libc6 (>= 2.34), libcrypt1 (>= 1:4.1.0), libpcre2-8-0 (>= 10.22), libssl3t64 (>= 3.0.0), zlib1g (>= 1:1.1.4), iproute2, nginx-common (= 1.24.0-2ubuntu7.23)
+Breaks: nginx-core (<< 1.22.1-6~), nginx-extras (<< 1.22.1-6~), nginx-light (<< 1.22.1-6~)
+Filename: pool/main/n/nginx/nginx_1.24.0-2ubuntu7.23_amd64.deb
+Size: 525702
+MD5sum: b4226add6949f2f95b98e3cfa69db8c4
+SHA1: 510aeee3c9dc22a3f2c7c9078a5f5217310811e4
+SHA256: 55446abb0bdac0866b0d0d8df09cdee2ebcd575e89b985531329bf19b89615d3
+SHA512: b46de793f03c46cae3872e9dc7628116438b052b167163383f2fcf0bedae6a72ce9f9b23995a3e31f44468d3b9f33a0d5aed267582c63332064f44f93070712a
+Homepage: https://nginx.org
+Description: small, powerful, scalable web/proxy server
+Description-md5: cb534cf82475d3e706f730549c99229f
+Original-Maintainer: Debian Nginx Maintainers <pkg-nginx-maintainers@alioth-lists.debian.net>
+Origin: Ubuntu
+Bugs: https://bugs.launchpad.net/ubuntu/+filebug
+

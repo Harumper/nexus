@@ -224,3 +224,46 @@ func TestSafeApt_RealApt(t *testing.T) {
 		os.WriteFile(p, []byte("SUCCESS "+strconv.FormatBool(res.Success)+"\nSTEP "+res.FailedStep+"\nERROR "+res.Error+"\nLOG\n"+string(lg)), 0o644)
 	}
 }
+
+// PKG-SEARCH — the plan the UI shows is the simulation of the very step the
+// task runs, and SAFE-APT's verdict on it is checkAptPlan's.
+func TestPlanSimArgv_IsTheTaskStepSimulated(t *testing.T) {
+	for _, c := range []struct{ op, typ string }{{"install", "pkg-install"}, {"remove", "pkg-remove"}} {
+		want := simulateStep(taskSteps(&TaskMeta{Type: c.typ, Packages: []string{"nginx"}})[0]).argv
+		got := PlanSimArgv(c.op, "nginx")
+		if strings.Join(got, " ") != strings.Join(want, " ") || got[1] != "-s" {
+			t.Errorf("%s: %q, want %q", c.op, got, want)
+		}
+		for _, a := range got {
+			if a == "-y" {
+				t.Errorf("%s: -y in a simulation", c.op)
+			}
+		}
+	}
+	for _, bad := range [][2]string{{"purge", "nginx"}, {"install", "-oDPkg::Pre-Invoke::=id"}, {"install", "Nginx"}, {"", "x"}, {"remove", ""}} {
+		if PlanSimArgv(bad[0], bad[1]) != nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}
+
+func TestPlanVerdict_SameRulesAsTheTask(t *testing.T) {
+	sim := "Remv sudo [1.9]\n"
+	if r, c := PlanVerdict("remove", "sudo", sim, "6.8.0-1"); strings.Join(r, ",") != "sudo" || strings.Join(c, ",") != "sudo" {
+		t.Errorf("sudo: %v %v", r, c)
+	}
+	// a service package asked for: SAFE-APT lets it through (the backend's isCritical decides)
+	if r, _ := PlanVerdict("remove", "nginx", "Remv nginx [1]\n", "6.8.0-1"); len(r) != 0 {
+		t.Errorf("nginx: %v", r)
+	}
+	// removed along an install: always refused
+	if r, _ := PlanVerdict("install", "foo", "Remv openssh-server [1]\nInst foo (1 x [amd64])\n", "6.8.0-1"); strings.Join(r, ",") != "openssh-server" {
+		t.Errorf("install foo: %v", r)
+	}
+	if r, _ := PlanVerdict("remove", "linux-image-6.8.0-1", "Remv linux-image-6.8.0-1 [1]\n", "6.8.0-1"); len(r) != 1 {
+		t.Errorf("running kernel: %v", r)
+	}
+	if r, _ := PlanVerdict("remove", "x", "WARNING: The following essential packages will be removed.\nRemv x [1]\n", ""); strings.Join(r, ",") != "essential packages" {
+		t.Errorf("essential: %v", r)
+	}
+}

@@ -1,0 +1,19 @@
+hello:
+  Installed: 2.10-5build1
+  Candidate: 2.10-5build1
+  Version table:
+ *** 2.10-5build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+        100 /var/lib/dpkg/status
+nwg-hello:
+  Installed: (none)
+  Candidate: 0.4.2-1
+  Version table:
+     0.4.2-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+ruby-mixlib-shellout:
+  Installed: (none)
+  Candidate: 3.2.5-2
+  Version table:
+     3.2.5-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages

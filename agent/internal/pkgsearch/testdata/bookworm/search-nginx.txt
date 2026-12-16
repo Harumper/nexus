@@ -1,0 +1,53 @@
+golang-github-nginxinc-nginx-plus-go-client-dev - client for NGINX Plus API for Go (library)
+libnginx-mod-http-auth-pam - PAM authentication module for Nginx
+libnginx-mod-http-brotli-filter - Brotli lossless compression support for Nginx - filter
+libnginx-mod-http-brotli-static - Brotli lossless compression support for Nginx - static
+libnginx-mod-http-cache-purge - Purge content from Nginx caches
+libnginx-mod-http-dav-ext - WebDAV missing commands support for Nginx
+libnginx-mod-http-echo - Bring echo and more shell style goodies to Nginx
+libnginx-mod-http-fancyindex - Fancy indexes module for the Nginx
+libnginx-mod-http-geoip2 - GeoIP2 HTTP module for Nginx
+libnginx-mod-stream-geoip2 - GeoIP2 Stream module for Nginx
+libnginx-mod-http-headers-more-filter - Set and clear input and output headers for Nginx
+libnginx-mod-http-lua - Lua module for Nginx
+libnginx-mod-http-memc - Extended memcached commands module for Nginx
+libnginx-mod-http-modsecurity - WAF module for Nginx
+libnginx-mod-http-ndk - Nginx Development Kit module
+libnginx-mod-http-ndk-dev - Nginx Development Kit module - development files
+libnginx-mod-http-set-misc - Extended rewrite directives module for Nginx
+libnginx-mod-http-srcache-filter - Transparent caching layer for Nginx
+libnginx-mod-http-subs-filter - Substitution filter module for Nginx
+libnginx-mod-http-uploadprogress - Upload progress system for Nginx
+libnginx-mod-http-upstream-fair - Nginx Upstream Fair Proxy Load Balancer
+libnginx-mod-http-js - JavaScript HTTP module for Nginx
+libnginx-mod-stream-js - JavaScript Stream module for Nginx
+libnginx-mod-nchan - Fast, flexible pub/sub server for Nginx
+libnginx-mod-rtmp - RTMP support for Nginx
+lua-nginx-cookie - Pure Lua cookie parser for the nginx embedded Lua language
+lua-nginx-dns - DNS resolver for the nginx embedded Lua language
+lua-nginx-kafka - Pure Lua Kafka producer for the nginx embedded Lua language
+lua-nginx-memcached - Pure Lua memcached client driver for the nginx embedded Lua language
+lua-nginx-redis - Pure Lua redis client driver for the nginx embedded Lua language
+lua-nginx-redis-connector - Connection utilities for lua-nginx-redis
+lua-nginx-string - String utilities for the nginx embedded Lua language
+lua-nginx-websocket - Lua websocket client driver for the nginx embedded Lua language
+libnginx-mod-http-geoip - GeoIP HTTP module for Nginx
+libnginx-mod-http-image-filter - HTTP image filter module for Nginx
+libnginx-mod-http-perl - Perl module for Nginx
+libnginx-mod-http-xslt-filter - XSLT Transformation module for Nginx
+libnginx-mod-mail - Mail module for Nginx
+libnginx-mod-stream - Stream module for Nginx
+libnginx-mod-stream-geoip - GeoIP Stream module for Nginx
+nginx - small, powerful, scalable web/proxy server
+nginx-common - small, powerful, scalable web/proxy server - common files
+nginx-core - nginx web/proxy server (standard version)
+nginx-dev - nginx web/proxy server - development headers
+nginx-doc - small, powerful, scalable web/proxy server - documentation
+nginx-extras - nginx web/proxy server (extended version)
+nginx-full - nginx web/proxy server (standard version with 3rd parties)
+nginx-light - nginx web/proxy server (basic version)
+nginx-confgen - nginx configuration file macro language and preprocessor
+elpa-nginx-mode - major mode for editing nginx config files
+prometheus-nginx-exporter - Prometheus exporter for NGINX webservers
+python3-certbot-nginx - Nginx plugin for Certbot
+tryton-server-nginx - Tryton application platform - Nginx integration

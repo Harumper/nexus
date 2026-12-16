@@ -99,6 +99,11 @@ var taskTypes = map[string]int{
 	"apt-diagnose": 2 * 60,
 	"apt-repair":   30 * 60,
 	"svc-restart":  15 * 60, // UPD-2e: systemctl restart of the units needrestart lists
+	// PKG-SEARCH — the plan shown before an install / remove, as root in a
+	// transient unit like the task itself (phasing); read-only (pkg_plan.go).
+	// Not a MachineTask: the backend waits for it (PLAN_WAIT_MS > this + the
+	// agent's taskGoneGrace — tested).
+	"pkg-plan": 90,
 }
 
 // LYNIS-AGENT — the fixed binaries of the read-only tasks (first one present).
@@ -209,6 +214,14 @@ func validateTask(typ, rid string, args []string) (*TaskMeta, error) {
 			}
 			m.Packages = append(m.Packages, n)
 		}
+	case "pkg-plan":
+		if len(args) != 2 || (args[0] != "install" && args[0] != "remove") {
+			return nil, fmt.Errorf("task: pkg-plan takes install|remove <package>")
+		}
+		if !pkgNameRe.MatchString(args[1]) {
+			return nil, fmt.Errorf("task: invalid package name: %q", args[1])
+		}
+		m.Target, m.Packages = args[0], []string{args[1]}
 	case "svc-restart":
 		units, err := validateUnits(args)
 		if err != nil {
@@ -499,6 +512,8 @@ func taskSteps(m *TaskMeta) []taskStep {
 		return aptRepairSteps(m)
 	case "svc-restart":
 		return svcRestartSteps(m)
+	case "pkg-plan":
+		return pkgPlanSteps(m)
 	case "apt-check":
 		// UPD-2c / APT-STABLE — fixed argv; apt-cache policy gets package
 		// names appended (aptcheck.PolicyNames: from the simulation and the
@@ -516,7 +531,7 @@ func taskSteps(m *TaskMeta) []taskStep {
 }
 
 func usesApt(typ string) bool {
-	return typ != "sysctl-apply" && typ != "script" && typ != "apt-check" && typ != "apt-diagnose" && typ != "apt-repair" && typ != "svc-restart" && !readOnlyTask(typ)
+	return typ != "sysctl-apply" && typ != "script" && typ != "apt-check" && typ != "apt-diagnose" && typ != "apt-repair" && typ != "svc-restart" && typ != "pkg-plan" && !readOnlyTask(typ)
 }
 
 func readOnlyTask(typ string) bool {
@@ -538,6 +553,9 @@ func runTaskSteps(m *TaskMeta, logf *os.File) *TaskResult {
 	}
 	if m.Type == "svc-restart" {
 		return runSvcRestart(m, logf)
+	}
+	if m.Type == "pkg-plan" {
+		return runPkgPlan(m, logf)
 	}
 	res := &TaskResult{RequestID: m.RequestID, Type: m.Type, Success: true, NeedRestart: []string{}, DpkgAudit: []string{}}
 	for _, st := range taskSteps(m) {

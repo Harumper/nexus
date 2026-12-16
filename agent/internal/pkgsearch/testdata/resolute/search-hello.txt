@@ -1,0 +1,3 @@
+hello - example package based on GNU hello
+nwg-hello - GTK3-based greeter for the greetd daemon
+ruby-mixlib-shellout - mixin library for subprocess management, output collection

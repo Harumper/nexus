@@ -1,0 +1,1274 @@
+g++:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-15:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1
+  Version table:
+     15.2.0-16ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-15-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross1
+  Version table:
+     15.2.0-16ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-15-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross1
+  Version table:
+     15.2.0-16ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-15-for-build:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1
+  Version table:
+     15.2.0-16ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-15-for-host:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1
+  Version table:
+     15.2.0-16ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-15-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross1
+  Version table:
+     15.2.0-16ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-15-multilib:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1
+  Version table:
+     15.2.0-16ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-15-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross1
+  Version table:
+     15.2.0-16ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-15-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross1
+  Version table:
+     15.2.0-16ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-15-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross1
+  Version table:
+     15.2.0-16ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-15-x86-64-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1
+  Version table:
+     15.2.0-16ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-for-build:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-for-host:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-multilib:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-x86-64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+g++-11:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2.2
+  Version table:
+     11.5.0-11ubuntu2.2 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     11.5.0-11ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2.1cross1
+  Version table:
+     11.5.0-11ubuntu2.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2cross1
+  Version table:
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-arc-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2cross1
+  Version table:
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2.1cross1
+  Version table:
+     11.5.0-11ubuntu2.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2.1cross1
+  Version table:
+     11.5.0-11ubuntu2.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2cross1
+  Version table:
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2.1cross1
+  Version table:
+     11.5.0-11ubuntu2.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2cross1
+  Version table:
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-multilib:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2.2
+  Version table:
+     11.5.0-11ubuntu2.2 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     11.5.0-11ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2.1cross1
+  Version table:
+     11.5.0-11ubuntu2.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2.1cross1
+  Version table:
+     11.5.0-11ubuntu2.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2cross1
+  Version table:
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2cross1
+  Version table:
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2cross1
+  Version table:
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2.1cross1
+  Version table:
+     11.5.0-11ubuntu2.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2cross1
+  Version table:
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2.1cross1
+  Version table:
+     11.5.0-11ubuntu2.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2cross1
+  Version table:
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2.1cross1
+  Version table:
+     11.5.0-11ubuntu2.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2cross1
+  Version table:
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2cross1
+  Version table:
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-11-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 11.5.0-11ubuntu2cross1
+  Version table:
+     11.5.0-11ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1.1
+  Version table:
+     12.5.0-9ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     12.5.0-9ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1.1cross1
+  Version table:
+     12.5.0-9ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1cross1
+  Version table:
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-arc-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1cross1
+  Version table:
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1.1cross1
+  Version table:
+     12.5.0-9ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1.1cross1
+  Version table:
+     12.5.0-9ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1cross1
+  Version table:
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1.1cross1
+  Version table:
+     12.5.0-9ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1cross1
+  Version table:
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-multilib:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1.1
+  Version table:
+     12.5.0-9ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     12.5.0-9ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1.1cross1
+  Version table:
+     12.5.0-9ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1.1cross1
+  Version table:
+     12.5.0-9ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1cross1
+  Version table:
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1cross1
+  Version table:
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1cross1
+  Version table:
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1.1cross1
+  Version table:
+     12.5.0-9ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1cross1
+  Version table:
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1.1cross1
+  Version table:
+     12.5.0-9ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1cross1
+  Version table:
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1.1cross1
+  Version table:
+     12.5.0-9ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1cross1
+  Version table:
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1cross1
+  Version table:
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-12-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 12.5.0-9ubuntu1cross1
+  Version table:
+     12.5.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1
+  Version table:
+     13.4.0-10ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1cross1
+  Version table:
+     13.4.0-10ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1cross1
+  Version table:
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-arc-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1cross1
+  Version table:
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1cross1
+  Version table:
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1cross1
+  Version table:
+     13.4.0-10ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-for-build:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1
+  Version table:
+     13.4.0-10ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-for-host:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1
+  Version table:
+     13.4.0-10ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1cross1
+  Version table:
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1cross1
+  Version table:
+     13.4.0-10ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-loongarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1cross1
+  Version table:
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1cross1
+  Version table:
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-multilib:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1
+  Version table:
+     13.4.0-10ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1cross1
+  Version table:
+     13.4.0-10ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1cross1
+  Version table:
+     13.4.0-10ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1cross1
+  Version table:
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1cross1
+  Version table:
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1cross1
+  Version table:
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1cross1
+  Version table:
+     13.4.0-10ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1cross1
+  Version table:
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1cross1
+  Version table:
+     13.4.0-10ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1cross1
+  Version table:
+     13.4.0-10ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1cross1
+  Version table:
+     13.4.0-10ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1cross1
+  Version table:
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1cross1
+  Version table:
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-x86-64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1.1
+  Version table:
+     13.4.0-10ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     13.4.0-10ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-13-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 13.4.0-10ubuntu1cross1
+  Version table:
+     13.4.0-10ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1
+  Version table:
+     14.3.0-14ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1cross1
+  Version table:
+     14.3.0-14ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1cross2
+  Version table:
+     14.3.0-14ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-arc-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1cross2
+  Version table:
+     14.3.0-14ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1cross2
+  Version table:
+     14.3.0-14ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1cross1
+  Version table:
+     14.3.0-14ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-for-build:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1
+  Version table:
+     14.3.0-14ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-for-host:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1
+  Version table:
+     14.3.0-14ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1cross2
+  Version table:
+     14.3.0-14ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1cross1
+  Version table:
+     14.3.0-14ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-loongarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1cross2
+  Version table:
+     14.3.0-14ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1cross2
+  Version table:
+     14.3.0-14ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-multilib:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1
+  Version table:
+     14.3.0-14ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1cross1
+  Version table:
+     14.3.0-14ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1cross1
+  Version table:
+     14.3.0-14ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1cross2
+  Version table:
+     14.3.0-14ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1cross2
+  Version table:
+     14.3.0-14ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1cross2
+  Version table:
+     14.3.0-14ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1cross1
+  Version table:
+     14.3.0-14ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1cross2
+  Version table:
+     14.3.0-14ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1cross1
+  Version table:
+     14.3.0-14ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1cross1
+  Version table:
+     14.3.0-14ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1cross1
+  Version table:
+     14.3.0-14ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1cross2
+  Version table:
+     14.3.0-14ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1cross2
+  Version table:
+     14.3.0-14ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-x86-64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1.1
+  Version table:
+     14.3.0-14ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     14.3.0-14ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-14-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 14.3.0-14ubuntu1cross2
+  Version table:
+     14.3.0-14ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross2
+  Version table:
+     15.2.0-16ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-arc-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross2
+  Version table:
+     15.2.0-16ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross2
+  Version table:
+     15.2.0-16ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross2
+  Version table:
+     15.2.0-16ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-loongarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross2
+  Version table:
+     15.2.0-16ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross2
+  Version table:
+     15.2.0-16ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross1
+  Version table:
+     15.2.0-16ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross1
+  Version table:
+     15.2.0-16ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross2
+  Version table:
+     15.2.0-16ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross2
+  Version table:
+     15.2.0-16ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross2
+  Version table:
+     15.2.0-16ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross1
+  Version table:
+     15.2.0-16ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross2
+  Version table:
+     15.2.0-16ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross2
+  Version table:
+     15.2.0-16ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross2
+  Version table:
+     15.2.0-16ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-15-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 15.2.0-16ubuntu1cross2
+  Version table:
+     15.2.0-16ubuntu1cross2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1
+  Version table:
+     16-20260322-1ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1cross1
+  Version table:
+     16-20260322-1ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1cross1
+  Version table:
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-arc-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1cross1
+  Version table:
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1cross1
+  Version table:
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1cross1
+  Version table:
+     16-20260322-1ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-for-build:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1
+  Version table:
+     16-20260322-1ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-for-host:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1
+  Version table:
+     16-20260322-1ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1cross1
+  Version table:
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1cross1
+  Version table:
+     16-20260322-1ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-loongarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1cross1
+  Version table:
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1cross1
+  Version table:
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-multilib:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1
+  Version table:
+     16-20260322-1ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1cross1
+  Version table:
+     16-20260322-1ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1cross1
+  Version table:
+     16-20260322-1ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1cross1
+  Version table:
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1cross1
+  Version table:
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1cross1
+  Version table:
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1cross1
+  Version table:
+     16-20260322-1ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1cross1
+  Version table:
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1cross1
+  Version table:
+     16-20260322-1ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1cross1
+  Version table:
+     16-20260322-1ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1cross1
+  Version table:
+     16-20260322-1ubuntu1.1cross1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1cross1
+  Version table:
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1cross1
+  Version table:
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-x86-64-linux-gnu:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1.1
+  Version table:
+     16-20260322-1ubuntu1.1 500
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     16-20260322-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-16-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 16-20260322-1ubuntu1cross1
+  Version table:
+     16-20260322-1ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-4ubuntu1
+  Version table:
+     4:15.2.0-4ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-arc-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-4ubuntu1
+  Version table:
+     4:15.2.0-4ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 4:15.2.0-4ubuntu1
+  Version table:
+     4:15.2.0-4ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-4ubuntu1
+  Version table:
+     4:15.2.0-4ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-loongarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-4ubuntu1
+  Version table:
+     4:15.2.0-4ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-4ubuntu1
+  Version table:
+     4:15.2.0-4ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-mingw-w64:
+  Installed: (none)
+  Candidate: 13.2.0-6ubuntu1+26.1
+  Version table:
+     13.2.0-6ubuntu1+26.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-mingw-w64-i686:
+  Installed: (none)
+  Candidate: 13.2.0-6ubuntu1+26.1
+  Version table:
+     13.2.0-6ubuntu1+26.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-mingw-w64-i686-posix:
+  Installed: (none)
+  Candidate: 13.2.0-6ubuntu1+26.1
+  Version table:
+     13.2.0-6ubuntu1+26.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-mingw-w64-i686-win32:
+  Installed: (none)
+  Candidate: 13.2.0-6ubuntu1+26.1
+  Version table:
+     13.2.0-6ubuntu1+26.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-mingw-w64-x86-64:
+  Installed: (none)
+  Candidate: 13.2.0-6ubuntu1+26.1
+  Version table:
+     13.2.0-6ubuntu1+26.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-mingw-w64-x86-64-posix:
+  Installed: (none)
+  Candidate: 13.2.0-6ubuntu1+26.1
+  Version table:
+     13.2.0-6ubuntu1+26.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-mingw-w64-x86-64-win32:
+  Installed: (none)
+  Candidate: 13.2.0-6ubuntu1+26.1
+  Version table:
+     13.2.0-6ubuntu1+26.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-4ubuntu1
+  Version table:
+     4:15.2.0-4ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-4ubuntu1
+  Version table:
+     4:15.2.0-4ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 4:15.2.0-4ubuntu1
+  Version table:
+     4:15.2.0-4ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-5ubuntu1
+  Version table:
+     4:15.2.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-4ubuntu1
+  Version table:
+     4:15.2.0-4ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-4ubuntu1
+  Version table:
+     4:15.2.0-4ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:15.2.0-4ubuntu1
+  Version table:
+     4:15.2.0-4ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+g++-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 4:15.2.0-4ubuntu1
+  Version table:
+     4:15.2.0-4ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libconfig++-dev:
+  Installed: (none)
+  Candidate: 1.7.3-2.1
+  Version table:
+     1.7.3-2.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libconfig++11:
+  Installed: (none)
+  Candidate: 1.7.3-2.1
+  Version table:
+     1.7.3-2.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libpng++-dev:
+  Installed: (none)
+  Candidate: 0.2.10-1build1
+  Version table:
+     0.2.10-1build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages

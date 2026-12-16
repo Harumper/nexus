@@ -1,0 +1,11 @@
+NOTE: This is only a simulation!
+      apt-get needs root privileges for real execution.
+      Keep also in mind that locking is deactivated,
+      so don't depend on the relevance to the real current situation!
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Package 'htop' is not installed, so not removed
+0 upgraded, 0 newly installed, 0 to remove and 16 not upgraded.
+1 not fully installed or removed.
+Conf hello (2.10-3 Debian:12.15/oldstable [amd64])

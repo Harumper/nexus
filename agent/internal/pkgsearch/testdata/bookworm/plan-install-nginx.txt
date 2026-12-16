@@ -1,0 +1,41 @@
+NOTE: This is only a simulation!
+      apt-get needs root privileges for real execution.
+      Keep also in mind that locking is deactivated,
+      so don't depend on the relevance to the real current situation!
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  iproute2 libatm1 libbpf1 libbsd0 libcap2-bin libelf1 libmnl0 libpam-cap
+  libxtables12 nginx-common
+Suggested packages:
+  iproute2-doc fcgiwrap nginx-doc
+The following NEW packages will be installed:
+  iproute2 libatm1 libbpf1 libbsd0 libcap2-bin libelf1 libmnl0 libpam-cap
+  libxtables12 nginx nginx-common
+0 upgraded, 11 newly installed, 0 to remove and 16 not upgraded.
+1 not fully installed or removed.
+Inst libelf1 (0.188-2.1 Debian:12.15/oldstable [amd64])
+Inst libbpf1 (1:1.1.2-0+deb12u1 Debian:12.15/oldstable [amd64])
+Inst libbsd0 (0.11.7-2 Debian:12.15/oldstable [amd64])
+Inst libmnl0 (1.0.4-3 Debian:12.15/oldstable [amd64])
+Inst libxtables12 (1.8.9-2 Debian:12.15/oldstable [amd64])
+Inst libcap2-bin (1:2.66-4+deb12u3+b1 Debian:12.15/oldstable [amd64])
+Inst iproute2 (6.1.0-3 Debian:12.15/oldstable [amd64])
+Inst libatm1 (1:2.5.1-4+b2 Debian:12.15/oldstable [amd64])
+Inst libpam-cap (1:2.66-4+deb12u3+b1 Debian:12.15/oldstable [amd64])
+Inst nginx-common (1.22.1-9+deb12u12 Debian-Security:12/oldstable-security [all])
+Inst nginx (1.22.1-9+deb12u12 Debian-Security:12/oldstable-security [amd64])
+Conf libelf1 (0.188-2.1 Debian:12.15/oldstable [amd64])
+Conf libbpf1 (1:1.1.2-0+deb12u1 Debian:12.15/oldstable [amd64])
+Conf libbsd0 (0.11.7-2 Debian:12.15/oldstable [amd64])
+Conf libmnl0 (1.0.4-3 Debian:12.15/oldstable [amd64])
+Conf libxtables12 (1.8.9-2 Debian:12.15/oldstable [amd64])
+Conf libcap2-bin (1:2.66-4+deb12u3+b1 Debian:12.15/oldstable [amd64])
+Conf iproute2 (6.1.0-3 Debian:12.15/oldstable [amd64])
+Conf libatm1 (1:2.5.1-4+b2 Debian:12.15/oldstable [amd64])
+Conf libpam-cap (1:2.66-4+deb12u3+b1 Debian:12.15/oldstable [amd64])
+Conf nginx-common (1.22.1-9+deb12u12 Debian-Security:12/oldstable-security [all])
+Conf nginx (1.22.1-9+deb12u12 Debian-Security:12/oldstable-security [amd64])
+Conf hello (2.10-3 Debian:12.15/oldstable [amd64])
+rc=0

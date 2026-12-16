@@ -1,0 +1,1684 @@
+g++:
+  Installed: (none)
+  Candidate: 4:13.2.0-7ubuntu1
+  Version table:
+     4:13.2.0-7ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-13:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2
+  Version table:
+     13.3.0-6ubuntu2~24.04.2 500
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     13.3.0-6ubuntu2~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+     13.2.0-23ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-13-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     13.3.0-6ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-13-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     13.3.0-6ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-13-for-build:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2
+  Version table:
+     13.3.0-6ubuntu2~24.04.2 500
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     13.3.0-6ubuntu2~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+     13.2.0-23ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-13-for-host:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2
+  Version table:
+     13.3.0-6ubuntu2~24.04.2 500
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     13.3.0-6ubuntu2~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+     13.2.0-23ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-13-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     13.3.0-6ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-13-multilib:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2
+  Version table:
+     13.3.0-6ubuntu2~24.04.2 500
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     13.3.0-6ubuntu2~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+     13.2.0-23ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-13-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     13.3.0-6ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-13-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     13.3.0-6ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-13-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     13.3.0-6ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-13-x86-64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2
+  Version table:
+     13.3.0-6ubuntu2~24.04.2 500
+        500 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages
+     13.3.0-6ubuntu2~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+     13.2.0-23ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:13.2.0-7ubuntu1
+  Version table:
+     4:13.2.0-7ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 4:13.2.0-7ubuntu1
+  Version table:
+     4:13.2.0-7ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-for-build:
+  Installed: (none)
+  Candidate: 4:13.2.0-7ubuntu1
+  Version table:
+     4:13.2.0-7ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-for-host:
+  Installed: (none)
+  Candidate: 4:13.2.0-7ubuntu1
+  Version table:
+     4:13.2.0-7ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 4:13.2.0-7ubuntu1
+  Version table:
+     4:13.2.0-7ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-multilib:
+  Installed: (none)
+  Candidate: 4:13.2.0-7ubuntu1
+  Version table:
+     4:13.2.0-7ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 4:13.2.0-7ubuntu1
+  Version table:
+     4:13.2.0-7ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:13.2.0-7ubuntu1
+  Version table:
+     4:13.2.0-7ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 4:13.2.0-7ubuntu1
+  Version table:
+     4:13.2.0-7ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-x86-64-linux-gnu:
+  Installed: (none)
+  Candidate: 4:13.2.0-7ubuntu1
+  Version table:
+     4:13.2.0-7ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages
+g++-10:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2.1
+  Version table:
+     10.5.0-4ubuntu2.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     10.5.0-4ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2.1cross1
+  Version table:
+     10.5.0-4ubuntu2.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2.1cross1
+  Version table:
+     10.5.0-4ubuntu2.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2.1cross1
+  Version table:
+     10.5.0-4ubuntu2.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2.1cross1
+  Version table:
+     10.5.0-4ubuntu2.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-mips-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2.1
+  Version table:
+     10.5.0-4ubuntu2.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     10.5.0-4ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2.1cross1
+  Version table:
+     10.5.0-4ubuntu2.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-mips-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2.1cross1
+  Version table:
+     10.5.0-4ubuntu2.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2.1cross1
+  Version table:
+     10.5.0-4ubuntu2.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2.1cross1
+  Version table:
+     10.5.0-4ubuntu2.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2.1cross1
+  Version table:
+     10.5.0-4ubuntu2.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2.1cross1
+  Version table:
+     10.5.0-4ubuntu2.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-10-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 10.5.0-4ubuntu2cross1
+  Version table:
+     10.5.0-4ubuntu2cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04.3
+  Version table:
+     11.5.0-1ubuntu1~24.04.3 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.5.0-1ubuntu1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04.2cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.5.0-1ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-arc-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04.2cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.5.0-1ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04.2cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.5.0-1ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04.2cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.5.0-1ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-mips-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04.3
+  Version table:
+     11.5.0-1ubuntu1~24.04.3 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.5.0-1ubuntu1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04.2cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.5.0-1ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-mips-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04.2cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.5.0-1ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04.2cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.5.0-1ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04.2cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.5.0-1ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04.2cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.5.0-1ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04.2cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     11.5.0-1ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-11-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 11.5.0-1ubuntu1~24.04cross1
+  Version table:
+     11.5.0-1ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     11.4.0-9ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04.2
+  Version table:
+     12.4.0-2ubuntu1~24.04.2 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     12.4.0-2ubuntu1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04.2cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     12.4.0-2ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-arc-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04.2cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     12.4.0-2ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04.2cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     12.4.0-2ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04.2cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     12.4.0-2ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-mips-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04.2
+  Version table:
+     12.4.0-2ubuntu1~24.04.2 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     12.4.0-2ubuntu1~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04.2cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     12.4.0-2ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-mips-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross8
+  Version table:
+     12.4.0-2ubuntu1~24.04cross8 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross3 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04.2cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     12.4.0-2ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04.2cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     12.4.0-2ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04.2cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     12.4.0-2ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04.2cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     12.4.0-2ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04.2cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     12.4.0-2ubuntu1~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-12-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 12.4.0-2ubuntu1~24.04cross1
+  Version table:
+     12.4.0-2ubuntu1~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     12.3.0-17ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-arc-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-mips-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.3.0-6ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-mips-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-mips64-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-mips64el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-mipsel-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-mipsisa32r6-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-mipsisa32r6el-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-mipsisa64r6-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-mipsisa64r6el-linux-gnuabi64:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.3.0-6ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.3.0-6ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04.2cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.3.0-6ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-13-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 13.3.0-6ubuntu2~24.04cross1
+  Version table:
+     13.3.0-6ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     13.2.0-23ubuntu4cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2
+  Version table:
+     14.2.0-4ubuntu2~24.04.2 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-aarch64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-alpha-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-arc-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-arm-linux-gnueabi:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-arm-linux-gnueabihf:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-for-build:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2
+  Version table:
+     14.2.0-4ubuntu2~24.04.2 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-for-host:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2
+  Version table:
+     14.2.0-4ubuntu2~24.04.2 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-hppa-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-m68k-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-multilib:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2
+  Version table:
+     14.2.0-4ubuntu2~24.04.2 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-multilib-i686-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-multilib-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-multilib-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-multilib-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-multilib-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-multilib-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-powerpc-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-powerpc64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-powerpc64le-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-riscv64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-s390x-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04.2cross1 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-sh4-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-sparc64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-x86-64-linux-gnu:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04.2
+  Version table:
+     14.2.0-4ubuntu2~24.04.2 500
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14.2.0-4ubuntu2~24.04.1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+     14-20240412-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages
+g++-14-x86-64-linux-gnux32:
+  Installed: (none)
+  Candidate: 14.2.0-4ubuntu2~24.04cross1
+  Version table:
+     14.2.0-4ubuntu2~24.04cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages
+     14-20240412-0ubuntu1cross1 500
+        500 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages

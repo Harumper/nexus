@@ -10,6 +10,45 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Packages — the machine searches and plans with its own apt (PKG-SEARCH-1, agent + backend)
+- New read-only agent actions (agent 0.6.0), no apt lock:
+  - `package.search {query}`: `apt-cache search --names-only` (the query is a
+    package name's characters, `.`/`+` escaped: `g++` no longer matches
+    everything), ranked exact name > name prefix > name contains > Provides only
+    (`mail-transport-agent` → postfix, exim…), at most 50 results + the total;
+    for each: dpkg state (installed, removed with its configuration `rc`, held,
+    incomplete — `iU`, `iF`… — to send to the apt diagnosis), the installed
+    version of an installed package, the candidate version of an absent one
+    (never an installed package's candidate: it is subject to phasing, which apt
+    ignores from the agent's unit); and the date of apt's index (last
+    `apt-get update`). Runs in the agent's own unit as `nexus-agent` (no sudo,
+    no task).
+  - `package.plan {operation: install|remove, package}`: the simulation
+    (`apt-get -s`) of the very step the install/remove task runs — version,
+    origins, what is added or upgraded, what is removed (critical ones marked),
+    download size and disk delta — and SAFE-APT's verdict on it (`refused`,
+    `CRITICAL_REMOVAL`), computed by the same code as the task's. It runs as a
+    new read-only transient task `pkg-plan` (privhelper, as root: the
+    install/remove task's own context — apt applies phasing only as root,
+    never from the agent's unit, so an install that also upgrades an installed,
+    phased dependency is planned as the task will run it); `execution: "task"`.
+    Only when the task cannot start, the agent computes it in its unit
+    (`execution: "unit-fallback"`). Cost measured on Ubuntu 26.04 (systemd
+    container): +0.1 to 0.35 s over the in-unit path (`systemd-run` ≈ 50 ms);
+    the rest is apt's own simulation, identical on both paths.
+- Backend: `GET /api/machines/:id/packages/search?q=` and
+  `GET /api/machines/:id/packages/plan?operation=&package=` (every role: both
+  actions are in `READ_ONLY_ACTIONS`). A removal plan on a critical machine
+  carries the backend's own refusal (`critical_refusal`, the isCritical check the
+  task makes). Codes: machine offline `503 AGENT_NOT_CONNECTED`, agent without
+  the action (before 0.6.0) `409 AGENT_UPDATE_REQUIRED` ("update the agent"), no
+  apt `422 UNSUPPORTED`.
+- Phasing never applies to installing an absent package (apt 3.2
+  `depcache.cc` `PhasingApplied`: not installed → not phased): an absent
+  package's candidate is what an install takes.
+- Tested on the real outputs of Ubuntu 24.04, Ubuntu 26.04 and Debian 12
+  (`agent/internal/pkgsearch/testdata`).
+
 ### CI — the version commit's master pipeline no longer turns red (ASSEMBLE-PENDING)
 - On `master`, the pipeline of a version commit wants the new agent as soon as
   its tag exists, but that agent is published and signed only later

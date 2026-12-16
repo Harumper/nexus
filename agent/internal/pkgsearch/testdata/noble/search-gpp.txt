@@ -1,0 +1,299 @@
+g++ - GNU C++ compiler
+g++-13 - GNU C++ compiler
+g++-13-aarch64-linux-gnu - GNU C++ compiler for aarch64-linux-gnu architecture
+g++-13-arm-linux-gnueabihf - GNU C++ compiler for arm-linux-gnueabihf architecture
+g++-13-for-build - GNU C++ compiler for the build architecture
+g++-13-for-host - GNU C++ compiler for the host architecture
+g++-13-i686-linux-gnu - GNU C++ compiler for i686-linux-gnu architecture
+g++-13-multilib - GNU C++ compiler (multilib support)
+g++-13-powerpc64le-linux-gnu - GNU C++ compiler for powerpc64le-linux-gnu architecture
+g++-13-riscv64-linux-gnu - GNU C++ compiler for riscv64-linux-gnu architecture
+g++-13-s390x-linux-gnu - GNU C++ compiler for s390x-linux-gnu architecture
+g++-13-x86-64-linux-gnu - GNU C++ compiler for x86_64-linux-gnu architecture
+g++-aarch64-linux-gnu - GNU C++ compiler for the arm64 architecture
+g++-arm-linux-gnueabihf - GNU C++ compiler for the armhf architecture
+g++-for-build - GNU C++ compiler for the build architecture
+g++-for-host - GNU C++ compiler for the host architecture
+g++-i686-linux-gnu - GNU C++ compiler for the i386 architecture
+g++-multilib - GNU C++ compiler (multilib files)
+g++-powerpc64le-linux-gnu - GNU C++ compiler for the ppc64el architecture
+g++-riscv64-linux-gnu - GNU C++ compiler for the riscv64 architecture
+g++-s390x-linux-gnu - GNU C++ compiler for the s390x architecture
+g++-x86-64-linux-gnu - GNU C++ compiler for the amd64 architecture
+g++-10 - GNU C++ compiler
+g++-10-aarch64-linux-gnu - GNU C++ compiler (cross compiler for arm64 architecture)
+g++-10-alpha-linux-gnu - GNU C++ compiler (cross compiler for alpha architecture)
+g++-10-arm-linux-gnueabi - GNU C++ compiler (cross compiler for armel architecture)
+g++-10-arm-linux-gnueabihf - GNU C++ compiler (cross compiler for armhf architecture)
+g++-10-hppa-linux-gnu - GNU C++ compiler (cross compiler for hppa architecture)
+g++-10-i686-linux-gnu - GNU C++ compiler (cross compiler for i386 architecture)
+g++-10-m68k-linux-gnu - GNU C++ compiler (cross compiler for m68k architecture)
+g++-10-mips-linux-gnu - GNU C++ compiler (cross compiler for mips architecture)
+g++-10-mips64-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64 architecture)
+g++-10-mips64el-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64el architecture)
+g++-10-mipsel-linux-gnu - GNU C++ compiler (cross compiler for mipsel architecture)
+g++-10-mipsisa32r6-linux-gnu - GNU C++ compiler (cross compiler for mipsr6 architecture)
+g++-10-mipsisa32r6el-linux-gnu - GNU C++ compiler (cross compiler for mipsr6el architecture)
+g++-10-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64r6 architecture)
+g++-10-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64r6el architecture)
+g++-10-multilib - GNU C++ compiler (multilib support)
+g++-10-multilib-i686-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for i386 architecture)
+g++-10-multilib-mips-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mips architecture)
+g++-10-multilib-mips64-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64 architecture)
+g++-10-multilib-mips64el-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64el architecture)
+g++-10-multilib-mipsel-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsel architecture)
+g++-10-multilib-mipsisa32r6-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsr6 architecture)
+g++-10-multilib-mipsisa32r6el-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsr6el architecture)
+g++-10-multilib-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64r6 architecture)
+g++-10-multilib-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64r6el architecture)
+g++-10-multilib-powerpc-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for powerpc architecture)
+g++-10-multilib-powerpc64-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for ppc64 architecture)
+g++-10-multilib-s390x-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for s390x architecture)
+g++-10-multilib-sparc64-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for sparc64 architecture)
+g++-10-multilib-x86-64-linux-gnux32 - GNU C++ compiler (multilib support) (cross compiler for x32 architecture)
+g++-10-powerpc-linux-gnu - GNU C++ compiler (cross compiler for powerpc architecture)
+g++-10-powerpc64-linux-gnu - GNU C++ compiler (cross compiler for ppc64 architecture)
+g++-10-powerpc64le-linux-gnu - GNU C++ compiler (cross compiler for ppc64el architecture)
+g++-10-riscv64-linux-gnu - GNU C++ compiler (cross compiler for riscv64 architecture)
+g++-10-s390x-linux-gnu - GNU C++ compiler (cross compiler for s390x architecture)
+g++-10-sh4-linux-gnu - GNU C++ compiler (cross compiler for sh4 architecture)
+g++-10-sparc64-linux-gnu - GNU C++ compiler (cross compiler for sparc64 architecture)
+g++-10-x86-64-linux-gnux32 - GNU C++ compiler (cross compiler for x32 architecture)
+g++-11 - GNU C++ compiler
+g++-11-aarch64-linux-gnu - GNU C++ compiler (cross compiler for arm64 architecture)
+g++-11-alpha-linux-gnu - GNU C++ compiler (cross compiler for alpha architecture)
+g++-11-arc-linux-gnu - GNU C++ compiler (cross compiler for arc architecture)
+g++-11-arm-linux-gnueabi - GNU C++ compiler (cross compiler for armel architecture)
+g++-11-arm-linux-gnueabihf - GNU C++ compiler (cross compiler for armhf architecture)
+g++-11-hppa-linux-gnu - GNU C++ compiler (cross compiler for hppa architecture)
+g++-11-i686-linux-gnu - GNU C++ compiler (cross compiler for i386 architecture)
+g++-11-m68k-linux-gnu - GNU C++ compiler (cross compiler for m68k architecture)
+g++-11-mips-linux-gnu - GNU C++ compiler (cross compiler for mips architecture)
+g++-11-mips64-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64 architecture)
+g++-11-mips64el-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64el architecture)
+g++-11-mipsel-linux-gnu - GNU C++ compiler (cross compiler for mipsel architecture)
+g++-11-mipsisa32r6-linux-gnu - GNU C++ compiler (cross compiler for mipsr6 architecture)
+g++-11-mipsisa32r6el-linux-gnu - GNU C++ compiler (cross compiler for mipsr6el architecture)
+g++-11-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64r6 architecture)
+g++-11-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64r6el architecture)
+g++-11-multilib - GNU C++ compiler (multilib support)
+g++-11-multilib-i686-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for i386 architecture)
+g++-11-multilib-mips-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mips architecture)
+g++-11-multilib-mips64-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64 architecture)
+g++-11-multilib-mips64el-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64el architecture)
+g++-11-multilib-mipsel-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsel architecture)
+g++-11-multilib-mipsisa32r6-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsr6 architecture)
+g++-11-multilib-mipsisa32r6el-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsr6el architecture)
+g++-11-multilib-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64r6 architecture)
+g++-11-multilib-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64r6el architecture)
+g++-11-multilib-powerpc-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for powerpc architecture)
+g++-11-multilib-powerpc64-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for ppc64 architecture)
+g++-11-multilib-s390x-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for s390x architecture)
+g++-11-multilib-sparc64-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for sparc64 architecture)
+g++-11-multilib-x86-64-linux-gnux32 - GNU C++ compiler (multilib support) (cross compiler for x32 architecture)
+g++-11-powerpc-linux-gnu - GNU C++ compiler (cross compiler for powerpc architecture)
+g++-11-powerpc64-linux-gnu - GNU C++ compiler (cross compiler for ppc64 architecture)
+g++-11-powerpc64le-linux-gnu - GNU C++ compiler (cross compiler for ppc64el architecture)
+g++-11-riscv64-linux-gnu - GNU C++ compiler (cross compiler for riscv64 architecture)
+g++-11-s390x-linux-gnu - GNU C++ compiler (cross compiler for s390x architecture)
+g++-11-sh4-linux-gnu - GNU C++ compiler (cross compiler for sh4 architecture)
+g++-11-sparc64-linux-gnu - GNU C++ compiler (cross compiler for sparc64 architecture)
+g++-11-x86-64-linux-gnux32 - GNU C++ compiler (cross compiler for x32 architecture)
+g++-12 - GNU C++ compiler
+g++-12-aarch64-linux-gnu - GNU C++ compiler (cross compiler for arm64 architecture)
+g++-12-alpha-linux-gnu - GNU C++ compiler (cross compiler for alpha architecture)
+g++-12-arc-linux-gnu - GNU C++ compiler (cross compiler for arc architecture)
+g++-12-arm-linux-gnueabi - GNU C++ compiler (cross compiler for armel architecture)
+g++-12-arm-linux-gnueabihf - GNU C++ compiler (cross compiler for armhf architecture)
+g++-12-hppa-linux-gnu - GNU C++ compiler (cross compiler for hppa architecture)
+g++-12-i686-linux-gnu - GNU C++ compiler (cross compiler for i386 architecture)
+g++-12-m68k-linux-gnu - GNU C++ compiler (cross compiler for m68k architecture)
+g++-12-mips-linux-gnu - GNU C++ compiler (cross compiler for mips architecture)
+g++-12-mips64-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64 architecture)
+g++-12-mips64el-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64el architecture)
+g++-12-mipsel-linux-gnu - GNU C++ compiler (cross compiler for mipsel architecture)
+g++-12-mipsisa32r6-linux-gnu - GNU C++ compiler (cross compiler for mipsr6 architecture)
+g++-12-mipsisa32r6el-linux-gnu - GNU C++ compiler (cross compiler for mipsr6el architecture)
+g++-12-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64r6 architecture)
+g++-12-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64r6el architecture)
+g++-12-multilib - GNU C++ compiler (multilib support)
+g++-12-multilib-i686-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for i386 architecture)
+g++-12-multilib-mips-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mips architecture)
+g++-12-multilib-mips64-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64 architecture)
+g++-12-multilib-mips64el-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64el architecture)
+g++-12-multilib-mipsel-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsel architecture)
+g++-12-multilib-mipsisa32r6-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsr6 architecture)
+g++-12-multilib-mipsisa32r6el-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsr6el architecture)
+g++-12-multilib-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64r6 architecture)
+g++-12-multilib-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64r6el architecture)
+g++-12-multilib-powerpc-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for powerpc architecture)
+g++-12-multilib-powerpc64-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for ppc64 architecture)
+g++-12-multilib-s390x-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for s390x architecture)
+g++-12-multilib-sparc64-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for sparc64 architecture)
+g++-12-multilib-x86-64-linux-gnux32 - GNU C++ compiler (multilib support) (cross compiler for x32 architecture)
+g++-12-powerpc-linux-gnu - GNU C++ compiler (cross compiler for powerpc architecture)
+g++-12-powerpc64-linux-gnu - GNU C++ compiler (cross compiler for ppc64 architecture)
+g++-12-powerpc64le-linux-gnu - GNU C++ compiler (cross compiler for ppc64el architecture)
+g++-12-riscv64-linux-gnu - GNU C++ compiler (cross compiler for riscv64 architecture)
+g++-12-s390x-linux-gnu - GNU C++ compiler (cross compiler for s390x architecture)
+g++-12-sh4-linux-gnu - GNU C++ compiler (cross compiler for sh4 architecture)
+g++-12-sparc64-linux-gnu - GNU C++ compiler (cross compiler for sparc64 architecture)
+g++-12-x86-64-linux-gnux32 - GNU C++ compiler (cross compiler for x32 architecture)
+g++-13-alpha-linux-gnu - GNU C++ compiler for alpha-linux-gnu architecture
+g++-13-arc-linux-gnu - GNU C++ compiler for arc-linux-gnu architecture
+g++-13-arm-linux-gnueabi - GNU C++ compiler for arm-linux-gnueabi architecture
+g++-13-hppa-linux-gnu - GNU C++ compiler for hppa-linux-gnu architecture
+g++-13-m68k-linux-gnu - GNU C++ compiler for m68k-linux-gnu architecture
+g++-13-mips-linux-gnu - GNU C++ compiler for mips-linux-gnu architecture
+g++-13-mips64-linux-gnuabi64 - GNU C++ compiler for mips64-linux-gnuabi64 architecture
+g++-13-mips64el-linux-gnuabi64 - GNU C++ compiler for mips64el-linux-gnuabi64 architecture
+g++-13-mipsel-linux-gnu - GNU C++ compiler for mipsel-linux-gnu architecture
+g++-13-mipsisa32r6-linux-gnu - GNU C++ compiler for mipsisa32r6-linux-gnu architecture
+g++-13-mipsisa32r6el-linux-gnu - GNU C++ compiler for mipsisa32r6el-linux-gnu architecture
+g++-13-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler for mipsisa64r6-linux-gnuabi64 architecture
+g++-13-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler for mipsisa64r6el-linux-gnuabi64 architecture
+g++-13-multilib-i686-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for i386 architecture)
+g++-13-multilib-mips-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mips architecture)
+g++-13-multilib-mips64-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64 architecture)
+g++-13-multilib-mips64el-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64el architecture)
+g++-13-multilib-mipsel-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsel architecture)
+g++-13-multilib-mipsisa32r6-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsr6 architecture)
+g++-13-multilib-mipsisa32r6el-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsr6el architecture)
+g++-13-multilib-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64r6 architecture)
+g++-13-multilib-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64r6el architecture)
+g++-13-multilib-powerpc-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for powerpc architecture)
+g++-13-multilib-powerpc64-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for ppc64 architecture)
+g++-13-multilib-s390x-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for s390x architecture)
+g++-13-multilib-sparc64-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for sparc64 architecture)
+g++-13-multilib-x86-64-linux-gnux32 - GNU C++ compiler (multilib support) (cross compiler for x32 architecture)
+g++-13-powerpc-linux-gnu - GNU C++ compiler for powerpc-linux-gnu architecture
+g++-13-powerpc64-linux-gnu - GNU C++ compiler for powerpc64-linux-gnu architecture
+g++-13-sh4-linux-gnu - GNU C++ compiler for sh4-linux-gnu architecture
+g++-13-sparc64-linux-gnu - GNU C++ compiler for sparc64-linux-gnu architecture
+g++-13-x86-64-linux-gnux32 - GNU C++ compiler for x86_64-linux-gnux32 architecture
+g++-14 - GNU C++ compiler
+g++-14-aarch64-linux-gnu - GNU C++ compiler for aarch64-linux-gnu architecture
+g++-14-alpha-linux-gnu - GNU C++ compiler for alpha-linux-gnu architecture
+g++-14-arc-linux-gnu - GNU C++ compiler for arc-linux-gnu architecture
+g++-14-arm-linux-gnueabi - GNU C++ compiler for arm-linux-gnueabi architecture
+g++-14-arm-linux-gnueabihf - GNU C++ compiler for arm-linux-gnueabihf architecture
+g++-14-for-build - GNU C++ compiler for the build architecture
+g++-14-for-host - GNU C++ compiler for the host architecture
+g++-14-hppa-linux-gnu - GNU C++ compiler for hppa-linux-gnu architecture
+g++-14-i686-linux-gnu - GNU C++ compiler for i686-linux-gnu architecture
+g++-14-m68k-linux-gnu - GNU C++ compiler for m68k-linux-gnu architecture
+g++-14-multilib - GNU C++ compiler (multilib support)
+g++-14-multilib-i686-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for i386 architecture)
+g++-14-multilib-powerpc-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for powerpc architecture)
+g++-14-multilib-powerpc64-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for ppc64 architecture)
+g++-14-multilib-s390x-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for s390x architecture)
+g++-14-multilib-sparc64-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for sparc64 architecture)
+g++-14-multilib-x86-64-linux-gnux32 - GNU C++ compiler (multilib support) (cross compiler for x32 architecture)
+g++-14-powerpc-linux-gnu - GNU C++ compiler for powerpc-linux-gnu architecture
+g++-14-powerpc64-linux-gnu - GNU C++ compiler for powerpc64-linux-gnu architecture
+g++-14-powerpc64le-linux-gnu - GNU C++ compiler for powerpc64le-linux-gnu architecture
+g++-14-riscv64-linux-gnu - GNU C++ compiler for riscv64-linux-gnu architecture
+g++-14-s390x-linux-gnu - GNU C++ compiler for s390x-linux-gnu architecture
+g++-14-sh4-linux-gnu - GNU C++ compiler for sh4-linux-gnu architecture
+g++-14-sparc64-linux-gnu - GNU C++ compiler for sparc64-linux-gnu architecture
+g++-14-x86-64-linux-gnu - GNU C++ compiler for x86_64-linux-gnu architecture
+g++-14-x86-64-linux-gnux32 - GNU C++ compiler for x86_64-linux-gnux32 architecture
+g++-9 - GNU C++ compiler
+g++-9-aarch64-linux-gnu - GNU C++ compiler (cross compiler for arm64 architecture)
+g++-9-alpha-linux-gnu - GNU C++ compiler (cross compiler for alpha architecture)
+g++-9-arm-linux-gnueabi - GNU C++ compiler (cross compiler for armel architecture)
+g++-9-arm-linux-gnueabihf - GNU C++ compiler (cross compiler for armhf architecture)
+g++-9-hppa-linux-gnu - GNU C++ compiler (cross compiler for hppa architecture)
+g++-9-i686-linux-gnu - GNU C++ compiler (cross compiler for i386 architecture)
+g++-9-m68k-linux-gnu - GNU C++ compiler (cross compiler for m68k architecture)
+g++-9-mips-linux-gnu - GNU C++ compiler (cross compiler for mips architecture)
+g++-9-mips64-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64 architecture)
+g++-9-mips64el-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64el architecture)
+g++-9-mipsel-linux-gnu - GNU C++ compiler (cross compiler for mipsel architecture)
+g++-9-mipsisa32r6-linux-gnu - GNU C++ compiler (cross compiler for mipsr6 architecture)
+g++-9-mipsisa32r6el-linux-gnu - GNU C++ compiler (cross compiler for mipsr6el architecture)
+g++-9-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64r6 architecture)
+g++-9-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler (cross compiler for mips64r6el architecture)
+g++-9-multilib - GNU C++ compiler (multilib support)
+g++-9-multilib-i686-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for i386 architecture)
+g++-9-multilib-mips-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mips architecture)
+g++-9-multilib-mips64-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64 architecture)
+g++-9-multilib-mips64el-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64el architecture)
+g++-9-multilib-mipsel-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsel architecture)
+g++-9-multilib-mipsisa32r6-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsr6 architecture)
+g++-9-multilib-mipsisa32r6el-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsr6el architecture)
+g++-9-multilib-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64r6 architecture)
+g++-9-multilib-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64r6el architecture)
+g++-9-multilib-powerpc-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for powerpc architecture)
+g++-9-multilib-powerpc64-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for ppc64 architecture)
+g++-9-multilib-s390x-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for s390x architecture)
+g++-9-multilib-sparc64-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for sparc64 architecture)
+g++-9-multilib-x86-64-linux-gnux32 - GNU C++ compiler (multilib support) (cross compiler for x32 architecture)
+g++-9-powerpc-linux-gnu - GNU C++ compiler (cross compiler for powerpc architecture)
+g++-9-powerpc64-linux-gnu - GNU C++ compiler (cross compiler for ppc64 architecture)
+g++-9-powerpc64le-linux-gnu - GNU C++ compiler (cross compiler for ppc64el architecture)
+g++-9-riscv64-linux-gnu - GNU C++ compiler (cross compiler for riscv64 architecture)
+g++-9-s390x-linux-gnu - GNU C++ compiler (cross compiler for s390x architecture)
+g++-9-sh4-linux-gnu - GNU C++ compiler (cross compiler for sh4 architecture)
+g++-9-sparc64-linux-gnu - GNU C++ compiler (cross compiler for sparc64 architecture)
+g++-9-x86-64-linux-gnux32 - GNU C++ compiler (cross compiler for x32 architecture)
+g++-alpha-linux-gnu - GNU C++ compiler for the alpha architecture
+g++-arc-linux-gnu - GNU C++ compiler for the arc architecture
+g++-arm-linux-gnueabi - GNU C++ compiler for the armel architecture
+g++-hppa-linux-gnu - GNU C++ compiler for the hppa architecture
+g++-m68k-linux-gnu - GNU C++ compiler for the m68k architecture
+g++-mingw-w64 - GNU C++ compiler for MinGW-w64
+g++-mingw-w64-i686 - GNU C++ compiler for MinGW-w64 targeting Win32
+g++-mingw-w64-i686-posix - GNU C++ compiler for MinGW-w64, Win32/POSIX
+g++-mingw-w64-i686-win32 - GNU C++ compiler for MinGW-w64, Win32/Win32
+g++-mingw-w64-x86-64 - GNU C++ compiler for MinGW-w64 targeting Win64
+g++-mingw-w64-x86-64-posix - GNU C++ compiler for MinGW-w64, Win64/POSIX
+g++-mingw-w64-x86-64-win32 - GNU C++ compiler for MinGW-w64, Win64/Win32
+g++-mips-linux-gnu - GNU C++ compiler for the mips architecture
+g++-mips64-linux-gnuabi64 - GNU C++ compiler for the mips64 architecture
+g++-mips64el-linux-gnuabi64 - GNU C++ compiler for the mips64el architecture
+g++-mipsel-linux-gnu - GNU C++ compiler for the mipsel architecture
+g++-mipsisa32r6-linux-gnu - GNU C++ compiler for the mipsr6 architecture
+g++-mipsisa32r6el-linux-gnu - GNU C++ compiler for the mipsr6el architecture
+g++-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler for the mips64r6 architecture
+g++-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler for the mips64r6el architecture
+g++-multilib-i686-linux-gnu - GNU C++ compiler for the i386 architecture
+g++-multilib-mips-linux-gnu - GNU C++ compiler for the mips architecture
+g++-multilib-mips64-linux-gnuabi64 - GNU C++ compiler for the mips64 architecture
+g++-multilib-mips64el-linux-gnuabi64 - GNU C++ compiler for the mips64el architecture
+g++-multilib-mipsel-linux-gnu - GNU C++ compiler for the mipsel architecture
+g++-multilib-mipsisa32r6-linux-gnu - GNU C++ compiler for the mipsr6 architecture
+g++-multilib-mipsisa32r6el-linux-gnu - GNU C++ compiler for the mipsr6el architecture
+g++-multilib-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler for the mips64r6 architecture
+g++-multilib-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler for the mips64r6el architecture
+g++-multilib-powerpc-linux-gnu - GNU C++ compiler for the powerpc architecture
+g++-multilib-powerpc64-linux-gnu - GNU C++ compiler for the ppc64 architecture
+g++-multilib-s390x-linux-gnu - GNU C++ compiler for the s390x architecture
+g++-multilib-sparc64-linux-gnu - GNU C++ compiler for the sparc64 architecture
+g++-multilib-x86-64-linux-gnux32 - GNU C++ compiler for the x32 architecture
+g++-powerpc-linux-gnu - GNU C++ compiler for the powerpc architecture
+g++-powerpc64-linux-gnu - GNU C++ compiler for the ppc64 architecture
+g++-sh4-linux-gnu - GNU C++ compiler for the sh4 architecture
+g++-sparc64-linux-gnu - GNU C++ compiler for the sparc64 architecture
+g++-x86-64-linux-gnux32 - GNU C++ compiler for the x32 architecture
+libconfig++-dev - parsing/manipulation of structured config files (C++ development)
+libconfig++9v5 - parsing/manipulation of structured configuration files (C++ binding)
+libpng++-dev - C++ interface to the PNG (Portable Network Graphics) library
+g++-13-loongarch64-linux-gnu - GNU C++ compiler for loongarch64-linux-gnu architecture
+g++-14-loongarch64-linux-gnu - GNU C++ compiler for loongarch64-linux-gnu architecture
+g++-14-mips-linux-gnu - GNU C++ compiler for mips-linux-gnu architecture
+g++-14-mips64-linux-gnuabi64 - GNU C++ compiler for mips64-linux-gnuabi64 architecture
+g++-14-mips64el-linux-gnuabi64 - GNU C++ compiler for mips64el-linux-gnuabi64 architecture
+g++-14-mipsel-linux-gnu - GNU C++ compiler for mipsel-linux-gnu architecture
+g++-14-mipsisa32r6-linux-gnu - GNU C++ compiler for mipsisa32r6-linux-gnu architecture
+g++-14-mipsisa32r6el-linux-gnu - GNU C++ compiler for mipsisa32r6el-linux-gnu architecture
+g++-14-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler for mipsisa64r6-linux-gnuabi64 architecture
+g++-14-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler for mipsisa64r6el-linux-gnuabi64 architecture
+g++-14-multilib-mips-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mips architecture)
+g++-14-multilib-mips64-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64 architecture)
+g++-14-multilib-mips64el-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64el architecture)
+g++-14-multilib-mipsel-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsel architecture)
+g++-14-multilib-mipsisa32r6-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsr6 architecture)
+g++-14-multilib-mipsisa32r6el-linux-gnu - GNU C++ compiler (multilib support) (cross compiler for mipsr6el architecture)
+g++-14-multilib-mipsisa64r6-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64r6 architecture)
+g++-14-multilib-mipsisa64r6el-linux-gnuabi64 - GNU C++ compiler (multilib support) (cross compiler for mips64r6el architecture)

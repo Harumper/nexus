@@ -51,6 +51,7 @@ describe("waitFor — wait for a condition, not a delay", () => {
       "lynis-ux-4.test.ts": 1,
       "lynis-agent-baseline.test.ts": 1,
       "ws-order.test.ts": 1, // the signature check's DB latency, simulated
+      "pkg-search-1.test.ts": 1, // the fake agent answers later
     };
     const dir = __dirname;
     const found: Record<string, number> = {};

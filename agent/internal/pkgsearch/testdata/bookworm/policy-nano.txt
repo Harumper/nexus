@@ -1,0 +1,271 @@
+science-nanoscale-physics:
+  Installed: (none)
+  Candidate: 1.14.5
+  Version table:
+     1.14.5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+science-nanoscale-physics-dev:
+  Installed: (none)
+  Candidate: 1.14.5
+  Version table:
+     1.14.5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libghc-nanospec-dev:
+  Installed: (none)
+  Candidate: 0.2.2-4+b1
+  Version table:
+     0.2.2-4+b1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libghc-nanospec-doc:
+  Installed: (none)
+  Candidate: 0.2.2-4
+  Version table:
+     0.2.2-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libghc-nanospec-prof:
+  Installed: (none)
+  Candidate: 0.2.2-4+b1
+  Version table:
+     0.2.2-4+b1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libnanomsg-raw-perl:
+  Installed: (none)
+  Candidate: 0.10-3+b1
+  Version table:
+     0.10-3+b1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libnanoxml2-java:
+  Installed: (none)
+  Candidate: 2.2.3.dfsg-9
+  Version table:
+     2.2.3.dfsg-9 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libnanoxml2-java-doc:
+  Installed: (none)
+  Candidate: 2.2.3.dfsg-9
+  Version table:
+     2.2.3.dfsg-9 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libmrpt-nanogui-dev:
+  Installed: (none)
+  Candidate: 1:2.5.8+ds-2
+  Version table:
+     1:2.5.8+ds-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libmrpt-nanogui2.5:
+  Installed: (none)
+  Candidate: 1:2.5.8+ds-2
+  Version table:
+     1:2.5.8+ds-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+nano:
+  Installed: (none)
+  Candidate: 7.2-1+deb12u1
+  Version table:
+     7.2-1+deb12u1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+        100 /var/lib/dpkg/status
+nano-tiny:
+  Installed: (none)
+  Candidate: 7.2-1+deb12u1
+  Version table:
+     7.2-1+deb12u1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+nanoc:
+  Installed: (none)
+  Candidate: 4.12.14-3
+  Version table:
+     4.12.14-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+ruby-nanoc-checking:
+  Installed: (none)
+  Candidate: 1.0.2+4.12.14-3
+  Version table:
+     1.0.2+4.12.14-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+ruby-nanoc-cli:
+  Installed: (none)
+  Candidate: 4.12.14-3
+  Version table:
+     4.12.14-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+ruby-nanoc-core:
+  Installed: (none)
+  Candidate: 4.12.14-3
+  Version table:
+     4.12.14-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+ruby-nanoc-deploying:
+  Installed: (none)
+  Candidate: 1.0.2+4.12.14-3
+  Version table:
+     1.0.2+4.12.14-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+ruby-nanoc-external:
+  Installed: (none)
+  Candidate: 1.0.5+4.12.14-3
+  Version table:
+     1.0.5+4.12.14-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+ruby-nanoc-live:
+  Installed: (none)
+  Candidate: 4.11.14.really1.0.0+4.12.14-3
+  Version table:
+     4.11.14.really1.0.0+4.12.14-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+nanofilt:
+  Installed: (none)
+  Candidate: 2.8.0-1
+  Version table:
+     2.8.0-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libnanoflann-dev:
+  Installed: (none)
+  Candidate: 1.4.3+ds-2
+  Version table:
+     1.4.3+ds-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+nanolyse:
+  Installed: (none)
+  Candidate: 1.2.0-4
+  Version table:
+     1.2.0-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libnanomsg-dev:
+  Installed: (none)
+  Candidate: 1.1.5+dfsg-1.1+b1
+  Version table:
+     1.1.5+dfsg-1.1+b1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libnanomsg5:
+  Installed: (none)
+  Candidate: 1.1.5+dfsg-1.1+b1
+  Version table:
+     1.1.5+dfsg-1.1+b1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+nanomsg-utils:
+  Installed: (none)
+  Candidate: 1.1.5+dfsg-1.1+b1
+  Version table:
+     1.1.5+dfsg-1.1+b1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+nanook:
+  Installed: (none)
+  Candidate: 1.33+dfsg-5
+  Version table:
+     1.33+dfsg-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+nanook-examples:
+  Installed: (none)
+  Candidate: 1.33+dfsg-5
+  Version table:
+     1.33+dfsg-5 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+r6rs-nanopass-dev:
+  Installed: (none)
+  Candidate: 1.9.2-1
+  Version table:
+     1.9.2-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libnanopb-dev:
+  Installed: (none)
+  Candidate: 0.4.7-2
+  Version table:
+     0.4.7-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+nanopb:
+  Installed: (none)
+  Candidate: 0.4.7-2
+  Version table:
+     0.4.7-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+nanopolish:
+  Installed: (none)
+  Candidate: 0.14.0-1
+  Version table:
+     0.14.0-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+nanostat:
+  Installed: (none)
+  Candidate: 1.4.0-3
+  Version table:
+     1.4.0-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+python3-nanostat:
+  Installed: (none)
+  Candidate: 1.4.0-3
+  Version table:
+     1.4.0-3 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+nanosv:
+  Installed: (none)
+  Candidate: 1.2.4+git20190409.c1ae30c-6
+  Version table:
+     1.2.4+git20190409.c1ae30c-6 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+node-postcss:
+  Installed: (none)
+  Candidate: 8.4.20+~cs8.0.23-1+deb12u1
+  Version table:
+     8.4.20+~cs8.0.23-1+deb12u1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libnanovdb-dev:
+  Installed: (none)
+  Candidate: 10.0.1-2
+  Version table:
+     10.0.1-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+libnanovdb-tools:
+  Installed: (none)
+  Candidate: 10.0.1-2
+  Version table:
+     10.0.1-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+plasma-nano:
+  Installed: (none)
+  Candidate: 5.27.5-2
+  Version table:
+     5.27.5-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+python3-nanoget:
+  Installed: (none)
+  Candidate: 1.16.1-2
+  Version table:
+     1.16.1-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+python3-nanoget-examples:
+  Installed: (none)
+  Candidate: 1.16.1-2
+  Version table:
+     1.16.1-2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+python3-nanomath:
+  Installed: (none)
+  Candidate: 1.2.1+ds-1
+  Version table:
+     1.2.1+ds-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+r-bioc-nanostringqcpro:
+  Installed: (none)
+  Candidate: 1.30.0-1
+  Version table:
+     1.30.0-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+r-cran-nanotime:
+  Installed: (none)
+  Candidate: 0.3.7-1
+  Version table:
+     0.3.7-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+ruby-nanotest:
+  Installed: (none)
+  Candidate: 0.9.4.1-1.1
+  Version table:
+     0.9.4.1-1.1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+librust-nanorand-dev:
+  Installed: (none)
+  Candidate: 0.7.0-8
+  Version table:
+     0.7.0-8 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages

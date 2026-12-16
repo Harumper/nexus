@@ -39,6 +39,7 @@ import { signalsRoutes } from "./routes/signals.js";
 import { taskRoutes } from "./routes/tasks.js";
 import { updatesRoutes } from "./routes/updates.js";
 import { packageTaskRoutes } from "./routes/packages-tasks.js";
+import { packageSearchRoutes } from "./routes/package-search.js";
 import { expireOverdue, onTaskExpired } from "./services/machine-tasks.js";
 import { runAuditSchedules, SWEEP_MS as AUDIT_SWEEP_MS } from "./services/audit-scheduler.js";
 import { bulkRoutes } from "./routes/bulk.js";
@@ -291,6 +292,7 @@ async function main() {
   await app.register(taskRoutes); // BUGS-R0 2c
   await app.register(updatesRoutes); // BUGS-R0 2c-2
   await app.register(packageTaskRoutes); // BUGS-R0 2c
+  await app.register(packageSearchRoutes); // PKG-SEARCH
   await app.register(bulkRoutes);
   await app.register(integrationsRoutes);
   await app.register(packagesRoutes);

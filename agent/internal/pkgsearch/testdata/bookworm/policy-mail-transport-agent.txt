@@ -1,0 +1,71 @@
+courier-mta:
+  Installed: (none)
+  Candidate: 1.0.16-3+b6
+  Version table:
+     1.0.16-3+b6 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+dma:
+  Installed: (none)
+  Candidate: 0.13-1+b1
+  Version table:
+     0.13-1+b1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+esmtp-run:
+  Installed: (none)
+  Candidate: 1.2-18
+  Version table:
+     1.2-18 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+exim4-daemon-heavy:
+  Installed: (none)
+  Candidate: 4.96-15+deb12u12
+  Version table:
+     4.96-15+deb12u12 500
+        500 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages
+     4.96-15+deb12u10 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+exim4-daemon-light:
+  Installed: (none)
+  Candidate: 4.96-15+deb12u12
+  Version table:
+     4.96-15+deb12u12 500
+        500 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages
+     4.96-15+deb12u10 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+msmtp-mta:
+  Installed: (none)
+  Candidate: 1.8.23-1
+  Version table:
+     1.8.23-1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+nullmailer:
+  Installed: (none)
+  Candidate: 1:2.2-4
+  Version table:
+     1:2.2-4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+opensmtpd:
+  Installed: (none)
+  Candidate: 6.8.0p2-4+b4
+  Version table:
+     6.8.0p2-4+b4 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+postfix:
+  Installed: 3.7.11-0+deb12u1
+  Candidate: 3.7.11-0+deb12u1
+  Version table:
+ *** 3.7.11-0+deb12u1 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+        100 /var/lib/dpkg/status
+sendmail-bin:
+  Installed: (none)
+  Candidate: 8.17.1.9-2+deb12u2
+  Version table:
+     8.17.1.9-2+deb12u2 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages
+ssmtp:
+  Installed: (none)
+  Candidate: 2.64-11
+  Version table:
+     2.64-11 500
+        500 http://deb.debian.org/debian bookworm/main amd64 Packages

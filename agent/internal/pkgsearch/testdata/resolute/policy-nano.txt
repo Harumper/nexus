@@ -1,0 +1,307 @@
+nano:
+  Installed: (none)
+  Candidate: 8.7.1-1ubuntu0.1
+  Version table:
+     8.7.1-1ubuntu0.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+        100 /var/lib/dpkg/status
+     8.7.1-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+libghc-nanospec-dev:
+  Installed: (none)
+  Candidate: 0.2.2-7
+  Version table:
+     0.2.2-7 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libghc-nanospec-doc:
+  Installed: (none)
+  Candidate: 0.2.2-7
+  Version table:
+     0.2.2-7 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libghc-nanospec-prof:
+  Installed: (none)
+  Candidate: 0.2.2-7
+  Version table:
+     0.2.2-7 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libnanoflann-dev:
+  Installed: (none)
+  Candidate: 1.9.0+ds-1
+  Version table:
+     1.9.0+ds-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libnanomsg-dev:
+  Installed: (none)
+  Candidate: 1.1.5+dfsg-1.2
+  Version table:
+     1.1.5+dfsg-1.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libnanomsg-raw-perl:
+  Installed: (none)
+  Candidate: 0.10-3build5
+  Version table:
+     0.10-3build5 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libnanomsg5:
+  Installed: (none)
+  Candidate: 1.1.5+dfsg-1.2
+  Version table:
+     1.1.5+dfsg-1.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libnanopb-dev:
+  Installed: (none)
+  Candidate: 0.4.9.1-1build1
+  Version table:
+     0.4.9.1-1build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libnanosvg-dev:
+  Installed: (none)
+  Candidate: 0.0~git20251121.5cefd98-1
+  Version table:
+     0.0~git20251121.5cefd98-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libnanovdb-dev:
+  Installed: (none)
+  Candidate: 10.0.1-3
+  Version table:
+     10.0.1-3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libnanovdb-tools:
+  Installed: (none)
+  Candidate: 10.0.1-3
+  Version table:
+     10.0.1-3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libnanovg-dev:
+  Installed: (none)
+  Candidate: 0.0~git20230826.f93799c+dfsg1-2
+  Version table:
+     0.0~git20230826.f93799c+dfsg1-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libnanoxml2-java:
+  Installed: (none)
+  Candidate: 2.2.3.dfsg-9
+  Version table:
+     2.2.3.dfsg-9 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libnanoxml2-java-doc:
+  Installed: (none)
+  Candidate: 2.2.3.dfsg-9
+  Version table:
+     2.2.3.dfsg-9 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-nanoid-dev:
+  Installed: (none)
+  Candidate: 0.4.0-1
+  Version table:
+     0.4.0-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-nanorand-dev:
+  Installed: (none)
+  Candidate: 0.7.0-13build1
+  Version table:
+     0.7.0-13build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+nano-tiny:
+  Installed: (none)
+  Candidate: 8.7.1-1ubuntu0.1
+  Version table:
+     8.7.1-1ubuntu0.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     8.7.1-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+nanobind-dev:
+  Installed: (none)
+  Candidate: 2.11.0-3
+  Version table:
+     2.11.0-3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+nanoc:
+  Installed: (none)
+  Candidate: 4.14.6-1
+  Version table:
+     4.14.6-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+nanofilt:
+  Installed: (none)
+  Candidate: 2.8.0-1build1
+  Version table:
+     2.8.0-1build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+nanolyse:
+  Installed: (none)
+  Candidate: 1.2.0-4build1
+  Version table:
+     1.2.0-4build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+nanomsg-utils:
+  Installed: (none)
+  Candidate: 1.1.5+dfsg-1.2
+  Version table:
+     1.1.5+dfsg-1.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+nanopb:
+  Installed: (none)
+  Candidate: 0.4.9.1-1build1
+  Version table:
+     0.4.9.1-1build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+nanopolish:
+  Installed: (none)
+  Candidate: 0.14.0-2build2
+  Version table:
+     0.14.0-2build2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+nanostat:
+  Installed: (none)
+  Candidate: 1.4.0-4
+  Version table:
+     1.4.0-4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+nanosv:
+  Installed: (none)
+  Candidate: 1.2.4+git20190409.c1ae30c-7build1
+  Version table:
+     1.2.4+git20190409.c1ae30c-7build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+nanovna-saver:
+  Installed: (none)
+  Candidate: 0.7.4~pre1-1
+  Version table:
+     0.7.4~pre1-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+node-postcss:
+  Installed: (none)
+  Candidate: 8.5.8+~cs9.3.30-1
+  Version table:
+     8.5.8+~cs9.3.30-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+plasma-nano:
+  Installed: (none)
+  Candidate: 6.6.4-0ubuntu1
+  Version table:
+     6.6.4-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python3-aionanoleaf:
+  Installed: (none)
+  Candidate: 0.2.1-2
+  Version table:
+     0.2.1-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python3-nanobind:
+  Installed: (none)
+  Candidate: 2.11.0-3
+  Version table:
+     2.11.0-3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python3-nanoget:
+  Installed: (none)
+  Candidate: 1.19.3-1build1
+  Version table:
+     1.19.3-1build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python3-nanoget-examples:
+  Installed: (none)
+  Candidate: 1.19.3-1build1
+  Version table:
+     1.19.3-1build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python3-nanomath:
+  Installed: (none)
+  Candidate: 1.4.0+ds-1
+  Version table:
+     1.4.0+ds-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python3-nanostat:
+  Installed: (none)
+  Candidate: 1.4.0-4
+  Version table:
+     1.4.0-4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python3-typeshed:
+  Installed: (none)
+  Candidate: 0.0~git20260204.516eed0-1
+  Version table:
+     0.0~git20260204.516eed0-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+r-cran-nanoarrow:
+  Installed: (none)
+  Candidate: 0.8.0-1
+  Version table:
+     0.8.0-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+r-cran-nanotime:
+  Installed: (none)
+  Candidate: 0.3.12-1
+  Version table:
+     0.3.12-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+r6rs-nanopass-dev:
+  Installed: (none)
+  Candidate: 1.9.2-2build1
+  Version table:
+     1.9.2-2build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+ruby-nanoc-checking:
+  Installed: (none)
+  Candidate: 1.0.6+4.14.6-1
+  Version table:
+     1.0.6+4.14.6-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+ruby-nanoc-cli:
+  Installed: (none)
+  Candidate: 4.14.6-1
+  Version table:
+     4.14.6-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+ruby-nanoc-core:
+  Installed: (none)
+  Candidate: 4.14.6-1
+  Version table:
+     4.14.6-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+ruby-nanoc-deploying:
+  Installed: (none)
+  Candidate: 1.0.3+4.14.6-1
+  Version table:
+     1.0.3+4.14.6-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+ruby-nanoc-external:
+  Installed: (none)
+  Candidate: 1.0.5+4.14.6-1
+  Version table:
+     1.0.5+4.14.6-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+ruby-nanoc-live:
+  Installed: (none)
+  Candidate: 4.11.14.really1.1.0+4.14.6-1
+  Version table:
+     4.11.14.really1.1.0+4.14.6-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+ruby-nanoc-org-mode:
+  Installed: (none)
+  Candidate: 1.0.0+4.14.6-1
+  Version table:
+     1.0.0+4.14.6-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+ruby-nanotest:
+  Installed: (none)
+  Candidate: 0.9.4.1-2
+  Version table:
+     0.9.4.1-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+science-nanoscale-physics:
+  Installed: (none)
+  Candidate: 1.15
+  Version table:
+     1.15 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+science-nanoscale-physics-dev:
+  Installed: (none)
+  Candidate: 1.15
+  Version table:
+     1.15 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages

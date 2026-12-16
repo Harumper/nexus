@@ -1,0 +1,195 @@
+default-jdk-headless - Standard Java or Java compatible Development Kit (headless)
+default-jre-headless - Standard Java or Java compatible Runtime (headless)
+less - pager program similar to more
+openjdk-17-jdk-headless - OpenJDK Development Kit (JDK) (headless)
+openjdk-17-jre-headless - OpenJDK Java runtime, using Hotspot JIT (headless)
+openjdk-21-jdk-headless - OpenJDK Development Kit (JDK) (headless)
+openjdk-21-jre-headless - OpenJDK Java runtime, using Hotspot JIT (headless)
+wireless-regdb - wireless regulatory database
+wireless-tools - Tools for manipulating Linux Wireless Extensions
+biosyntax-less - Syntax Highlighting for Computational Biology (less)
+elpa-orderless - Emacs completion style that matches multiple regexps in any order
+endless-sky - space exploration, trading and combat game
+endless-sky-data - space exploration, trading and combat game - data files
+endless-sky-high-dpi - space exploration and combat game
+endlessh - SSH tarpit that slowly sends an endless connection banner
+fbless - terminal fiction book reader
+gir1.2-endless-0 - GObject introspection data for the Endless SDK
+gitless - version control system on top of Git
+gkrellmwireless - 802.11 wireless link monitor plugin for GKrellM
+golang-github-alessio-shellescape-dev - Escape arbitrary strings for use as command line arguments
+golang-github-rootless-containers-proto-dev - Protobuf descriptions for rootless containers purposes
+golang-github-rootless-containers-rootlesskit-dev - Linux-native "fake root" for rootless containers (library)
+herculesstudio - Hercules GUI front-end
+less.php - PHP port of the official LESS processor
+libcss-lessp-perl - LESS for Perl
+libendless-0-0t64 - Endless SDK runtime libraries
+libendless-0-common - common files for the Endless SDK runtime libraries
+libendless-bin - development tools for the Endless SDK
+libendless-dev - development files for the Endless SDK
+libendless-doc - documentation files for the Endless SDK
+libgvars3-headless0t64 - configuration system library - shared library for headless
+libjs-less - LESS CSS meta-language - Javascript library
+liblessen-java - lightweight CSS+LESS parser written in Java
+libmoosex-blessed-reconstruct-perl - Data::Visitor for creating Moose objects
+libpgpainless-cli-java - Stateless OpenPGP Protocol with PGPainless - runtime library
+libpgpainless-cli-java-doc - Stateless OpenPGP Protocol with PGPainless - runtime library - docs
+libpgpainless-core-java - Easy to use OpenPGP library
+libpgpainless-core-java-doc - Easy to use OpenPGP library - docs
+libpgpainless-sop-java - Stateless OpenPGP Protocol with PGPainless - library
+libpgpainless-sop-java-doc - Stateless OpenPGP Protocol with PGPainless - library - docs
+librnd4-hid-lesstif - GUI: motif/lesstif, software render
+librust-aead-dev - Traits for Authenticated Encryption with Associated Data (AEAD) algorithms, such as AES-GCM as ChaCha20Poly1305, which provide a high-level API - Rust source code
+librust-aes-gcm-dev - Pure Rust implementation of the AES-GCM Cipher - Rust source code
+librust-aes-siv-dev - Pure Rust implementation of the AES-SIV Misuse-Resistant Authenticated Encryption Cipher (RFC 5297) with optional architecture-specific hardware acceleration - Rust source code
+librust-caseless-dev - Unicode caseless matching - Rust source code
+librust-chacha20poly1305-dev - ChaCha20Poly1305 Authenticated Encryption (RFC 8439) in pure Rust - Rust source code
+librust-copyless-dev - Ways to eliminate memcpy calls when using the standard library - Rust source code
+librust-deb822-lossless-dev - Lossless parser for deb822 files - Rust source code
+librust-eax-dev - Pure Rust implementation of EAX with AEAD cipher - Rust source code
+librust-encoding-rs-dev - Gecko-oriented implementation of the Encoding Standard - Rust source code
+librust-heapless-dev - `static` friendly data structures that don't require dynamic memory allocation - Rust source code
+librust-ipnet-dev - types and methods for working with IP network addresses - Rust source code
+librust-makefile-lossless-dev - Lossless Parser for Makefiles - Rust source code
+libtest-exception-lessclever-perl - simplified Test::Exception alternative
+libtest-skip-unlessexistsexecutable-perl - module to skip tests unless executable exists
+musescore-general-soundfont-lossless - General SoundFont from MuseScore (uncompressed)
+node-caseless - get/set/check for HTTP headers in a caseless manner
+node-emotion - Node.js package to include CSS in JavaScript
+node-less - LESS CSS meta-language - compiler and Node module
+node-less-loader - Less loader for webpack which compiles Less to CSS with webpack
+node-less-plugin-clean-css - clean-css plugin for less.js
+openjdk-11-jdk-headless - OpenJDK Development Kit (JDK) (headless)
+openjdk-11-jre-headless - OpenJDK Java runtime, using Hotspot JIT (headless)
+openjdk-8-jdk-headless - OpenJDK Development Kit (JDK) (headless)
+openjdk-8-jre-headless - OpenJDK Java runtime, using Hotspot JIT (headless)
+pgpainless-cli - Stateless OpenPGP Protocol with PGPainless - runtime executable
+python-restless-doc - lightweight REST miniframework for Python (documentation)
+python3-blessed - Thin, practical wrapper around terminal capabilities in Python3
+python3-blessings - simple but powerful module to manage terminal color and styling (Python 3)
+python3-lesscpy - LessCss Compiler for Python 3.x
+python3-moreorless - Python difflib with simpler arguments, and enhanced "No newline at EOF" support
+python3-restless - lightweight REST miniframework for Python (Python 3)
+rootlesskit - Linux-native "fake root" for rootless containers
+ruby-seamless-database-pool - support for master/slave database clusters in ActiveRecord
+suckless-tools - simple commands for minimalistic window managers
+weechat-headless - Fast, light and extensible chat client - headless client
+xless - file browsing tool for the X Window System
+nvidia-headless-460 - Transitional package for nvidia-headless-470
+nvidia-headless-460-server - Transitional package for nvidia-headless-470-server
+nvidia-headless-465 - Transitional package for nvidia-headless-470
+nvidia-headless-470 - NVIDIA headless metapackage
+nvidia-headless-470-server - NVIDIA headless metapackage
+nvidia-headless-530 - Transitional package for nvidia-headless-535
+nvidia-headless-530-open - Transitional package for nvidia-headless-535-open
+nvidia-headless-no-dkms-460 - Transitional package for nvidia-headless-no-dkms-470
+nvidia-headless-no-dkms-460-server - Transitional package for nvidia-headless-no-dkms-470-server
+nvidia-headless-no-dkms-465 - Transitional package for nvidia-headless-no-dkms-470
+nvidia-headless-no-dkms-470 - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-470-server - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-530 - Transitional package for nvidia-headless-no-dkms-535
+nvidia-headless-no-dkms-530-open - Transitional package for nvidia-headless-no-dkms-535-open
+nvidia-headless-510 - Transitional package for nvidia-headless-535
+nvidia-headless-515 - Transitional package for nvidia-headless-535
+nvidia-headless-515-open - Transitional package for nvidia-headless-535
+nvidia-headless-515-server - Transitional package for nvidia-headless-535-server
+nvidia-headless-520 - Transitional package for nvidia-headless-535
+nvidia-headless-520-open - Transitional package for nvidia-headless-535
+nvidia-headless-525 - NVIDIA headless metapackage (transitional package)
+nvidia-headless-525-open - NVIDIA headless metapackage (open kernel module) (transitional package)
+nvidia-headless-525-server - NVIDIA headless metapackage (transitional package)
+nvidia-headless-no-dkms-510 - Transitional package for nvidia-headless-no-dkms-535
+nvidia-headless-no-dkms-515 - Transitional package for nvidia-headless-no-dkms-535
+nvidia-headless-no-dkms-515-open - Transitional package for nvidia-headless-no-dkms-535
+nvidia-headless-no-dkms-515-server - Transitional package for nvidia-headless-no-dkms-535-server
+nvidia-headless-no-dkms-520 - Transitional package for nvidia-headless-no-dkms-535
+nvidia-headless-no-dkms-520-open - Transitional package for nvidia-headless-no-dkms-535
+nvidia-headless-no-dkms-525 - NVIDIA headless metapackage - no DKMS (transitional package)
+nvidia-headless-no-dkms-525-open - NVIDIA headless metapackage - no DKMS (open kernel module) (transitional package)
+nvidia-headless-no-dkms-525-server - NVIDIA headless metapackage - no DKMS (transitional package)
+linux-firmware-broadcom-wireless - Firmware for Broadcom and Cypress Wi-Fi and Bluetooth adapters
+linux-firmware-intel-wireless - Firmware for Intel Wi-Fi and Bluetooth adapters
+linux-firmware-marvell-wireless - Firmware for Marvell and NXP Wi-Fi adapters
+linux-firmware-qualcomm-wireless - Firmware for Qualcomm and Atheros Wi-Fi and Bluetooth adapters
+openjdk-25-jdk-headless - OpenJDK Development Kit (JDK) (headless)
+openjdk-25-jre-headless - OpenJDK Java runtime, using Hotspot JIT (headless)
+nvidia-headless-535 - NVIDIA headless metapackage (transitional package)
+nvidia-headless-535-open - NVIDIA headless metapackage (open kernel module) (transitional package)
+nvidia-headless-535-server - NVIDIA headless metapackage (transitional package)
+nvidia-headless-535-server-open - NVIDIA headless metapackage (open kernel module) (transitional package)
+nvidia-headless-565-server - NVIDIA headless metapackage (transitional package)
+nvidia-headless-565-server-open - NVIDIA headless metapackage (open kernel module) (transitional package)
+nvidia-headless-570 - NVIDIA headless metapackage
+nvidia-headless-570-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-570-server - NVIDIA headless metapackage
+nvidia-headless-570-server-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-580 - NVIDIA headless metapackage
+nvidia-headless-580-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-580-server - NVIDIA headless metapackage
+nvidia-headless-580-server-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-590 - NVIDIA headless metapackage
+nvidia-headless-590-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-590-server - NVIDIA headless metapackage
+nvidia-headless-590-server-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-595 - NVIDIA headless metapackage
+nvidia-headless-595-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-620 - NVIDIA headless metapackage (transitional package)
+nvidia-headless-620-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-620-server - NVIDIA headless metapackage (transitional package)
+nvidia-headless-620-server-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-no-dkms-535 - NVIDIA headless metapackage - no DKMS (transitional package)
+nvidia-headless-no-dkms-535-open - NVIDIA headless metapackage - no DKMS (open kernel module) (transitional package)
+nvidia-headless-no-dkms-535-server - NVIDIA headless metapackage - no DKMS (transitional package)
+nvidia-headless-no-dkms-535-server-open - NVIDIA headless metapackage - no DKMS (open kernel module) (transitional package)
+nvidia-headless-no-dkms-565-server - NVIDIA headless metapackage - no DKMS (transitional package)
+nvidia-headless-no-dkms-565-server-open - NVIDIA headless metapackage - no DKMS (open kernel module) (transitional package)
+nvidia-headless-no-dkms-570 - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-570-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-no-dkms-570-server - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-570-server-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-no-dkms-580 - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-580-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-no-dkms-580-server - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-580-server-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-no-dkms-590 - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-590-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-no-dkms-590-server - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-590-server-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-no-dkms-595 - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-595-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-no-dkms-620 - NVIDIA headless metapackage - no DKMS (transitional package)
+nvidia-headless-no-dkms-620-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-no-dkms-620-server - NVIDIA headless metapackage - no DKMS (transitional package)
+nvidia-headless-no-dkms-620-server-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-550 - NVIDIA headless metapackage
+nvidia-headless-550-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-550-server - NVIDIA headless metapackage
+nvidia-headless-550-server-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-575 - NVIDIA headless metapackage
+nvidia-headless-575-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-575-server - NVIDIA headless metapackage
+nvidia-headless-575-server-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-595-server - NVIDIA headless metapackage
+nvidia-headless-595-server-open - NVIDIA headless metapackage (open kernel module)
+nvidia-headless-610 - NVIDIA headless metapackage (transitional package)
+nvidia-headless-610-open - NVIDIA headless metapackage (open kernel module) (transitional package)
+nvidia-headless-615 - NVIDIA headless metapackage (transitional package)
+nvidia-headless-615-open - NVIDIA headless metapackage (open kernel module) (transitional package)
+nvidia-headless-615-server - NVIDIA headless metapackage (transitional package)
+nvidia-headless-615-server-open - NVIDIA headless metapackage (open kernel module) (transitional package)
+nvidia-headless-no-dkms-550 - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-550-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-no-dkms-550-server - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-550-server-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-no-dkms-575 - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-575-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-no-dkms-575-server - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-575-server-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-no-dkms-595-server - NVIDIA headless metapackage - no DKMS
+nvidia-headless-no-dkms-595-server-open - NVIDIA headless metapackage - no DKMS (open kernel module)
+nvidia-headless-no-dkms-610 - NVIDIA headless metapackage - no DKMS (transitional package)
+nvidia-headless-no-dkms-610-open - NVIDIA headless metapackage - no DKMS (open kernel module) (transitional package)
+nvidia-headless-no-dkms-615 - NVIDIA headless metapackage - no DKMS (transitional package)
+nvidia-headless-no-dkms-615-open - NVIDIA headless metapackage - no DKMS (open kernel module) (transitional package)
+nvidia-headless-no-dkms-615-server - NVIDIA headless metapackage - no DKMS (transitional package)
+nvidia-headless-no-dkms-615-server-open - NVIDIA headless metapackage - no DKMS (open kernel module) (transitional package)

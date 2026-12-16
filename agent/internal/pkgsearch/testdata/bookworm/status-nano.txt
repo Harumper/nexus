@@ -1,0 +1,2 @@
+nano	rc 	7.2-1+deb12u1
+nano-tiny	un 	

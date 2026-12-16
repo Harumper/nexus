@@ -106,3 +106,45 @@ func checkAptPlan(st taskStep, logf *os.File) (run taskStep, failedStep, msg str
 	}
 	return st, "", ""
 }
+
+// ---- PKG-SEARCH: the plan the UI shows = the step the task runs, simulated ----
+
+// KernelRelease — the running kernel (its packages are never removed).
+func KernelRelease() string { return kernelRelease() }
+
+// PlanSimArgv — the argv of the SIMULATION of the step a pkg-install /
+// pkg-remove task runs for one package (taskSteps → simulateStep): the agent
+// runs it in its own unit (apt-get -s needs no root) to show the plan before
+// the operator confirms. "" op or an invalid name → nil.
+func PlanSimArgv(op, name string) []string {
+	if !pkgNameRe.MatchString(name) {
+		return nil
+	}
+	var typ string
+	switch op {
+	case "install":
+		typ = "pkg-install"
+	case "remove":
+		typ = "pkg-remove"
+	default:
+		return nil
+	}
+	steps := taskSteps(&TaskMeta{Type: typ, Packages: []string{name}})
+	if len(steps) != 1 || !aptMutation(steps[0]) {
+		return nil
+	}
+	return simulateStep(steps[0]).argv
+}
+
+// PlanVerdict — SAFE-APT's decision on that simulation, as the task will take
+// it: the refused removals ("essential packages" for apt's warning; empty =
+// the task would run it) and the critical removals of the plan.
+func PlanVerdict(op, name, simOut, kernel string) (refused []string, critical []string) {
+	argv := []string{aptGetBin, op, name}
+	plan := ParseFixPlan(simOut, kernel)
+	refused = refusedRemovals(plan, requestedRemovals(taskStep{argv: argv}), kernel)
+	if plan.EssentialWarning {
+		refused = append(refused, "essential packages")
+	}
+	return refused, plan.CriticalRemove
+}

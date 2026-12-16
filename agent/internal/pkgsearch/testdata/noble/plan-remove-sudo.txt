@@ -1,0 +1,14 @@
+NOTE: This is only a simulation!
+      apt-get needs root privileges for real execution.
+      Keep also in mind that locking is deactivated,
+      so don't depend on the relevance to the real current situation!
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following package was automatically installed and is no longer required:
+  libapparmor1
+Use 'apt autoremove' to remove it.
+The following packages will be REMOVED:
+  sudo
+0 upgraded, 0 newly installed, 1 to remove and 16 not upgraded.
+Remv sudo [1.9.15p5-3ubuntu5.24.04.5]

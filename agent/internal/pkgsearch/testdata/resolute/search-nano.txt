@@ -1,0 +1,50 @@
+nano - small, friendly text editor inspired by Pico
+libghc-nanospec-dev - lightweight implementation of a subset of Hspec's API
+libghc-nanospec-doc - lightweight implementation of a subset of Hspec's API; documentation
+libghc-nanospec-prof - lightweight implementation of a subset of Hspec's API; profiling libraries
+libnanoflann-dev - C++11 header-only library for Nearest Neighbor Search with KD-Trees
+libnanomsg-dev - nanomsg development files
+libnanomsg-raw-perl - low-level interface to nanomsg for Perl
+libnanomsg5 - high-performance implementation of scalability libraries
+libnanopb-dev - Protocol Buffers with small code size, development files
+libnanosvg-dev - simple svg parsing library -- development files
+libnanovdb-dev - Sparse Volume Processing toolkit - NanoVDB - dev
+libnanovdb-tools - Sparse Volume Processing toolkit - NanoVDB - runtime
+libnanovg-dev - antialiased vector graphics rendering library for OpenGL
+libnanoxml2-java - Small XML parser for Java
+libnanoxml2-java-doc - documentation for libnanoxml2-java
+librust-nanoid-dev - Tiny, secure, URL-friendly, unique string ID generator for Rust - Rust source code
+librust-nanorand-dev - tiny and fast random number generation - Rust source code
+nano-tiny - small, friendly text editor inspired by Pico - tiny build
+nanobind-dev - Tiny and efficient C++/Python bindings (development files)
+nanoc - static site generator written in Ruby
+nanofilt - filtering and trimming of long read sequencing data
+nanolyse - remove lambda phage reads from a fastq file
+nanomsg-utils - nanomsg utilities
+nanopb - Protocol Buffers with small code size
+nanopolish - consensus caller for nanopore sequencing data
+nanostat - statistics on long biological sequences
+nanosv - structural variant caller for nanopore data
+nanovna-saver - view and export Touchstone data from a NanoVNA radio network tester device
+node-postcss - Tool for transforming styles with JS plugins
+plasma-nano - Plasma shell for embedded devices
+python3-aionanoleaf - async Python package for the Nanoleaf API
+python3-nanobind - Tiny and efficient C++/Python bindings (Python 3 module)
+python3-nanoget - extract information from Oxford Nanopore sequencing data and alignments
+python3-nanoget-examples - example data for python3-nanoget (dealing with Oxford Nanopore data)
+python3-nanomath - simple math function for other Oxford Nanopore processing scripts
+python3-nanostat - statistics on long biological sequences
+python3-typeshed - collection of library stubs for Python, with static types
+r-cran-nanoarrow - GNU R interface to the 'nanoarrow' 'C' Library
+r-cran-nanotime - GNU R package for nanosecond-resolution time support
+r6rs-nanopass-dev - embedded DSL for writing compilers in Scheme
+ruby-nanoc-checking - static site generator written in Ruby - checker
+ruby-nanoc-cli - static site generator written in Ruby - command line interface
+ruby-nanoc-core - static site generator written in Ruby - core package
+ruby-nanoc-deploying - static site generator written in Ruby - deployer
+ruby-nanoc-external - static site generator written in Ruby - external filter
+ruby-nanoc-live - static site generator written in Ruby - live support
+ruby-nanoc-org-mode - static site generator written in Ruby - org-ruby mode
+ruby-nanotest - Exteremely minimal test framework
+science-nanoscale-physics - Debian Science Nanoscale Physics packages
+science-nanoscale-physics-dev - Debian Science Nanoscale Physics development packages

@@ -1,0 +1,2 @@
+nano	rc 	7.2-2ubuntu0.2
+nano-tiny	un 	

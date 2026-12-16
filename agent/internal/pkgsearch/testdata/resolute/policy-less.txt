@@ -1,0 +1,1264 @@
+default-jdk-headless:
+  Installed: (none)
+  Candidate: 2:1.25-77
+  Version table:
+     2:1.25-77 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+default-jre-headless:
+  Installed: (none)
+  Candidate: 2:1.25-77
+  Version table:
+     2:1.25-77 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+less:
+  Installed: 668-1build1
+  Candidate: 668-1build1
+  Version table:
+ *** 668-1build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+        100 /var/lib/dpkg/status
+linux-firmware-broadcom-wireless:
+  Installed: (none)
+  Candidate: 20260319.git217ca6e4-0ubuntu1.1
+  Version table:
+     20260319.git217ca6e4-0ubuntu1.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+     20260319.git217ca6e4-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+linux-firmware-intel-wireless:
+  Installed: (none)
+  Candidate: 20260319.git217ca6e4-0ubuntu2.1
+  Version table:
+     20260319.git217ca6e4-0ubuntu2.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+     20260319.git217ca6e4-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+linux-firmware-marvell-wireless:
+  Installed: (none)
+  Candidate: 20260319.git217ca6e4-0ubuntu1.1
+  Version table:
+     20260319.git217ca6e4-0ubuntu1.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+     20260319.git217ca6e4-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+linux-firmware-qualcomm-wireless:
+  Installed: (none)
+  Candidate: 20260319.git217ca6e4-0ubuntu1.2
+  Version table:
+     20260319.git217ca6e4-0ubuntu1.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+     20260319.git217ca6e4-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+openjdk-25-jdk-headless:
+  Installed: (none)
+  Candidate: 25.0.5.1+2-1~26.04.1
+  Version table:
+     25.0.5.1+2-1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+     25.0.3~7ea-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+openjdk-25-jre-headless:
+  Installed: (none)
+  Candidate: 25.0.5.1+2-1~26.04.1
+  Version table:
+     25.0.5.1+2-1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+     25.0.3~7ea-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+wireless-regdb:
+  Installed: (none)
+  Candidate: 2026.05.30-0ubuntu1~26.04.1
+  Version table:
+     2026.05.30-0ubuntu1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/main amd64 Packages
+     2026.02.04-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+asahi-bless:
+  Installed: (none)
+  Candidate: 0.4.3-1
+  Version table:
+     0.4.3-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+biosyntax-less:
+  Installed: (none)
+  Candidate: 1.0.0b-6build1
+  Version table:
+     1.0.0b-6build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+elpa-orderless:
+  Installed: (none)
+  Candidate: 1.6-1
+  Version table:
+     1.6-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+endless-sky:
+  Installed: (none)
+  Candidate: 0.10.16-3
+  Version table:
+     0.10.16-3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+endless-sky-data:
+  Installed: (none)
+  Candidate: 0.10.16-3
+  Version table:
+     0.10.16-3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+endless-sky-high-dpi:
+  Installed: (none)
+  Candidate: 0.9.8-1build1
+  Version table:
+     0.9.8-1build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+endlessh:
+  Installed: (none)
+  Candidate: 1.1-5.1build1
+  Version table:
+     1.1-5.1build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+fbless:
+  Installed: (none)
+  Candidate: 0.2.3-8
+  Version table:
+     0.2.3-8 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+gapless:
+  Installed: (none)
+  Candidate: 4.6-3
+  Version table:
+     4.6-3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+gir1.2-endless-0:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-6build1
+  Version table:
+     0~git20230107+ds-6build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+gkrellmwireless:
+  Installed: (none)
+  Candidate: 2.0.3-2build3
+  Version table:
+     2.0.3-2build3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+gnustep-back0.32-headless:
+  Installed: (none)
+  Candidate: 0.32.0-4
+  Version table:
+     0.32.0-4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+golang-al-essio-pkg-shellescape-dev:
+  Installed: (none)
+  Candidate: 1.6.0-1
+  Version table:
+     1.6.0-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+golang-github-alessio-shellescape-dev:
+  Installed: (none)
+  Candidate: 1.6.0-1
+  Version table:
+     1.6.0-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+golang-github-rootless-containers-bypass4netns-dev:
+  Installed: (none)
+  Candidate: 0.4.2-1
+  Version table:
+     0.4.2-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+golang-github-rootless-containers-proto-dev:
+  Installed: (none)
+  Candidate: 0.1.2-2
+  Version table:
+     0.1.2-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+golang-github-rootless-containers-rootlesskit-dev:
+  Installed: (none)
+  Candidate: 2.0.2-2build1
+  Version table:
+     2.0.2-2build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+herculesstudio:
+  Installed: (none)
+  Candidate: 1.5.0-6build3
+  Version table:
+     1.5.0-6build3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+less.php:
+  Installed: (none)
+  Candidate: 4.3.0-3build1
+  Version table:
+     4.3.0-3build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libcss-lessp-perl:
+  Installed: (none)
+  Candidate: 0.86-4
+  Version table:
+     0.86-4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libendless-0-0t64:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-6build1
+  Version table:
+     0~git20230107+ds-6build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libendless-0-common:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-6build1
+  Version table:
+     0~git20230107+ds-6build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libendless-bin:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-6build1
+  Version table:
+     0~git20230107+ds-6build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libendless-dev:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-6build1
+  Version table:
+     0~git20230107+ds-6build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libendless-doc:
+  Installed: (none)
+  Candidate: 0~git20230107+ds-6build1
+  Version table:
+     0~git20230107+ds-6build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libgvars3-headless0t64:
+  Installed: (none)
+  Candidate: 0.0~git20220105194034.62f5a78-4.1build2
+  Version table:
+     0.0~git20220105194034.62f5a78-4.1build2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libjs-less:
+  Installed: (none)
+  Candidate: 3.13.0+dfsg-13
+  Version table:
+     3.13.0+dfsg-13 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+liblessen-java:
+  Installed: (none)
+  Candidate: 1.0-2
+  Version table:
+     1.0-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libmoosex-blessed-reconstruct-perl:
+  Installed: (none)
+  Candidate: 1.01-1build1
+  Version table:
+     1.01-1build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librnd4-hid-lesstif:
+  Installed: (none)
+  Candidate: 4.4.0-1
+  Version table:
+     4.4.0-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-aead-dev:
+  Installed: (none)
+  Candidate: 0.5.2-2
+  Version table:
+     0.5.2-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-aes-gcm-dev:
+  Installed: (none)
+  Candidate: 0.10.3-2
+  Version table:
+     0.10.3-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-aes-siv-dev:
+  Installed: (none)
+  Candidate: 0.7.0-1
+  Version table:
+     0.7.0-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-asahi-bless-dev:
+  Installed: (none)
+  Candidate: 0.4.3-1
+  Version table:
+     0.4.3-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-bat-dev:
+  Installed: (none)
+  Candidate: 0.25.0-5ubuntu1
+  Version table:
+     0.25.0-5ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-caseless-dev:
+  Installed: (none)
+  Candidate: 0.2.1-1
+  Version table:
+     0.2.1-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-chacha20poly1305-dev:
+  Installed: (none)
+  Candidate: 0.10.1-1
+  Version table:
+     0.10.1-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-copyless-dev:
+  Installed: (none)
+  Candidate: 0.1.5-1build1
+  Version table:
+     0.1.5-1build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-crypto-secretbox-dev:
+  Installed: (none)
+  Candidate: 0.1.1-1
+  Version table:
+     0.1.1-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-deb822-lossless-dev:
+  Installed: (none)
+  Candidate: 0.5.13-1
+  Version table:
+     0.5.13-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-debian-control-dev:
+  Installed: (none)
+  Candidate: 0.3.5-1
+  Version table:
+     0.3.5-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-debian-copyright-dev:
+  Installed: (none)
+  Candidate: 0.1.43-1
+  Version table:
+     0.1.43-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-dep3-dev:
+  Installed: (none)
+  Candidate: 0.2.1-1
+  Version table:
+     0.2.1-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-eax-dev:
+  Installed: (none)
+  Candidate: 0.5.0-1
+  Version table:
+     0.5.0-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-encoding-rs-dev:
+  Installed: (none)
+  Candidate: 0.8.35-1
+  Version table:
+     0.8.35-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-fearless-simd-dev:
+  Installed: (none)
+  Candidate: 0.3.0-1
+  Version table:
+     0.3.0-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-hayro-jpeg2000-dev:
+  Installed: (none)
+  Candidate: 0.3.2-1
+  Version table:
+     0.3.2-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-heapless-dev:
+  Installed: (none)
+  Candidate: 0.8.0-2
+  Version table:
+     0.8.0-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-ipnet-dev:
+  Installed: (none)
+  Candidate: 2.11.0-2
+  Version table:
+     2.11.0-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-makefile-lossless-dev:
+  Installed: (none)
+  Candidate: 0.3.28-1
+  Version table:
+     0.3.28-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-ocb3-dev:
+  Installed: (none)
+  Candidate: 0.1.0-2
+  Version table:
+     0.1.0-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-postcard-dev:
+  Installed: (none)
+  Candidate: 1.1.3-1
+  Version table:
+     1.1.3-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-ring-dev:
+  Installed: (none)
+  Candidate: 0.17.14-3
+  Version table:
+     0.17.14-3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-zbus-dev:
+  Installed: (none)
+  Candidate: 5.13.2-1
+  Version table:
+     5.13.2-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+librust-zvariant-dev:
+  Installed: (none)
+  Candidate: 5.9.2-1
+  Version table:
+     5.9.2-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libtest-exception-lessclever-perl:
+  Installed: (none)
+  Candidate: 0.009-4
+  Version table:
+     0.009-4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+libtest-skip-unlessexistsexecutable-perl:
+  Installed: (none)
+  Candidate: 0.041-2
+  Version table:
+     0.041-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+musescore-general-soundfont-lossless:
+  Installed: (none)
+  Candidate: 0.2.1-1build1
+  Version table:
+     0.2.1-1build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+node-caseless:
+  Installed: (none)
+  Candidate: 0.12.1-2
+  Version table:
+     0.12.1-2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+node-emotion:
+  Installed: (none)
+  Candidate: 11.10.7+ds1+~cs8.3.3-4
+  Version table:
+     11.10.7+ds1+~cs8.3.3-4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+node-less:
+  Installed: (none)
+  Candidate: 3.13.0+dfsg-13
+  Version table:
+     3.13.0+dfsg-13 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+node-less-loader:
+  Installed: (none)
+  Candidate: 11.1.0+~2.0.5-4
+  Version table:
+     11.1.0+~2.0.5-4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+node-less-plugin-clean-css:
+  Installed: (none)
+  Candidate: 1.6.0-1
+  Version table:
+     1.6.0-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-11-jdk-headless:
+  Installed: (none)
+  Candidate: 11.0.33.1+1-1ubuntu1~26.04.1
+  Version table:
+     11.0.33.1+1-1ubuntu1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     11.0.30+7-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-11-jre-headless:
+  Installed: (none)
+  Candidate: 11.0.33.1+1-1ubuntu1~26.04.1
+  Version table:
+     11.0.33.1+1-1ubuntu1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     11.0.30+7-1ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-17-crac-jdk-headless:
+  Installed: (none)
+  Candidate: 17.0.21.1+2-0ubuntu1~26.04.1
+  Version table:
+     17.0.21.1+2-0ubuntu1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     17.0.18+8-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-17-crac-jre-headless:
+  Installed: (none)
+  Candidate: 17.0.21.1+2-0ubuntu1~26.04.1
+  Version table:
+     17.0.21.1+2-0ubuntu1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     17.0.18+8-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-17-jdk-headless:
+  Installed: (none)
+  Candidate: 17.0.21.1+2-1~26.04.1
+  Version table:
+     17.0.21.1+2-1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     17.0.18+8-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-17-jre-headless:
+  Installed: (none)
+  Candidate: 17.0.21.1+2-1~26.04.1
+  Version table:
+     17.0.21.1+2-1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     17.0.18+8-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-21-crac-jdk-headless:
+  Installed: (none)
+  Candidate: 21.0.13.1+2-0ubuntu1~26.04.1
+  Version table:
+     21.0.13.1+2-0ubuntu1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     21.0.10+7-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-21-crac-jre-headless:
+  Installed: (none)
+  Candidate: 21.0.13.1+2-0ubuntu1~26.04.1
+  Version table:
+     21.0.13.1+2-0ubuntu1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     21.0.10+7-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-21-jdk-headless:
+  Installed: (none)
+  Candidate: 21.0.13.1+2-1~26.04.1
+  Version table:
+     21.0.13.1+2-1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     21.0.11~8ea-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-21-jre-headless:
+  Installed: (none)
+  Candidate: 21.0.13.1+2-1~26.04.1
+  Version table:
+     21.0.13.1+2-1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     21.0.11~8ea-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-25-crac-jdk-headless:
+  Installed: (none)
+  Candidate: 25.0.5.1+2-0ubuntu1~26.04.1
+  Version table:
+     25.0.5.1+2-0ubuntu1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     25.0.2+10-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-25-crac-jre-headless:
+  Installed: (none)
+  Candidate: 25.0.5.1+2-0ubuntu1~26.04.1
+  Version table:
+     25.0.5.1+2-0ubuntu1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     25.0.2+10-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-8-jdk-headless:
+  Installed: (none)
+  Candidate: 8u514-b01~us1-0ubuntu1~26.04.1
+  Version table:
+     8u514-b01~us1-0ubuntu1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     8u482-ga~us1-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+openjdk-8-jre-headless:
+  Installed: (none)
+  Candidate: 8u514-b01~us1-0ubuntu1~26.04.1
+  Version table:
+     8u514-b01~us1-0ubuntu1~26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+     8u482-ga~us1-0ubuntu1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python-restless-doc:
+  Installed: (none)
+  Candidate: 2.2.0-3
+  Version table:
+     2.2.0-3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python3-blessed:
+  Installed: (none)
+  Candidate: 1.21.0-1
+  Version table:
+     1.21.0-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python3-lesscpy:
+  Installed: (none)
+  Candidate: 0.15.1-0.2
+  Version table:
+     0.15.1-0.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python3-moreorless:
+  Installed: (none)
+  Candidate: 0.4.0-2build1
+  Version table:
+     0.4.0-2build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python3-pypaperless:
+  Installed: (none)
+  Candidate: 5.2.2-1
+  Version table:
+     5.2.2-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python3-restless:
+  Installed: (none)
+  Candidate: 2.2.0-3
+  Version table:
+     2.2.0-3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+python3-youless-api:
+  Installed: (none)
+  Candidate: 2.2.0-1
+  Version table:
+     2.2.0-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+rootlesskit:
+  Installed: (none)
+  Candidate: 2.0.2-2build1
+  Version table:
+     2.0.2-2build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+ruby-seamless-database-pool:
+  Installed: (none)
+  Candidate: 1.0.20-5
+  Version table:
+     1.0.20-5 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+suckless-tools:
+  Installed: (none)
+  Candidate: 49-1
+  Version table:
+     49-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+tryton-modules-document-incoming-ocr-typless:
+  Installed: (none)
+  Candidate: 7.0.1-1
+  Version table:
+     7.0.1-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+weechat-headless:
+  Installed: (none)
+  Candidate: 4.8.1-1
+  Version table:
+     4.8.1-1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+xless:
+  Installed: (none)
+  Candidate: 1.7-17build1
+  Version table:
+     1.7-17build1 500
+        500 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages
+nvidia-headless-535:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.142-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-535-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.142-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-535-server:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.126.20-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-535-server-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.126.20-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-570:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.142-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-570-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.142-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-570-server:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.126.20-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-570-server-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.126.20-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-580:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.142-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-580-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.142-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-580-server:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.126.20-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-580-server-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.126.20-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-590:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-590-open:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-590-server:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-590-server-open:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-595:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-595-open:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-595-server:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-595-server-open:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-535:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.142-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-535-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.142-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-535-server:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.126.20-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-535-server-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.126.20-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-570-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.142-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-570-server-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.126.20-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-580:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.142-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-580-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.142-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-580-server:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.126.20-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-580-server-open:
+  Installed: (none)
+  Candidate: 580.196.07-0ubuntu0.26.04.1
+  Version table:
+     580.196.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     580.126.20-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-590:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-590-open:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-590-server:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-590-server-open:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-595:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-595-open:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-595-server:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-no-dkms-595-server-open:
+  Installed: (none)
+  Candidate: 595.112.07-0ubuntu0.26.04.1
+  Version table:
+     595.112.07-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/restricted amd64 Packages
+     595.58.03-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/restricted amd64 Packages
+nvidia-headless-550:
+  Installed: (none)
+  Candidate: 550.107.02-0ubuntu3
+  Version table:
+     550.107.02-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-550-open:
+  Installed: (none)
+  Candidate: 550.107.02-0ubuntu3
+  Version table:
+     550.107.02-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-550-server:
+  Installed: (none)
+  Candidate: 550.163.01-0ubuntu4
+  Version table:
+     550.163.01-0ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-550-server-open:
+  Installed: (none)
+  Candidate: 550.163.01-0ubuntu4
+  Version table:
+     550.163.01-0ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-560:
+  Installed: (none)
+  Candidate: 560.35.03-0ubuntu7.2
+  Version table:
+     560.35.03-0ubuntu7.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-560-open:
+  Installed: (none)
+  Candidate: 560.35.03-0ubuntu7.2
+  Version table:
+     560.35.03-0ubuntu7.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-575:
+  Installed: (none)
+  Candidate: 575.64.03-0ubuntu4
+  Version table:
+     575.64.03-0ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-575-open:
+  Installed: (none)
+  Candidate: 575.64.03-0ubuntu4
+  Version table:
+     575.64.03-0ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-no-dkms-550:
+  Installed: (none)
+  Candidate: 550.107.02-0ubuntu3
+  Version table:
+     550.107.02-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-no-dkms-550-open:
+  Installed: (none)
+  Candidate: 550.107.02-0ubuntu3
+  Version table:
+     550.107.02-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-no-dkms-550-server:
+  Installed: (none)
+  Candidate: 550.163.01-0ubuntu4
+  Version table:
+     550.163.01-0ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-no-dkms-550-server-open:
+  Installed: (none)
+  Candidate: 550.163.01-0ubuntu4
+  Version table:
+     550.163.01-0ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-no-dkms-560:
+  Installed: (none)
+  Candidate: 560.35.03-0ubuntu7.2
+  Version table:
+     560.35.03-0ubuntu7.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-no-dkms-560-open:
+  Installed: (none)
+  Candidate: 560.35.03-0ubuntu7.2
+  Version table:
+     560.35.03-0ubuntu7.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-no-dkms-570:
+  Installed: (none)
+  Candidate: 570.172.08-0ubuntu3
+  Version table:
+     570.172.08-0ubuntu3 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-no-dkms-570-server:
+  Installed: (none)
+  Candidate: 570.172.08-0ubuntu2
+  Version table:
+     570.172.08-0ubuntu2 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-no-dkms-575:
+  Installed: (none)
+  Candidate: 575.64.03-0ubuntu4
+  Version table:
+     575.64.03-0ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+nvidia-headless-no-dkms-575-open:
+  Installed: (none)
+  Candidate: 575.64.03-0ubuntu4
+  Version table:
+     575.64.03-0ubuntu4 500
+        500 http://archive.ubuntu.com/ubuntu resolute/multiverse amd64 Packages
+openjdk-26-jdk-headless:
+  Installed: (none)
+  Candidate: 26.0.2+10-2~26.04.2
+  Version table:
+     26.0.2+10-2~26.04.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+openjdk-26-jre-headless:
+  Installed: (none)
+  Candidate: 26.0.2+10-2~26.04.2
+  Version table:
+     26.0.2+10-2~26.04.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/universe amd64 Packages
+nvidia-headless-620:
+  Installed: (none)
+  Candidate: 620.73.04-0ubuntu0.26.04.1
+  Version table:
+     620.73.04-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-620-open:
+  Installed: (none)
+  Candidate: 620.73.04-0ubuntu0.26.04.1
+  Version table:
+     620.73.04-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-620-server:
+  Installed: (none)
+  Candidate: 620.70.06-0ubuntu0.26.04.1
+  Version table:
+     620.70.06-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-620-server-open:
+  Installed: (none)
+  Candidate: 620.70.06-0ubuntu0.26.04.1
+  Version table:
+     620.70.06-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-620:
+  Installed: (none)
+  Candidate: 620.73.04-0ubuntu0.26.04.1
+  Version table:
+     620.73.04-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-620-open:
+  Installed: (none)
+  Candidate: 620.73.04-0ubuntu0.26.04.1
+  Version table:
+     620.73.04-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-620-server:
+  Installed: (none)
+  Candidate: 620.70.06-0ubuntu0.26.04.1
+  Version table:
+     620.70.06-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-620-server-open:
+  Installed: (none)
+  Candidate: 620.70.06-0ubuntu0.26.04.1
+  Version table:
+     620.70.06-0ubuntu0.26.04.1 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/restricted amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-610:
+  Installed: (none)
+  Candidate: 610.57.04-0ubuntu0.26.04.4
+  Version table:
+     610.57.04-0ubuntu0.26.04.4 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-610-open:
+  Installed: (none)
+  Candidate: 610.57.04-0ubuntu0.26.04.4
+  Version table:
+     610.57.04-0ubuntu0.26.04.4 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-615:
+  Installed: (none)
+  Candidate: 615.78.08-0ubuntu0.26.04.2
+  Version table:
+     615.78.08-0ubuntu0.26.04.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-615-open:
+  Installed: (none)
+  Candidate: 615.78.08-0ubuntu0.26.04.2
+  Version table:
+     615.78.08-0ubuntu0.26.04.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-615-server:
+  Installed: (none)
+  Candidate: 615.71.09-0ubuntu0.26.04.3
+  Version table:
+     615.71.09-0ubuntu0.26.04.3 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-615-server-open:
+  Installed: (none)
+  Candidate: 615.71.09-0ubuntu0.26.04.3
+  Version table:
+     615.71.09-0ubuntu0.26.04.3 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-610:
+  Installed: (none)
+  Candidate: 610.57.04-0ubuntu0.26.04.4
+  Version table:
+     610.57.04-0ubuntu0.26.04.4 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-610-open:
+  Installed: (none)
+  Candidate: 610.57.04-0ubuntu0.26.04.4
+  Version table:
+     610.57.04-0ubuntu0.26.04.4 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-615:
+  Installed: (none)
+  Candidate: 615.78.08-0ubuntu0.26.04.2
+  Version table:
+     615.78.08-0ubuntu0.26.04.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-615-open:
+  Installed: (none)
+  Candidate: 615.78.08-0ubuntu0.26.04.2
+  Version table:
+     615.78.08-0ubuntu0.26.04.2 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-615-server:
+  Installed: (none)
+  Candidate: 615.71.09-0ubuntu0.26.04.3
+  Version table:
+     615.71.09-0ubuntu0.26.04.3 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages
+nvidia-headless-no-dkms-615-server-open:
+  Installed: (none)
+  Candidate: 615.71.09-0ubuntu0.26.04.3
+  Version table:
+     615.71.09-0ubuntu0.26.04.3 500
+        500 http://archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64 Packages
+        500 http://security.ubuntu.com/ubuntu resolute-security/multiverse amd64 Packages

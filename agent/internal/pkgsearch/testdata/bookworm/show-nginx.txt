@@ -1,0 +1,223 @@
+Package: libelf1
+Source: elfutils
+Version: 0.188-2.1
+Installed-Size: 1036
+Maintainer: Debian Elfutils Maintainers <debian-gcc@lists.debian.org>
+Architecture: amd64
+Depends: libc6 (>= 2.34), zlib1g (>= 1:1.1.4)
+Description: library to read and write ELF files
+Description-md5: 5188e87e91e6292255a5ccd72d2f25ed
+Multi-Arch: same
+Homepage: https://sourceware.org/elfutils/
+Tag: role::shared-lib
+Section: libs
+Priority: optional
+Filename: pool/main/e/elfutils/libelf1_0.188-2.1_amd64.deb
+Size: 173796
+MD5sum: 5bb888192be34d577ee3d4dd319bb6ed
+SHA256: 619add379c606b3ac6c1a175853b918e6939598a83d8ebadf3bdfd50d10b3c8c
+
+Package: libbpf1
+Source: libbpf (1.1.2-0+deb12u1)
+Version: 1:1.1.2-0+deb12u1
+Installed-Size: 385
+Maintainer: Sudip Mukherjee <sudipm.mukherjee@gmail.com>
+Architecture: amd64
+Depends: libc6 (>= 2.34), libelf1 (>= 0.144), zlib1g (>= 1:1.2.3.3)
+Description: eBPF helper library (shared library)
+Description-md5: 9e65db5c450ca9fddd236083a364e366
+Multi-Arch: same
+Tag: role::shared-lib
+Section: libs
+Priority: optional
+Filename: pool/main/libb/libbpf/libbpf1_1.1.2-0+deb12u1_amd64.deb
+Size: 145032
+MD5sum: cc572ad76e4a09efe676dac20de6f2b2
+SHA256: 5e7505ef77ebc84ad0203411e4afdeb8a98f40fb7f78f013aa4dd8710e49f8ed
+
+Package: libbsd0
+Source: libbsd
+Version: 0.11.7-2
+Installed-Size: 202
+Maintainer: Guillem Jover <guillem@debian.org>
+Architecture: amd64
+Depends: libc6 (>= 2.34), libmd0 (>= 1.0.3-2)
+Description: utility functions from BSD systems - shared library
+Description-md5: 85853962ecf54d2af43ee57974a0c0ed
+Multi-Arch: same
+Homepage: https://libbsd.freedesktop.org/
+Tag: role::shared-lib
+Section: libs
+Priority: optional
+Filename: pool/main/libb/libbsd/libbsd0_0.11.7-2_amd64.deb
+Size: 117416
+MD5sum: 5d382c22b266715b019f46576a3f3146
+SHA256: bb31cc8b40f962a85b2cec970f7f79cc704a1ae4bad24257a822055404b2c60b
+
+Package: libmnl0
+Source: libmnl
+Version: 1.0.4-3
+Installed-Size: 46
+Maintainer: Debian Netfilter Packaging Team <pkg-netfilter-team@lists.alioth.debian.org>
+Architecture: amd64
+Depends: libc6 (>= 2.14)
+Description: minimalistic Netlink communication library
+Description-md5: 6e8dc655315a40a8d6d0cab77a49b003
+Multi-Arch: same
+Homepage: https://netfilter.org/projects/libmnl/
+Tag: role::shared-lib
+Section: libs
+Priority: optional
+Filename: pool/main/libm/libmnl/libmnl0_1.0.4-3_amd64.deb
+Size: 12476
+MD5sum: b05c852d37ca1cdd984445d0a9f45481
+SHA256: 4581f42e3373cb72f9ea4e88163b17873afca614a6c6f54637e95aa75983ea7c
+
+Package: libxtables12
+Source: iptables
+Version: 1.8.9-2
+Installed-Size: 101
+Maintainer: Debian Netfilter Packaging Team <pkg-netfilter-team@lists.alioth.debian.org>
+Architecture: amd64
+Replaces: libxtables11 (>= 1.6.0+snapshot20161117-1)
+Depends: libc6 (>= 2.34)
+Breaks: libxtables11 (>= 1.6.0+snapshot20161117-1)
+Description: netfilter xtables library
+Description-md5: e6f38743b8298f7d8d5062979674cafb
+Multi-Arch: same
+Homepage: https://www.netfilter.org/
+Tag: role::shared-lib
+Section: libs
+Priority: optional
+Filename: pool/main/i/iptables/libxtables12_1.8.9-2_amd64.deb
+Size: 30752
+MD5sum: 40e4d0ba39c9a3f040955da1e7b19300
+SHA256: cb841d66950a43af4a398625313d2f3da9065299c9738538de6c2c3495857040
+
+Package: libcap2-bin
+Source: libcap2 (1:2.66-4+deb12u3)
+Version: 1:2.66-4+deb12u3+b1
+Installed-Size: 133
+Maintainer: Christian Kastner <ckk@debian.org>
+Architecture: amd64
+Replaces: libcap-bin
+Depends: libc6 (>= 2.34), libcap2 (>= 1:2.63)
+Recommends: libpam-cap
+Breaks: libcap-bin
+Description: POSIX 1003.1e capabilities (utilities)
+Description-md5: f223f06c6e812dc45d4b21cbd8163d36
+Multi-Arch: foreign
+Homepage: https://sites.google.com/site/fullycapable/
+Tag: admin::configuring, admin::filesystem, implemented-in::c,
+ interface::commandline, role::program, scope::utility,
+ use::configuring, works-with::file
+Section: utils
+Priority: optional
+Filename: pool/main/libc/libcap2/libcap2-bin_2.66-4+deb12u3+b1_amd64.deb
+Size: 35220
+MD5sum: 96f889a059cba38b25292dbb75e66ea4
+SHA256: e7e14ebae53ef34c881a557e0a6d125b5e6721b692999045cf6af962daebe8d6
+
+Package: iproute2
+Version: 6.1.0-3
+Installed-Size: 3516
+Maintainer: Debian Kernel Team <debian-kernel@lists.debian.org>
+Architecture: amd64
+Replaces: iproute
+Provides: arpd
+Depends: debconf (>= 0.5) | debconf-2.0, libbpf1 (>= 1:0.6.0), libbsd0 (>= 0.0), libc6 (>= 2.34), libcap2 (>= 1:2.10), libdb5.3, libelf1 (>= 0.131), libmnl0 (>= 1.0.3-4~), libselinux1 (>= 3.1~), libtirpc3 (>= 1.0.2), libxtables12 (>= 1.6.0+snapshot20161117), libcap2-bin
+Recommends: libatm1 (>= 2.4.1-17~)
+Suggests: iproute2-doc, python3:any
+Conflicts: arpd, iproute (<< 20130000-1)
+Description: networking and traffic control tools
+Description-md5: d10cc46ca4a9e5489b7d2c879fcfba17
+Multi-Arch: foreign
+Homepage: https://wiki.linuxfoundation.org/networking/iproute2
+Tag: admin::configuring, implemented-in::c, interface::commandline,
+ network::configuration, role::program, scope::utility, use::routing,
+ works-with::network-traffic
+Section: net
+Priority: important
+Filename: pool/main/i/iproute2/iproute2_6.1.0-3_amd64.deb
+Size: 1045828
+MD5sum: 760019bc0e5c3728d2b97e98a8e0a025
+SHA256: 1204b29e916e836267096d0b9d778106752f821ebde0d281539008b4386d9070
+
+Package: libatm1
+Source: linux-atm (1:2.5.1-4)
+Version: 1:2.5.1-4+b2
+Installed-Size: 107
+Maintainer: Debian QA Group <packages@qa.debian.org>
+Architecture: amd64
+Depends: libc6 (>= 2.34)
+Description: shared library for ATM (Asynchronous Transfer Mode)
+Description-md5: f31a6a0202925696ffa68472e483852e
+Multi-Arch: same
+Homepage: http://linux-atm.sourceforge.net/
+Tag: role::shared-lib
+Section: libs
+Priority: optional
+Filename: pool/main/l/linux-atm/libatm1_2.5.1-4+b2_amd64.deb
+Size: 68312
+MD5sum: 8fe3afead120b75444b8e9b7b43cebbc
+SHA256: f607503f49327f6de66c5e7adc5037ce1cf9a11e869d152d9223c44415b75eda
+
+Package: libpam-cap
+Source: libcap2 (1:2.66-4+deb12u3)
+Version: 1:2.66-4+deb12u3+b1
+Installed-Size: 53
+Maintainer: Christian Kastner <ckk@debian.org>
+Architecture: amd64
+Replaces: libcap2-bin (<< 1:2.66-1)
+Depends: libpam-runtime (>= 1.1.3-2~), libc6 (>= 2.4), libcap2 (>= 1:2.63), libpam0g (>= 0.99.7.1)
+Breaks: libcap2-bin (<< 1:2.66-1)
+Description: POSIX 1003.1e capabilities (PAM module)
+Description-md5: c481c3648554442cc6a66d0b34d0d8f6
+Multi-Arch: same
+Homepage: https://sites.google.com/site/fullycapable/
+Tag: role::shared-lib
+Section: libs
+Priority: optional
+Filename: pool/main/libc/libcap2/libpam-cap_2.66-4+deb12u3+b1_amd64.deb
+Size: 15052
+MD5sum: 9bf780afc2fce5fdd272a06c225a34dd
+SHA256: 55c395339705a6bfac9bfe23f36b9f68c83257a8f3ad86fb97982a1d892ef326
+
+Package: nginx-common
+Source: nginx
+Version: 1.22.1-9+deb12u12
+Installed-Size: 333
+Maintainer: Debian Nginx Maintainers <pkg-nginx-maintainers@alioth-lists.debian.net>
+Architecture: all
+Replaces: nginx (<< 1.22.1-8)
+Depends: debconf (>= 0.5) | debconf-2.0
+Suggests: fcgiwrap, nginx-doc, ssl-cert
+Breaks: nginx (<< 1.22.1-8)
+Description: small, powerful, scalable web/proxy server - common files
+Description-md5: 9e23931d84d07adbee5412aefdad8a90
+Homepage: https://nginx.org
+Multi-Arch: foreign
+Section: httpd
+Priority: optional
+Filename: pool/updates/main/n/nginx/nginx-common_1.22.1-9+deb12u12_all.deb
+Size: 115632
+SHA256: 8edefcd0104c5f407ea2ac0c7e3c937b1f9918a53ae25337e466ab0f32afa8b1
+
+Package: nginx
+Version: 1.22.1-9+deb12u12
+Installed-Size: 1336
+Maintainer: Debian Nginx Maintainers <pkg-nginx-maintainers@alioth-lists.debian.net>
+Architecture: amd64
+Replaces: nginx-core (<< 1.22.1-6~), nginx-extras (<< 1.22.1-6~), nginx-light (<< 1.22.1-6~)
+Provides: httpd, httpd-cgi, nginx-abi-1.22.1-7
+Depends: libc6 (>= 2.34), libcrypt1 (>= 1:4.1.0), libpcre2-8-0 (>= 10.22), libssl3 (>= 3.0.0), zlib1g (>= 1:1.1.4), iproute2, nginx-common (<< 1.22.1-9+deb12u12.1~), nginx-common (>= 1.22.1-9+deb12u12)
+Breaks: nginx-core (<< 1.22.1-6~), nginx-extras (<< 1.22.1-6~), nginx-light (<< 1.22.1-6~)
+Description: small, powerful, scalable web/proxy server
+Description-md5: cb534cf82475d3e706f730549c99229f
+Homepage: https://nginx.org
+Section: httpd
+Priority: optional
+Filename: pool/updates/main/n/nginx/nginx_1.22.1-9+deb12u12_amd64.deb
+Size: 532740
+SHA256: 1a1014cd0dcc0b46b5c9369713d5781493d7effc9b4c25c78ac6369cb4bb71b2
+
