@@ -241,8 +241,8 @@
     "authKeycloak": "<b>Keycloak SSO</b> — Authentification OIDC (configurable)",
     "authWs": "<b>WebSocket Dashboard</b> — Token JWT vérifié lors de la connexion WS",
     "rolesTitle": "Rôles",
-    "roleAdmin": "<b>ADMIN</b> — Accès total (créer/supprimer machines, profils, tags, etc.)",
-    "roleOperator": "<b>OPERATOR</b> — Lecture + actions sur les machines",
+    "roleAdmin": "<b>ADMIN</b> — Accès total (créer/supprimer machines, profils, tags, etc. ; pare-feu, netplan et durcissement SSH)",
+    "roleOperator": "<b>OPERATOR</b> — Lecture + actions sur les machines, sauf la configuration réseau et SSH (pare-feu, netplan, durcissement SSH : ADMIN)",
     "roleReadonly": "<b>READONLY</b> — Lecture seule"
   },
   "exporter": {

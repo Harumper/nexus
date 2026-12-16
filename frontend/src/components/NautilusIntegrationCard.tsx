@@ -9,7 +9,8 @@ import { getErrorMessage } from "../services/errors";
 
 export default function NautilusIntegrationCard() {
   const { t } = useTranslation(["settings", "common"]);
-  // RO-BUTTONS — saving and testing the integration are ADMIN (requireAdmin)
+  // RO-BUTTONS — saving and testing the integration are ADMIN (requireAdmin):
+  // another role sees the fields read-only, never the token field
   const { isAdmin } = useRole();
   const [enabled, setEnabled] = useState(false);
   const [url, setUrl] = useState("http://localhost:26020/metrics");
@@ -97,6 +98,7 @@ export default function NautilusIntegrationCard() {
         <input
           type="checkbox"
           checked={enabled}
+          disabled={!isAdmin}
           onChange={(e) => setEnabled(e.target.checked)}
           className="mt-0.5 accent-primary"
         />
@@ -115,6 +117,7 @@ export default function NautilusIntegrationCard() {
         <Input
           type="text"
           value={url}
+          readOnly={!isAdmin}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="http://localhost:26020/metrics"
           className="font-mono"
@@ -124,7 +127,8 @@ export default function NautilusIntegrationCard() {
         </p>
       </div>
 
-      <div>
+      {/* the token is write-only: its field is an ADMIN's */}
+      {isAdmin && <div>
         <button
           type="button"
           onClick={() => setShowAdvanced(!showAdvanced)}
@@ -166,7 +170,7 @@ export default function NautilusIntegrationCard() {
             </p>
           </div>
         )}
-      </div>
+      </div>}
 
       {isAdmin && <div className="flex items-center gap-2">
         <Button

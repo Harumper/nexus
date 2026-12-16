@@ -10,6 +10,22 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Behaviour change — the network and SSH configuration is ADMIN only (ADMIN-NETCFG)
+- **An OPERATOR can no longer** change the firewall (enable / disable, allow /
+  deny, remove a rule, the Security tab's firewall policy —
+  `firewall.enable|disable|allow|deny|rule_remove|apply_policy`), apply netplan
+  (`netplan.apply`) or harden sshd (`sshd.harden`, its preview included): these
+  actions are now ADMIN only (`ADMIN_NETCFG_ACTIONS` in `ADMIN_ONLY_ACTIONS`),
+  like their watchdog confirmation (`/firewall|netplan|sshd/confirm`), which
+  already was. Before, an OPERATOR could apply such a change but never confirm
+  it: it was always reverted after 60 / 120 s. Their buttons are hidden for an
+  OPERATOR; reading the firewall, netplan and listening services is unchanged.
+- To keep an operator's access to these actions, give the account the ADMIN
+  role.
+- Settings: the menu link is shown to ADMIN only (the settings are read and
+  written by ADMIN); the Nautilus integration's fields are read-only for the
+  other roles, without the token field.
+
 ### Each screen shows only the actions your role may start (RO-BUTTONS, frontend)
 - A read-only account no longer sees buttons the backend would refuse:
   Updates (Update all, Security only, hold / unhold — a held package keeps

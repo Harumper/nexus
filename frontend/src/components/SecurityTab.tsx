@@ -80,8 +80,9 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
   const [findingsResp, setFindingsResp] = useState<FindingsResponse | null>(null);
   const findings = findingsResp?.audit ?? null;
   // LYNIS-UX-2: accepting a finding is a write (OPERATOR / ADMIN), like the backend route;
-  // RO-BUTTONS: so are the remediations and the firewall policy (READONLY audits and reads)
-  const { canOperate } = useRole();
+  // RO-BUTTONS: so are the remediations (READONLY audits and reads); ADMIN-NETCFG:
+  // the firewall policy and the SSH hardening are ADMIN (ADMIN_NETCFG_ACTIONS)
+  const { canOperate, isAdmin } = useRole();
   const canAccept = canOperate;
   const [highlight, setHighlight] = useState<RemedyId | null>(null);
   const loadFindings = () =>
@@ -736,6 +737,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
               />
 
               <RemediationRow
+                adminOnly
                 label={t("remediations.sshLabel")}
                 anchorId="remediation-ssh"
                 highlighted={highlight === "ssh"}
@@ -893,7 +895,7 @@ export default function SecurityTab({ machineId, onOpenTab, onReboot }: Security
                   <p className="text-xs text-muted-foreground">
                     {t("firewallWizard.applyHint")}
                   </p>
-                  {canOperate && <button
+                  {isAdmin && <button
                     onClick={applyFirewallPolicy}
                     disabled={pending !== null || applying === "firewall"}
                     className="shrink-0 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50"
@@ -1083,6 +1085,7 @@ function RemediationRow({
   runningLine,
   anchorId,
   highlighted,
+  adminOnly,
 }: {
   label: string;
   icon?: typeof AlertTriangle;
@@ -1102,11 +1105,14 @@ function RemediationRow({
   /** LYNIS-UX-1: target of a finding's "fix" button. */
   anchorId?: string;
   highlighted?: boolean;
+  /** ADMIN-NETCFG: the row's action is in ADMIN_NETCFG_ACTIONS (sshd.harden). */
+  adminOnly?: boolean;
 }) {
   const { t } = useTranslation("security");
   // RO-BUTTONS — the preview is the action itself with dry_run (refused to READONLY too):
   // a read-only account sees the row's state only
-  const { canOperate } = useRole();
+  const { canOperate, isAdmin } = useRole();
+  const allowed = adminOnly ? isAdmin : canOperate;
   return (
     <div
       id={anchorId}
@@ -1126,7 +1132,7 @@ function RemediationRow({
             <Check className="w-4 h-4" /> {activeLabel}
           </span>
         )}
-        {!canOperate ? null : onPreview ? (
+        {!allowed ? null : onPreview ? (
           <button
             onClick={onPreview}
             disabled={disabled || busy}

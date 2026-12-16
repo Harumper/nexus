@@ -22,10 +22,11 @@ import { useLanguage } from "../contexts/LanguageContext";
 import { SUPPORTED_LANGUAGES } from "../i18n";
 import { api } from "../services/api";
 import { getBuildInfo, type BuildInfo } from "../services/build-info";
+import { hasAdminRights } from "../services/roles";
 
 type TFunc = (key: string) => string;
 
-function buildNavSections(integrations: { nautilusEnabled: boolean }, t: TFunc) {
+function buildNavSections(integrations: { nautilusEnabled: boolean }, t: TFunc, isAdmin: boolean) {
   return [
     {
       items: [
@@ -53,7 +54,8 @@ function buildNavSections(integrations: { nautilusEnabled: boolean }, t: TFunc) 
     {
       label: t("nav.groupSystem"),
       items: [
-        { to: "/settings", icon: Settings, label: t("nav.settings") },
+        // RO-BUTTONS — the settings are read and written by ADMIN only (requireAdmin)
+        ...(isAdmin ? [{ to: "/settings", icon: Settings, label: t("nav.settings") }] : []),
         { to: "/docs", icon: BookOpen, label: t("nav.docs") },
       ],
     },
@@ -77,7 +79,7 @@ export default function Layout() {
     getBuildInfo().then(setBuild).catch((err) => console.warn("[Layout] version failed:", err));
   }, []);
 
-  const navSections = buildNavSections({ nautilusEnabled }, t);
+  const navSections = buildNavSections({ nautilusEnabled }, t, hasAdminRights(user?.role));
 
   const handleLogout = async () => {
     // await is imperative: logout is now async (waits for the backend to

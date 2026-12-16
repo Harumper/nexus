@@ -40,11 +40,29 @@ const READ_ONLY_ACTIONS = new Set<string>(READ_ONLY_ACTION_LIST);
 //     decision). Both require ADMIN. logs.disable_shipping stays OPERATOR — it is
 //     the SAFE direction (stops egress), a normal remediation. logs.shipping_status
 //     is read-only (READ_ONLY_ACTIONS).
+//   - ADMIN-NETCFG — the machine's network and SSH access configuration: the
+//     firewall (enable / disable, allow / deny, rule removal, the policy),
+//     netplan.apply and sshd.harden. A mistake cuts the machine off (watchdog
+//     revert in 60 / 120 s only if nobody confirms), and their confirmation
+//     routes (/firewall|netplan|sshd/confirm) were already requireAdmin: an
+//     OPERATOR could apply but never confirm, so the change was always reverted.
+export const ADMIN_NETCFG_ACTIONS = [
+  "firewall.enable",
+  "firewall.disable",
+  "firewall.allow",
+  "firewall.deny",
+  "firewall.rule_remove",
+  "firewall.apply_policy",
+  "netplan.apply",
+  "sshd.harden",
+] as const;
+
 export const ADMIN_ONLY_ACTIONS = new Set<string>([
   "script.execute",
   "process.kill",
   "logs.configure_shipping",
   "logs.install_shipper",
+  ...ADMIN_NETCFG_ACTIONS,
 ]);
 
 // Remote script execution = arbitrary root (kill-chain amplifier). Opt-in

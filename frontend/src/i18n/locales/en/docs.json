@@ -241,8 +241,8 @@
     "authKeycloak": "<b>Keycloak SSO</b> — OIDC authentication (configurable)",
     "authWs": "<b>Dashboard WebSocket</b> — JWT token verified when the WS connection opens",
     "rolesTitle": "Roles",
-    "roleAdmin": "<b>ADMIN</b> — Full access (create/delete machines, profiles, tags, etc.)",
-    "roleOperator": "<b>OPERATOR</b> — Read + actions on machines",
+    "roleAdmin": "<b>ADMIN</b> — Full access (create/delete machines, profiles, tags, etc.; firewall, netplan and SSH hardening)",
+    "roleOperator": "<b>OPERATOR</b> — Read + actions on machines, except the network and SSH configuration (firewall, netplan, SSH hardening: ADMIN)",
     "roleReadonly": "<b>READONLY</b> — Read-only"
   },
   "exporter": {

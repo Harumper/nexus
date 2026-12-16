@@ -13,7 +13,7 @@ import { READ_ONLY_ACTIONS } from "../../src/services/machine-manager.js";
 // "security" tests would not catch it (they only do toContain on the source).
 
 const READ_ONLY = READ_ONLY_ACTIONS[0]; // a real read-only action
-const MUTATION = "firewall.allow"; // mutation, absent from the read-only list
+const MUTATION = "system.service_restart"; // mutation open to OPERATOR, absent from the read-only list
 const ADMIN_ONLY = [...ADMIN_ONLY_ACTIONS][0]; // e.g. script.execute
 
 describe("checkRoleForAction — RBAC by role", () => {

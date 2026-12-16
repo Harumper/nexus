@@ -430,7 +430,8 @@ The agent's power is root (claim A), but its *surface* is narrow and verified.
 
 > **For the auditor.** `dispatchAction()` applies at the head, before any I/O:
 > `checkRoleForAction` (READONLY bounded to `READ_ONLY_ACTIONS`, OPERATOR mutations, ADMIN
-> `script.execute`/`process.kill`), `checkPrivilegedAction`, `checkRemoteScriptAction`,
+> `script.execute`/`process.kill` and — ADMIN-NETCFG — the firewall, `netplan.apply` and
+> `sshd.harden`, whose `/confirm` routes were already ADMIN), `checkPrivilegedAction`, `checkRemoteScriptAction`,
 > `checkCriticalProtection` — `backend/src/services/action-dispatcher.ts:39-90`. All the
 > callers pass the role (`routes/actions.ts`, `routes/bulk.ts`, `routes/security.ts`).
 > The `userRole === undefined` bypass is at `privileged-actions.ts:78-79`. Indicative flags
