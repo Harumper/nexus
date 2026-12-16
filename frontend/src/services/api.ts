@@ -542,11 +542,18 @@ class ApiClient {
     );
   }
 
-  // Packages catalog
-  async searchPackages(q: string, suite = "noble", arch = "amd64", limit = 50) {
-    const params = new URLSearchParams({ q, suite, arch, limit: String(limit) });
-    return this.request<{ query: string; count: number; results: any[] }>(
-      `/packages/search?${params}`
+  // PKG-SEARCH-2 — the machine's own apt (agent package.search / package.plan).
+  // Search: every role. Plan: OPERATOR+ (it starts a read-only root task on the
+  // machine), one per machine at a time, 10/min per user (429).
+  async machinePackageSearch(machineId: string, q: string) {
+    return this.request<{ success: boolean; data: import("./package-plan").PackageSearchResponse }>(
+      `/machines/${machineId}/packages/search?q=${encodeURIComponent(q)}`
+    );
+  }
+
+  async machinePackagePlan(machineId: string, operation: "install" | "remove", name: string) {
+    return this.request<{ success: boolean; data: import("./package-plan").PackagePlan }>(
+      `/machines/${machineId}/packages/plan?operation=${operation}&package=${encodeURIComponent(name)}`
     );
   }
 

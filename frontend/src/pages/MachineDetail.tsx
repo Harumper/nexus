@@ -59,6 +59,11 @@ export default function MachineDetail() {
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<Tab>(() => (searchParams.get("tab") === "security" ? "security" : "overview"));
   const [lastSubtab, setLastSubtab] = useState<Record<string, Tab>>({});
+  const [aptFocus, setAptFocus] = useState<number | undefined>(undefined);
+  // the Packages tab's "Diagnose" highlight lasts while Updates is shown
+  useEffect(() => {
+    if (activeTab !== "updates") setAptFocus(undefined);
+  }, [activeTab]);
   const [logsService, setLogsService] = useState<string | null>(null);
   const [showSshDialog, setShowSshDialog] = useState(false);
   const [showAgentUpgrade, setShowAgentUpgrade] = useState(false);
@@ -626,11 +631,18 @@ export default function MachineDetail() {
         )}
 
         {activeTab === "packages" && isOnline && (
-          <PackagesTab machineId={machine.id} />
+          <PackagesTab
+            machineId={machine.id}
+            onDiagnose={() => {
+              // PKG-SEARCH-2 — a half-installed package: the apt diagnosis lives in Updates
+              setAptFocus(Date.now());
+              setActiveTab("updates");
+            }}
+          />
         )}
 
         {activeTab === "updates" && isOnline && (
-          <UpdatePanel machineId={machine.id} machineName={machine.name} onReboot={handleReboot} />
+          <UpdatePanel machineId={machine.id} machineName={machine.name} onReboot={handleReboot} aptFocus={aptFocus} />
         )}
 
         {activeTab === "processes" && isOnline && (

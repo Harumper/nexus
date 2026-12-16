@@ -218,7 +218,7 @@ describe("Admin Features — Package search (Postgres FTS)", () => {
     const p = resolve(frontendSrc, "components/PackagesTab.tsx");
     expect(existsSync(p)).toBe(true);
     const content = readFileSync(p, "utf8");
-    expect(content).toContain("searchPackages");
+    expect(content).toContain("machinePackageSearch"); // PKG-SEARCH-2: the machine's own apt
     expect(content).toContain("installPackage");
     expect(content).toContain("removePackage");
   });

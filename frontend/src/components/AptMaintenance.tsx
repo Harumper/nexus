@@ -30,7 +30,18 @@ interface RepairResult {
   plan?: AptFixPlan | null;
 }
 
-export default function AptMaintenance({ machineId, machineName, suggested }: { machineId: string; machineName: string; suggested: boolean }) {
+export default function AptMaintenance({
+  machineId,
+  machineName,
+  suggested,
+  focus,
+}: {
+  machineId: string;
+  machineName: string;
+  suggested: boolean;
+  /** PKG-SEARCH-2 — changed by the Packages tab's "Diagnose" link: scrolled into view and highlighted. */
+  focus?: number;
+}) {
   const { t } = useTranslation(["updatePanel", "common"]);
   const { user } = useAuth();
   const canRepair = user?.role === "ADMIN" || user?.role === "OPERATOR";
@@ -45,6 +56,10 @@ export default function AptMaintenance({ machineId, machineName, suggested }: { 
   const repairRef = useRef<{ op: AptRepairOperation; rid: string } | null>(null);
   diagRidRef.current = diagRid;
   repairRef.current = repair;
+  const rootRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (focus) rootRef.current?.scrollIntoView({ block: "center" });
+  }, [focus]);
 
   // the last diagnosis, and a diagnosis / repair still running (page reloaded)
   useEffect(() => {
@@ -144,7 +159,13 @@ export default function AptMaintenance({ machineId, machineName, suggested }: { 
   const plan = diag?.fix_broken;
 
   return (
-    <section className="rounded-lg border border-border px-4 py-3 space-y-3" data-testid="apt-maintenance">
+    <section
+      ref={rootRef}
+      className="rounded-lg border border-border px-4 py-3 space-y-3"
+      style={focus ? { outline: "0.125rem solid var(--nx-warning)", outlineOffset: "0.125rem" } : undefined}
+      data-testid="apt-maintenance"
+      data-focused={focus ? "true" : "false"}
+    >
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
           <Stethoscope className="w-4 h-4 text-muted-foreground" />

@@ -58,7 +58,9 @@ describe("TASKLOG-MODAL — the window", () => {
   it("a centred modal (Dialog), not a side drawer; relative units only", () => {
     expect(win).toContain('import { Dialog, Button } from "./ui";');
     expect(win).not.toMatch(/<Drawer\b/);
-    expect(win).toContain('className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)]"');
+    // one size for the journal window, shared with the package window that becomes a journal (PKG-SEARCH-2)
+    expect(win).toContain('export const TASK_LOG_DIALOG_CLASS = "w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)]";');
+    expect(win).toContain("className={TASK_LOG_DIALOG_CLASS}");
     expect(win).not.toMatch(/\d+px/);
     expect(win).not.toMatch(/text-\[\d+px\]/);
   });

@@ -133,7 +133,7 @@
     },
     "packages": {
       "label": "Paquets",
-      "tooltip": "Recherche full-text sur le catalogue Ubuntu + install/remove + holds"
+      "tooltip": "Recherche dans l'apt de la machine, installation ou retrait (plan d'apt, puis journal)"
     },
     "security": {
       "label": "Durcissement",

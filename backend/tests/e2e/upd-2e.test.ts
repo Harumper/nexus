@@ -222,7 +222,7 @@ describe("UPD-2e — routes, task, protection", () => {
       for (const k of ["kernel", "kernelVersions", "services", "system", "button", "criticalMachine"]) expect(j.reboot[k], `${l} ${k}`).toBeTruthy();
       for (const c of ["RESTART_FAILED", "REFUSED_UNIT", "NEEDRESTART_MISSING", "SUDOERS_OUTDATED"]) expect(j.errors[c], `${l} ${c}`).toBeTruthy();
     }
-    expect(read("frontend/src/pages/MachineDetail.tsx")).toContain("<UpdatePanel machineId={machine.id} machineName={machine.name} onReboot={handleReboot} />");
+    expect(read("frontend/src/pages/MachineDetail.tsx")).toContain("<UpdatePanel machineId={machine.id} machineName={machine.name} onReboot={handleReboot} aptFocus={aptFocus} />");
     const p = read("frontend/src/components/NeedRestartPanel.tsx");
     expect(p).toContain("api.restartOutdatedServices(machineId, units)");
     expect(p).toContain("const units = restartableUnits(view);");

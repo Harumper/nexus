@@ -73,7 +73,7 @@ export const CRITICAL_RULES: Readonly<Record<string, CriticalRule>> = {
   "package.unhold": { kind: "none", why: "allows a version change, removes nothing" },
   "system.update": { kind: "none", why: "apt-get upgrade never removes a package" },
   "system.update_security": { kind: "none", why: "apt-get upgrade never removes a package" },
-  "system.package_list": { kind: "none", why: "read-only" },
+  "system.package_list": { kind: "none", why: "list check: apt-get update + simulation, installs or removes nothing" },
   "security.audit": { kind: "none", why: "read-only" },
   "network.listening_services": { kind: "none", why: "read-only" },
   "apt.diagnose": { kind: "none", why: "read-only" },

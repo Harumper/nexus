@@ -20,6 +20,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../services/api";
 import { getErrorMessage } from "../services/errors";
 import { useWebSocket } from "../hooks/useWebSocket";
+import { useAuth } from "../hooks/useAuth";
 import TaskLogDrawer from "./TaskLogDrawer";
 import AptMaintenance from "./AptMaintenance";
 import NeedRestartPanel from "./NeedRestartPanel";
@@ -49,6 +50,8 @@ interface UpdatePanelProps {
   machineName: string;
   /** UPD-2e — the machine page's reboot (its own confirmation) */
   onReboot?: () => void;
+  /** PKG-SEARCH-2 — set by the Packages tab's "Diagnose" link: brings the apt diagnosis into view. */
+  aptFocus?: number;
 }
 
 interface PendingPackage {
@@ -87,8 +90,12 @@ export default function UpdatePanel({
   machineId,
   machineName,
   onReboot,
+  aptFocus,
 }: UpdatePanelProps) {
   const { t } = useTranslation(["updatePanel", "common"]);
+  // the list check runs apt-get update as root: OPERATOR+ (the backend refuses READONLY)
+  const { user } = useAuth();
+  const canCheck = user?.role === "ADMIN" || user?.role === "OPERATOR";
   const [packageData, setPackageData] = useState<PackageListResult | null>(null);
   const [loadingList, setLoadingList] = useState(false);
   const [updating, setUpdating] = useState(false);
@@ -413,7 +420,7 @@ export default function UpdatePanel({
             {t("title")}
           </h3>
         </div>
-        <button
+        {canCheck && <button
           onClick={checkUpdates}
           disabled={loadingList || updating}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-50 transition-colors"
@@ -424,7 +431,7 @@ export default function UpdatePanel({
             <RefreshCw className="w-3.5 h-3.5" />
           )}
           {loadingList ? t("checking") : checkedAt ? t("recheck") : t("check")}
-        </button>
+        </button>}
       </div>
 
       {/* UPD-2a — the re-check after the update did not start: the list below is older */}
@@ -719,7 +726,7 @@ export default function UpdatePanel({
 
       {/* UPD-2a — the common live journal (same centred window as the Lynis audit) */}
       {/* UPD-2d — apt diagnosis and repair (highlighted after a failure) */}
-      <AptMaintenance machineId={machineId} machineName={machineName} suggested={result?.success === false} />
+      <AptMaintenance machineId={machineId} machineName={machineName} suggested={result?.success === false} focus={aptFocus} />
 
       <TaskLogDrawer
         open={showLog}

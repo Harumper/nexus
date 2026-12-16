@@ -178,10 +178,10 @@ describe("BUGS-R0 2c — package task rules", () => {
     expect(api).not.toMatch(/action_id: "package\\.(install|remove)"/);
     const tab = read("frontend/src/components/PackagesTab.tsx");
     expect(tab).toMatch(/api\s*\.currentTask\(machineId, PACKAGE_TASK_KINDS\)/);
-    expect(tab).toContain('if (msg.type === "package.result") {');
+    expect(tab).toContain('if (msg.type === "package.result") finish(msg.data as PackageResultEvent);');
     // unmount / machine change: the old instance stops following (no second toast on resume)
     const resume = tab.slice(tab.indexOf("// Coming back:"), tab.indexOf("}, [machineId]);"));
-    expect(resume).toMatch(/return \(\) => \{[^}]*followGenRef\.current\+\+;[^}]*actingRef\.current = null;[^}]*requestIdRef\.current = null;/s);
+    expect(resume).toMatch(/return \(\) => \{[^}]*followGenRef\.current\+\+;[^}]*jobRef\.current = null;[^}]*requestIdRef\.current = null;/s);
     expect(tab).toMatch(/await api\.removePackage\(machineId, name\);\s*if \(gen !== followGenRef\.current\) return;/);
     expect(read("frontend/src/components/BulkActionDialog.tsx")).toContain('if (actionId === "package.install" || actionId === "package.remove") params.packages = [paramValue.trim()];');
     expect(read("backend/src/services/lynis-ops-deps.ts")).toContain('startTaskedAction(machineId, "package.install", { packages: ["lynis"] }, user)');

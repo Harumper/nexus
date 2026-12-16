@@ -10,6 +10,42 @@ the "Supply chain & agent integrity" section of the README.
 
 ## [Unreleased]
 
+### Packages tab — the machine's own apt, one window from plan to log (PKG-SEARCH-2, frontend)
+- The search is the machine's (`package.search`): its distribution, its
+  repositories, its dpkg state — launched on submit only (each search is an
+  audited action on the machine), no distribution menu any more. Each row shows
+  its state (installed, removed with its configuration, held, incomplete,
+  Provides match), the installed version of an installed package and the
+  version apt would install for an absent one; more than 50 matches = "the 50
+  closest of N, refine the search".
+- The date of the machine's apt index, and "Refresh the index" (= the update
+  check: `apt-get update` under the apt lock; the date and the rows are read
+  again when its answer arrives).
+- Install / Remove = ONE window: the machine's plan (version, origin, download,
+  disk space, what is installed / upgraded `from → to` / removed — removals in
+  red, critical ones marked; SAFE-APT's refusal or the critical-machine refusal
+  with their reason, then no confirm button; "nothing to do"; apt's error; a
+  warning when the plan was computed in the agent's unit) → Cancel / Install →
+  the same window becomes the live log (`task.progress` of THIS request) →
+  "Close (the installation goes on)", reopened from the tab ("View the log",
+  also after coming back to a running task, with its log so far) → Done /
+  Failed. Nexus installs the machine's candidate: choosing or pinning a version
+  is done over SSH (said in the window).
+- A half-installed package (`incomplete`) gets "Diagnose": the Updates tab
+  opens with the apt diagnosis brought into view and highlighted.
+- Messages: machine offline, agent too old ("update the agent (0.6.0 or
+  later)"), no apt, read-only role (no Install / Remove buttons), one plan at a
+  time on the machine, too many plans (with the delay).
+- The journal's view is `TaskLogContent` (the body of `TaskLogDrawer`, same
+  size): the package window turns into it, no second journal component.
+- Fix: starting the update list check by hand ("Check" / "Re-check" in
+  Updates, "Refresh the index" in Packages, `POST /api/machines/:id/updates/check`)
+  now requires OPERATOR or ADMIN — `system.package_list` was in
+  `READ_ONLY_ACTIONS` although it runs `apt-get update` as root under the apt
+  lock, so a read-only account could start it. Both buttons are hidden for a
+  read-only account. The automatic checks (the 24 h sweep for
+  `UPDATES_AVAILABLE`, the re-check after an update) are unchanged.
+
 ### Packages — the machine searches and plans with its own apt (PKG-SEARCH-1, agent + backend)
 - New read-only agent actions (agent 0.6.0), no apt lock:
   - `package.search {query}`: `apt-cache search --names-only` (the query is a

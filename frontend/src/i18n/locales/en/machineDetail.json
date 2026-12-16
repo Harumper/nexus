@@ -133,7 +133,7 @@
     },
     "packages": {
       "label": "Packages",
-      "tooltip": "Full-text search on the Ubuntu catalog + install/remove + holds"
+      "tooltip": "Search the machine's own apt, install or remove (apt's plan, then the log)"
     },
     "security": {
       "label": "Hardening",

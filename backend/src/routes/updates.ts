@@ -9,7 +9,7 @@ import { needRestartView, RESTART_ACTION, RESTART_UNIT_RE, MAX_RESTART_UNITS } f
 import { prisma } from "../services/database.js";
 
 // BUGS-R0 2c-2 — the Updates panel's apt actions run as tasks (one apt task per
-// machine): the list check (PACKAGE_CHECK, read-only) and the system update
+// machine): the list check (PACKAGE_CHECK, apt-get update: OPERATOR+ since PKG-SEARCH-2) and the system update
 // (SYSTEM_UPDATE / SYSTEM_UPDATE_SECURITY, OPERATOR — central RBAC in
 // dispatchAction). Both answer at once; the outcome comes over WS
 // (updates.check.result / update.result) and stays in the task.

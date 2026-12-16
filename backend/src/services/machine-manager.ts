@@ -99,7 +99,9 @@ export const READ_ONLY_ACTIONS = [
   "system.logs",
   "system.services_list",
   "system.service_status",
-  "system.package_list",
+  // NOT "system.package_list": the list check runs apt-get update as root (a
+  // task under the apt lock) — started by hand by OPERATOR+ only (PKG-SEARCH-2);
+  // the automatic checks (sweep, re-check after an update) run without a role.
   "firewall.status",
   "storage.lvm_list",
   "storage.block_devices",

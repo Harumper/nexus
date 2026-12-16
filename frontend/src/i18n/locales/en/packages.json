@@ -1,12 +1,4 @@
 {
-  "searchPlaceholder": "Search a package (e.g. nginx, python3-requests)...",
-  "emptyHint": "Type at least 2 characters to search the Ubuntu catalog.",
-  "catalogHint": "The catalog is refreshed daily (>60k packages).",
-  "noResults": "No package matches “{{query}}” in {{suite}}.",
-  "count_one": "{{count}} package found",
-  "count_other": "{{count}} packages found",
-  "confirmInstall": "Install \"{{name}}\"?",
-  "confirmRemove": "Uninstall \"{{name}}\"?",
   "toastInstalled": "\"{{name}}\" installed",
   "toastRemoved": "\"{{name}}\" uninstalled",
   "aptBusy": "An apt task is already running on this machine ({{kind}}): try again once it has ended.",
@@ -16,7 +8,19 @@
     "PACKAGE_NOT_FOUND": "{{name}}: package not found in the machine's repositories (or not installed). {{error}}",
     "PACKAGE_FAILED": "{{name}}: the apt operation failed. {{error}}",
     "CRITICAL_REMOVAL": "{{name}}: refused — apt would remove a critical package; nothing was changed. {{error}}",
-    "SIMULATION_FAILED": "{{name}}: apt's simulation failed; nothing was changed. {{error}}"
+    "SIMULATION_FAILED": "{{name}}: apt's simulation failed; nothing was changed. {{error}}",
+    "call": {
+      "offline": "Machine offline: its agent is not connected.",
+      "agentUpdate": "This machine's agent cannot search packages: update the agent (0.6.0 or later).",
+      "agentUnsupported": "This machine's agent is too old for Nexus: update the agent.",
+      "noApt": "This machine has no apt: package search is for Debian / Ubuntu.",
+      "invalid": "Invalid package name.",
+      "forbidden": "Installing or removing a package needs the operator role.",
+      "planRunning": "A plan is already being computed on this machine: try again in a moment.",
+      "rateLimited": "Too many plans in a minute: try again in {{seconds}} s.",
+      "timeout": "No answer from the machine in time. {{error}}",
+      "failed": "The machine could not answer: {{error}}"
+    }
   },
   "taskKinds": {
     "PACKAGE_CHECK": "update check",
@@ -27,5 +31,71 @@
     "TOOL_INSTALL": "tool install"
   },
   "runningInstall": "Installing {{name}}… (it goes on if you leave the tab)",
-  "runningRemove": "Removing {{name}}… (it goes on if you leave the tab)"
+  "runningRemove": "Removing {{name}}… (it goes on if you leave the tab)",
+  "searchPlaceholder": "Search this machine's packages (e.g. nginx, python3-requests, mail-transport-agent)",
+  "searchLabel": "Package name or part of one",
+  "searchButton": "Search",
+  "invalidQuery": "A package name: lower-case letters, digits, '+', '.', '-' (64 at most).",
+  "emptyHint": "Search a package by its name: the machine answers with its own apt.",
+  "machineHint": "Its distribution, its repositories, its installed packages. Nexus installs the version apt would install on the machine; choosing or pinning a version is done over SSH.",
+  "noResults": "No package of this machine matches “{{query}}”.",
+  "count_one": "{{count}} package",
+  "count_other": "{{count}} packages",
+  "countCapped": "The {{shown}} closest of {{total}} packages — refine the search to see the others.",
+  "state": {
+    "installed": "installed",
+    "config-files": "removed (configuration kept)",
+    "incomplete": "incomplete",
+    "not-installed": "not installed"
+  },
+  "version": {
+    "installed": "Installed version",
+    "candidate": "Version apt would install"
+  },
+  "held": "held",
+  "heldTitle": "Held (apt-mark hold): apt does not upgrade it.",
+  "provides": "provides",
+  "providesTitle": "Does not have this name but provides “{{query}}”.",
+  "diagnose": "Diagnose",
+  "diagnoseTitle": "dpkg left this package half installed: open the apt diagnosis (Updates tab).",
+  "readOnlyNote": "Installing or removing a package needs the operator role.",
+  "viewJournal": "View the log",
+  "startRefused": "Not started: {{error}}",
+  "index": {
+    "updatedAt": "Machine's package index updated on {{date}}",
+    "never": "This machine's package index was never downloaded",
+    "unknown": "Machine's package index: date shown after a search",
+    "refresh": "Refresh the index",
+    "refreshing": "Refreshing the index…",
+    "refreshTitle": "apt-get update on the machine (the update check: it also refreshes the Updates tab)",
+    "refreshed": "Package index refreshed",
+    "refreshFailed": "The index could not be refreshed: {{error}}"
+  },
+  "plan": {
+    "titleInstall": "Install {{name}}",
+    "titleRemove": "Remove {{name}}",
+    "loading": "The machine is computing apt's plan…",
+    "starting": "Starting…",
+    "retry": "Try again",
+    "version": "Version",
+    "origin": "Origin",
+    "download": "Download",
+    "disk": "Disk space",
+    "added": "Installed",
+    "upgraded": "Upgraded",
+    "removed": "Removed",
+    "critical": "critical",
+    "essential": "essential system packages",
+    "candidateNote": "The version apt would install on this machine (its candidate). Choosing or pinning a version is done over SSH.",
+    "unitFallback": "Plan computed without root (the agent could not start its task): apt's phased updates were not applied — the dependency upgrades the installation makes may differ from this plan.",
+    "simulationError": "apt cannot do it: {{error}}",
+    "alreadyInstalled": "{{name}} is already installed in the version apt would install: nothing to do.",
+    "notInstalled": "{{name}} is not installed: nothing to remove.",
+    "refused": "Refused by Nexus (SAFE-APT), nothing would run: apt would remove {{list}}.",
+    "criticalMachine": "Refused on this critical machine: {{reason}}",
+    "confirmInstall": "Install",
+    "confirmRemove": "Remove",
+    "closeRunningInstall": "Close (the installation goes on)",
+    "closeRunningRemove": "Close (the removal goes on)"
+  }
 }
